@@ -102,3 +102,13 @@ test('syntax-14 one arity per symbol', () => {
   bad('f(a) = f(a,b)', /function f/);
   assert.throws(() => parseArgument('Fa ⊨ Fab'), /predicate F/);
 });
+
+test('syntax-15 error positions', () => {
+  const at = (s: string) => {
+    try { parseFormula(s); } catch (e) { return (e as SyntaxProblem).pos; }
+    return -1;
+  };
+  assert.equal(at('p ∧ @'), 4);
+  assert.equal(at('p ∧'), 3);
+  assert.equal(at('(p q)'), 3);
+});

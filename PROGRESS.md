@@ -19,3 +19,4 @@
 - syntax-12 done: Parser reads quantifiers, including the forms (∀x)Fx and ∀x.Fx
 - syntax-13 done: Parser makes a name a variable exactly when a quantifier binds it
 - syntax-14 done: Parser rejects a symbol used with two arities
+- syntax-15 done: Parser reports errors with the position in the source
