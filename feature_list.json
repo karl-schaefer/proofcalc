@@ -88,7 +88,7 @@
   {"id":"fo-08","area":"fo","description":"Atoms that differ only in identical terms close a branch","passes":true},
   {"id":"fo-09","area":"fo","description":"Identity and function arguments on the curated list marked valid are proved","passes":true},
   {"id":"fo-10","area":"fo","description":"Identity and function arguments on the curated list marked invalid get a checked countermodel","passes":true},
-  {"id":"fo-11","area":"fo","description":"First-order modal arguments on the curated list marked valid are proved with constant domains","passes":false},
+  {"id":"fo-11","area":"fo","description":"First-order modal arguments on the curated list marked valid are proved with constant domains","passes":true},
   {"id":"fo-12","area":"fo","description":"First-order modal arguments on the curated list marked invalid get a checked countermodel","passes":false},
   {"id":"fo-13","area":"fo","description":"The Barcan formula and its converse are valid in all named logics","passes":false},
   {"id":"fo-14","area":"fo","description":"Necessity of identity and distinctness holds for rigid terms","passes":false},

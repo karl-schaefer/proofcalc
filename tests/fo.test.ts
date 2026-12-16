@@ -120,3 +120,5 @@ test('fo-08 atoms that differ in identical terms close a branch', () => {
 test('fo-09 valid identity and function arguments', () => curated(IDENTITY, 'valid'));
 
 test('fo-10 invalid identity and function arguments', () => curated(IDENTITY, 'invalid'));
+
+test('fo-11 valid modal quantifier arguments', () => curated(MODAL, 'valid'));
