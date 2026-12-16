@@ -163,3 +163,12 @@ test('fo-19 branching first-order arguments', () => {
   assert.equal(status(`${premises} ⊨ Ja ∧ Jb ∧ Jc ∧ Jd ∧ Je ∧ Ja`), 'valid');
   assert.equal(status('∀x ∀y (Rxy → Ryx), ∀x ∀y ∀z (Rxy ∧ Ryz → Rxz), Rab, Rcb ⊨ Rac ∧ Raa'), 'valid');
 });
+
+test('fo-20 vacuous and shadowed quantifiers', () => {
+  assert.equal(status('∀x p ⊨ p'), 'valid');
+  assert.equal(status('p ⊨ ∃x p'), 'valid');
+  assert.equal(status('∀x ∃x Fx ⊨ ∃x Fx'), 'valid');
+  assert.equal(status('∀x (Fx ∧ ∃x Gx) ⊨ Fa ∧ ∃y Gy'), 'valid');
+  assert.equal(status('∃x ∀x Fx ⊨ Fa'), 'valid');
+  assert.equal(status('∀x ∃x Fx ⊨ ∀x Fx'), 'invalid');
+});
