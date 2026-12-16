@@ -34,7 +34,7 @@
   {"id":"translation-08","area":"translation","description":"Modal depth and modality detection are computed for arguments","passes":true},
   {"id":"prop-01","area":"prop","description":"Formula store shares identical subformulas and substitutes terms for variables","passes":true},
   {"id":"prop-02","area":"prop","description":"Tableau decides formulas with ¬ and ∧ as the truth tables do","passes":true},
-  {"id":"prop-03","area":"prop","description":"Tableau decides formulas with ∨ and →","passes":false},
+  {"id":"prop-03","area":"prop","description":"Tableau decides formulas with ∨ and →","passes":true},
   {"id":"prop-04","area":"prop","description":"Tableau decides formulas with ↔, ⊤ and ⊥","passes":false},
   {"id":"prop-05","area":"prop","description":"A closed tableau yields valid and an open saturated branch yields invalid","passes":false},
   {"id":"prop-06","area":"prop","description":"Tableau agrees with truth tables on 100000 random propositional formulas","passes":false},

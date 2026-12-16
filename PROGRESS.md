@@ -40,3 +40,4 @@
 - translation-08 done: Modal depth and modality detection are computed for arguments
 - prop-01 done: Formula store shares identical subformulas and substitutes terms for variables
 - prop-02 done: Tableau decides formulas with ¬ and ∧ as the truth tables do
+- prop-03 done: Tableau decides formulas with ∨ and →

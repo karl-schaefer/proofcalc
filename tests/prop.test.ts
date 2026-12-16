@@ -43,3 +43,5 @@ test('prop-01 shared subformulas and substitution', () => {
 });
 
 test('prop-02 ¬ and ∧', () => fragment(402, ['not', 'and'], 1500));
+
+test('prop-03 ∨ and →', () => fragment(403, ['not', 'or', 'imp'], 1500));
