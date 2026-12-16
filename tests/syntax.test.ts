@@ -25,3 +25,11 @@ test('syntax-02 ASCII spellings', () => {
   assert.equal(types('-> => implies <-> <=> iff [] box <> dia diamond'), 'imp imp imp iff iff iff box box dia dia dia');
   assert.equal(types('all forall exists some != _|_ bot top |= |- ='), 'all all ex ex neq bot bot top turnstile turnstile eq');
 });
+
+test('syntax-03 LaTeX commands', () => {
+  assert.equal(types('$\\neg \\lnot \\land \\wedge \\lor \\vee \\to \\rightarrow \\supset$'), 'not not and and or or imp imp imp');
+  assert.equal(types('\\leftrightarrow \\equiv \\Box \\Diamond \\forall \\exists \\neq \\top \\bot \\models \\vdash'),
+    'iff iff box dia all ex neq top bot turnstile turnstile');
+  same('\\left( p \\, \\land \\; q \\right)', 'p ∧ q');
+  assert.throws(() => tokenize('\\alpha p'), /unknown command/);
+});
