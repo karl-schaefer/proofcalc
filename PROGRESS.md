@@ -52,3 +52,4 @@
 - prop-12 done: Long conjunctions, disjunctions and biconditional chains are decided within the default limits
 - prop-13 done: A branch that exceeds its limit does not stop an open branch elsewhere from giving invalid
 - modal-01 done: K: box and diamond rules decide K-theorems and non-theorems
+- modal-02 done: K: tableau agrees with brute-force Kripke oracle on 3000 random formulas up to modal depth 3

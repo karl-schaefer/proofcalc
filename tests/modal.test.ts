@@ -37,3 +37,5 @@ test('modal-01 K theorems and non-theorems', () => {
   assert.equal(verdict('⊨ ◇⊤'), 'invalid');
   assert.equal(verdict('□(p ∨ q) ⊨ □p ∨ □q'), 'invalid');
 });
+
+test('modal-02 K agrees with the Kripke oracle', () => compare('K', 502, 3000));
