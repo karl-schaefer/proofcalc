@@ -113,3 +113,13 @@ test('features-07 subset search prunes', () => {
   assert.deepEqual(minimalSets(none, arg('p, q, r ⊨ s')), { sets: [], complete: true });
   assert.equal(none.solved, 1);
 });
+
+test('features-08 unknown subqueries are marked', () => {
+  // A solver that gives up on every single premise.
+  const vague = engine('K', { solver: (q, limits) => (q.premises.length === 1 ? { status: 'unknown', reason: 'test' } : solve(q, limits)) });
+  const doubtful = minimalSets(vague, arg('p, q ⊨ p ∧ q'));
+  assert.deepEqual(doubtful, { sets: [{ premises: [0, 1], certain: false }], complete: false });
+  const silent = engine('K', { solver: () => ({ status: 'unknown', reason: 'test' }) });
+  assert.deepEqual(minimalSets(silent, arg('p ⊨ q')), { sets: [], complete: false });
+  assert.equal(minimalSets(engine(), arg('p, q ⊨ p'), 0).complete, false);
+});
