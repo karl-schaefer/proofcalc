@@ -309,3 +309,10 @@ test('ui-27 keyboard submission and announced progress', () => {
   assert.match(page(), /<p id="status" role="status" aria-live="polite">/);
   assert.match(read('src/ui/main.ts'), /status\.textContent = 'Working…'/);
 });
+
+test('atom labels keep clear of loops below a world', () => {
+  const m: Model = { worlds: 3, access: [[2, 2]], domain: 1, preds: { p: [[2]] }, funcs: {} };
+  const graph = worldGraph(m);
+  const label = findAll(graph, 'text').find((e) => e.children[0] === 'p')!;
+  assert.ok(Number(label.attrs.y) < Number(findAll(graph, 'circle')[2].attrs.cy));
+});

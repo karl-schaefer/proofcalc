@@ -83,9 +83,11 @@ export function worldGraph(m: Model): Element {
     shapes.push(line(start, end), head(end, angle));
     if (both) shapes.push(head(start, angle + Math.PI));
   }
-  positions.forEach(({ at }, w) => {
+  positions.forEach(({ at, out }, w) => {
     shapes.push(h('circle', { cx: n(at[0]), cy: n(at[1]), r: RADIUS, fill: '#fff', stroke: '#000' }));
-    shapes.push(text(at[0], at[1] + 5, `w${w}`), text(at[0], at[1] + RADIUS + 16, trueAt(m, w)));
+    // The atoms go above the circle if a loop would run through them below it.
+    const below = !(arrows.has(`${w},${w}`) && Math.sin(out) > 0.3);
+    shapes.push(text(at[0], at[1] + 5, `w${w}`), text(at[0], at[1] + (below ? RADIUS + 16 : -RADIUS - 8), trueAt(m, w)));
   });
   const ring = ringRadius(m.worlds);
   const title = `Countermodel with ${m.worlds} world${m.worlds > 1 ? 's' : ''}`;
