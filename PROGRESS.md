@@ -62,3 +62,4 @@
 - modal-09 done: Every one of the 32 combinations of frame conditions agrees with the oracle on random formulas and terminates
 - modal-10 done: Blocking ends infinite chains such as □◇p and ◇p in transitive frames
 - modal-11 done: Euclidean frames use a single cluster and stay small
+- modal-12 done: Global consequence agrees with the Kripke oracle in all seven named logics

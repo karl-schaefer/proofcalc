@@ -70,3 +70,10 @@ test('modal-11 euclidean frames stay small', () => {
     assert.ok(worldsFor(source, conditions) <= 13, conditions.join());
   }
 });
+
+test('modal-12 global consequence in the named logics', () => {
+  LOGIC_NAMES.forEach((l, i) => agreesWithKripke({ seed: 1200 + i, count: 500, conditions: LOGICS[l], global: true }));
+  assert.equal(verdict('p ⊨ □p', 'K', true), 'valid');
+  assert.equal(verdict('p → □p, p ⊨ □□p', 'K', true), 'valid');
+  assert.equal(verdict('◇p ⊨ p', 'T', true), 'invalid');
+});
