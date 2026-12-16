@@ -123,3 +123,13 @@ test('features-08 unknown subqueries are marked', () => {
   assert.deepEqual(minimalSets(silent, arg('p ⊨ q')), { sets: [], complete: false });
   assert.equal(minimalSets(engine(), arg('p, q ⊨ p'), 0).complete, false);
 });
+
+test('features-09 weakest logics', () => {
+  const minima = (s: string) => minimalLogic(engine(), arg(s))!.minima;
+  assert.deepEqual(minima('□p ⊨ ◇p'), ['D']);
+  assert.deepEqual(minima('□p ⊨ p'), ['T']);
+  assert.deepEqual(minima('p ⊨ □◇p'), ['B']);
+  assert.deepEqual(minima('□p ⊨ □□p'), ['K4']);
+  assert.deepEqual(minima('◇p ⊨ □◇p'), ['S5']);
+  assert.deepEqual(minima('□p ⊨ □p'), ['K']);
+});

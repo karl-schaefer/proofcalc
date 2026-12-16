@@ -112,3 +112,4 @@
 - features-06 done: Minimal premise sets match brute force over all subsets on random modal arguments
 - features-07 done: Subset search prunes with known results and countermodels
 - features-08 done: Unknown subqueries mark minimal premise sets as possibly incomplete or not minimal
+- features-09 done: Minimal logic returns the weakest named logics in which the argument is valid
