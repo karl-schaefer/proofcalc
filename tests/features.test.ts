@@ -178,3 +178,7 @@ test('features-14 independence of the premises', () => {
   // p is not entailed, p → q follows from q, q follows from p and p → q.
   assert.deepEqual(result.map((r) => r.verdict.status), ['invalid', 'valid', 'valid', 'invalid']);
 });
+
+test('features-15 a valid conclusion', () => {
+  assert.deepEqual(conclusionAlone(engine(), parseFormula('p ∨ ¬p')), { valid: 'yes', contradictory: 'no' });
+});
