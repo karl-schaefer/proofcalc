@@ -54,3 +54,11 @@ test('ui-02 input errors point at the position', () => {
   const second = readForm(form('Fa ⊨ Fa', { second: 'Fab ⊨ p' }));
   assert.ok(!second.ok && second.source === 'Fab ⊨ p' && /1 and 2 arguments/.test(second.message));
 });
+
+test('ui-03 verdicts in words', () => {
+  assert.match(shown('p ⊨ p').get('validity')!, /<strong>Valid\.<\/strong> The conclusion follows/);
+  assert.match(shown('p ⊨ q').get('validity')!, /<strong>Invalid\.<\/strong> There is a countermodel/);
+  const unknown = toHtml(partView({ part: 'validity', data: { status: 'unknown', reason: 'time limit reached' } },
+    requestFor('p ⊨ q')));
+  assert.match(unknown, /<strong>Unknown\.<\/strong>.*time limit reached.*never guesses/);
+});
