@@ -179,3 +179,7 @@ test('syntax-24 printing negations', () => {
   assert.equal(again('¬¬(a = b)'), '¬a ≠ b');
   assert.equal(again('¬(p ∧ q)'), '¬(p ∧ q)');
 });
+
+test('syntax-25 comments, blank lines and full stops', () => {
+  assert.equal(arg('# modus ponens\n1. p → q.\n\n2. p.  % minor premise\n\nC: q.'), 'p → q, p ⊨ q');
+});
