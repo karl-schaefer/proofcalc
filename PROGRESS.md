@@ -145,3 +145,4 @@
 - ui-12 done: Tableau layout places branches side by side without overlapping text
 - ui-13 done: Tableau view draws lines and formulas in modal notation and marks closed and open branches
 - ui-14 done: Tableau view replays step by step with previous, next and show all
+- ui-15 done: Shareable URL encodes argument, comparison, logic and mode and restores them

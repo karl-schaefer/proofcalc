@@ -174,3 +174,11 @@ test('ui-14 step replay', () => {
   const main = read('src/ui/main.ts');
   for (const label of ['First line', 'Previous', 'Next', 'Show all']) assert.ok(main.includes(`button('${label}'`), label);
 });
+
+test('ui-15 shareable URL', () => {
+  const values = form('□p → q, a = b ⊨ ∀x (Fx & G#%+)', { second: 'p ⊨ p', logic: 'S4', mode: 'global', seconds: 20 });
+  assert.deepEqual(decodeHash(encodeHash(values)), values);
+  assert.equal(encodeHash(form('p')), '#a=p');
+  assert.equal(decodeHash(''), null);
+  assert.deepEqual(decodeHash('#a=p&l=nonsense&c=x&t=999'), form('p'));
+});
