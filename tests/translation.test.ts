@@ -33,3 +33,12 @@ test('translation-04 global premises are quantified over worlds', () => {
   assert.ok(p.k === 'allW' && p.a.k === 'atom' && p.a.world === p.v);
   assert.ok(c.k === 'not' && c.a.k === 'atom' && c.a.world === DESIGNATED);
 });
+
+test('translation-05 agrees with the Kripke semantics on random propositional models', () => {
+  const random = rng(35);
+  for (let i = 0; i < 3000; i++) {
+    const f = randomFormula(random, { depth: 6, modalDepth: 3 });
+    const m = randomModel(random, { worlds: 1 + random(4), domain: 1, constants: [] });
+    assert.equal(evaluateSorted(translate(f), m), holds(f, m, 0));
+  }
+});

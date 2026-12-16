@@ -28,7 +28,7 @@
   {"id":"translation-02","area":"translation","description":"Translation turns □ and ◇ into quantifiers over accessible worlds with fresh world variables","passes":true},
   {"id":"translation-03","area":"translation","description":"Local consequence is translated at one designated world constant","passes":true},
   {"id":"translation-04","area":"translation","description":"Global consequence translates premises universally over worlds","passes":true},
-  {"id":"translation-05","area":"translation","description":"The two-sorted evaluator agrees with the Kripke oracle on random propositional models","passes":false},
+  {"id":"translation-05","area":"translation","description":"The two-sorted evaluator agrees with the Kripke oracle on random propositional models","passes":true},
   {"id":"translation-06","area":"translation","description":"The two-sorted evaluator agrees with the FOML oracle on random first-order modal models","passes":false},
   {"id":"translation-07","area":"translation","description":"Translated formulas keep object quantifiers and terms unchanged","passes":false},
   {"id":"translation-08","area":"translation","description":"Modal depth and modality detection are computed for arguments","passes":false},
