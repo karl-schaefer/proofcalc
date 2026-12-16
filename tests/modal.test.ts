@@ -45,3 +45,5 @@ test('modal-03 D agrees with the Kripke oracle', () => compare('D', 503));
 test('modal-04 T agrees with the Kripke oracle', () => compare('T', 504));
 
 test('modal-05 B agrees with the Kripke oracle', () => compare('B', 505));
+
+test('modal-06 K4 agrees with the Kripke oracle', () => compare('K4', 506));
