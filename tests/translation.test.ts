@@ -1,0 +1,15 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateSorted, translate, translateArgument, DESIGNATED } from '../src/translate/translate.ts';
+import { isModal, modalDepth } from '../src/syntax/inspect.ts';
+import { parseFormula } from '../src/syntax/parser.ts';
+import { holds } from './oracles/evaluate.ts';
+import { randomFormula, randomModel, rng } from './oracles/random.ts';
+
+const t = (s: string) => translate(parseFormula(s));
+
+test('translation-01 atoms get a world argument, identity does not', () => {
+  assert.deepEqual(t('p'), { k: 'atom', name: 'p', world: 'w0', args: [] });
+  assert.deepEqual(t('Fa'), { k: 'atom', name: 'F', world: 'w0', args: [{ k: 'fn', name: 'a', args: [] }] });
+  assert.deepEqual(t('a = b'), parseFormula('a = b'));
+});

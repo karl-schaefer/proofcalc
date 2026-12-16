@@ -30,3 +30,4 @@
 - syntax-23 done: printArgument output parses back to the same argument
 - syntax-24 done: Negated identity prints as ≠ and negations of compound formulas are bracketed
 - syntax-25 done: Comments, blank lines and trailing full stops in an argument do not change its meaning
+- translation-01 done: Translation gives predicates and propositional letters a world argument and leaves identity alone
