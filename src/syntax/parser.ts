@@ -205,7 +205,7 @@ function stripLabel(tokens: Token[]): Line {
     conclusion = true;
   }
   let end = tokens.length;
-  while (end > start && tokens[end - 1].type === '.') end--; // trailing full stops
+  while (end > start && (tokens[end - 1].type === '.' || tokens[end - 1].type === ',')) end--; // trailing punctuation
   return { tokens: tokens.slice(start, end), conclusion };
 }
 
@@ -223,7 +223,9 @@ export function parseArgument(source: string, arity = new Map<string, number>())
 
   const list = (part: Token[]): Formula[] => {
     if (part.length === 0) return [];
-    const parser = new Parser([...part, end], arity);
+    // Errors at the end of a part point to what follows it, not to the end of the input.
+    const following = tokens[tokens.indexOf(part[part.length - 1]) + 1] ?? end;
+    const parser = new Parser([...part, { type: 'end', text: '', pos: following.pos }], arity);
     const formulas = [parser.formula()];
     while (parser.peek().type === ',') {
       parser.next();

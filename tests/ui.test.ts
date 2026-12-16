@@ -43,3 +43,14 @@ test('ui-01 the form', () => {
   assert.deepEqual(requestFor('p ⊨ q', { logic: 'S4', mode: 'global', seconds: 2 }),
     { ...requestFor('p ⊨ q'), logic: 'S4', global: true, ms: 2000 });
 });
+
+test('ui-02 input errors point at the position', () => {
+  const result = readForm(form('p → q,\np ∧ ⊨ q'));
+  assert.ok(!result.ok);
+  const html = toHtml(errorView(result.source, result.message, result.pos));
+  assert.match(html, /role="alert"/);
+  assert.match(html, /line 2, column 5: formula ends too early/);
+  assert.match(html, /<pre>p ∧ ⊨ q\n {4}\^<\/pre>/);
+  const second = readForm(form('Fa ⊨ Fa', { second: 'Fab ⊨ p' }));
+  assert.ok(!second.ok && second.source === 'Fab ⊨ p' && /1 and 2 arguments/.test(second.message));
+});
