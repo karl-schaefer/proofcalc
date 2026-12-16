@@ -52,3 +52,9 @@ test('prop-04 ↔, ⊤ and ⊥', () => {
   assert.equal(verdict('⊥ ⊨ p'), 'valid');
   assert.equal(verdict('⊨ ⊥'), 'invalid');
 });
+
+test('prop-05 closed means valid, an open branch means invalid', () => {
+  assert.equal(prove([parseFormula('p')], parseFormula('p')).status, 'closed');
+  const open = prove([parseFormula('p ∨ q')], parseFormula('p'));
+  assert.ok(open.status === 'open' && open.branch.atoms.map((a) => a.name).join() === 'q');
+});

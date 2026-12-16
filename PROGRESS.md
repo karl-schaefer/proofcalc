@@ -42,3 +42,4 @@
 - prop-02 done: Tableau decides formulas with ¬ and ∧ as the truth tables do
 - prop-03 done: Tableau decides formulas with ∨ and →
 - prop-04 done: Tableau decides formulas with ↔, ⊤ and ⊥
+- prop-05 done: A closed tableau yields valid and an open saturated branch yields invalid

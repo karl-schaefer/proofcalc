@@ -36,7 +36,7 @@
   {"id":"prop-02","area":"prop","description":"Tableau decides formulas with ¬ and ∧ as the truth tables do","passes":true},
   {"id":"prop-03","area":"prop","description":"Tableau decides formulas with ∨ and →","passes":true},
   {"id":"prop-04","area":"prop","description":"Tableau decides formulas with ↔, ⊤ and ⊥","passes":true},
-  {"id":"prop-05","area":"prop","description":"A closed tableau yields valid and an open saturated branch yields invalid","passes":false},
+  {"id":"prop-05","area":"prop","description":"A closed tableau yields valid and an open saturated branch yields invalid","passes":true},
   {"id":"prop-06","area":"prop","description":"Tableau agrees with truth tables on 100000 random propositional formulas","passes":false},
   {"id":"prop-07","area":"prop","description":"Tableau agrees with truth tables on 5000 random arguments with several premises","passes":false},
   {"id":"prop-08","area":"prop","description":"Line and time limits give unknown","passes":false},
