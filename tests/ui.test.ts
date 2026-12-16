@@ -270,3 +270,11 @@ test('ui-23 tables have header cells and thin rules', () => {
   }
   assert.match(read('style.css'), /th, td \{ border: 1px solid #000;/);
 });
+
+test('ui-24 the lattice is plain SVG', () => {
+  const graph = lattice({ status: { K: 'valid', D: 'valid', T: 'valid', B: 'valid', K4: 'valid', S4: 'valid', S5: 'valid' }, minima: ['K'], certain: true });
+  assert.equal(findAll(graph, 'line').length, 8);
+  assert.equal(findAll(graph, 'text').length, 7);
+  for (const e of [...findAll(graph, 'line'), ...findAll(graph, 'rect')]) assert.equal(e.attrs.stroke, '#000');
+  assert.equal(findAll(graph, 'title').length, 1);
+});
