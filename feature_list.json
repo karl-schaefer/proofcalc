@@ -57,7 +57,7 @@
   {"id":"modal-10","area":"modal","description":"Blocking ends infinite chains such as □◇p and ◇p in transitive frames","passes":true},
   {"id":"modal-11","area":"modal","description":"Euclidean frames use a single cluster and stay small","passes":true},
   {"id":"modal-12","area":"modal","description":"Global consequence agrees with the Kripke oracle in all seven named logics","passes":true},
-  {"id":"modal-13","area":"modal","description":"Global consequence agrees with the Kripke oracle for the other frame combinations","passes":false},
+  {"id":"modal-13","area":"modal","description":"Global consequence agrees with the Kripke oracle for the other frame combinations","passes":true},
   {"id":"modal-14","area":"modal","description":"Modal arguments with several premises agree with the oracle","passes":false},
   {"id":"modal-15","area":"modal","description":"The trace shows access lines and the world of every formula","passes":false},
   {"id":"modal-16","area":"modal","description":"Textbook modal theorems and non-theorems of each named logic get the expected verdicts","passes":false},

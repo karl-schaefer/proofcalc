@@ -77,3 +77,8 @@ test('modal-12 global consequence in the named logics', () => {
   assert.equal(verdict('p → □p, p ⊨ □□p', 'K', true), 'valid');
   assert.equal(verdict('◇p ⊨ p', 'T', true), 'invalid');
 });
+
+test('modal-13 global consequence in the other combinations', () => {
+  combinations.filter((c) => !named.includes(c.join()))
+    .forEach((conditions, i) => agreesWithKripke({ seed: 1300 + i, count: 120, conditions, global: true }));
+});
