@@ -142,3 +142,5 @@ test('fo-14 necessity of identity and distinctness', () => {
 });
 
 test('fo-15 random first-order arguments never contradict the oracle', () => fuzz(615, 250, 0));
+
+test('fo-16 random first-order modal arguments never contradict the oracle', () => fuzz(616, 250, 2));
