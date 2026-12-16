@@ -113,3 +113,10 @@ test('model-08 unreachable and redundant worlds are removed', () => {
   assert.equal(s.worlds, 2);
   assert.equal(s.domain, 1);
 });
+
+test('model-09 unnecessary arrows and atoms are removed', () => {
+  const m: Model = { worlds: 1, access: [[0, 0]], domain: 1, preds: { p: [[0]], q: [[0]] }, funcs: {} };
+  assert.deepEqual(simplify(m, query('p ⊨ r')).preds, { p: [[0]], q: [] });
+  assert.deepEqual(simplify(m, query('p ⊨ r')).access, []);
+  assert.deepEqual(simplify(m, query('p ⊨ r', ['reflexive'])).access, [[0, 0]]);
+});
