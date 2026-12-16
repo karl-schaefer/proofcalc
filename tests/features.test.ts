@@ -74,3 +74,14 @@ test('features-01 validity', () => {
   const unknown = validity(engine('K', { limits: { lines: 2 } }), arg('p ↔ q ⊨ r'));
   assert.ok(unknown.status === 'unknown' && /limit/.test(unknown.reason));
 });
+
+test('features-02 queries are cached', () => {
+  const e = engine();
+  const p = arg('□p, q ⊨ r');
+  e.ask(p.premises, p.conclusion);
+  e.ask([...p.premises].reverse().concat(p.premises), p.conclusion);
+  assert.equal(e.solved, 1);
+  e.ask(p.premises, p.conclusion, LOGICS.S5);
+  e.ask(p.premises, null);
+  assert.equal(e.solved, 3);
+});
