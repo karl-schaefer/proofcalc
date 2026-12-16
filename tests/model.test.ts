@@ -36,3 +36,14 @@ test('model-01 the checker agrees with the oracle evaluator', () => {
     assert.equal(inFrameClass(m, conditions), frameSatisfies(m.worlds, m.access, conditions));
   }
 });
+
+test('model-02 the checker rejects non-countermodels', () => {
+  const m: Model = { worlds: 2, access: [[0, 1]], domain: 1, preds: { p: [[1]] }, funcs: {} };
+  assert.ok(isCountermodel(m, query('□p ⊨ p')));
+  assert.ok(!isCountermodel(m, query('□p ⊨ p', ['reflexive'])), 'not reflexive');
+  assert.ok(!isCountermodel(m, query('□¬p ⊨ p')), 'premise false');
+  assert.ok(!isCountermodel(m, query('□p ⊨ ◇p')), 'conclusion true');
+  assert.ok(!isCountermodel(m, query('◇p ⊨ p', [], true)), 'premise false somewhere');
+  assert.ok(!isCountermodel({ ...m, funcs: { a: [[1]] } }, query('□p ⊨ p')), 'value outside the domain');
+  assert.ok(!isCountermodel({ ...m, access: [[0, 2]] }, query('p ⊨ q')), 'arrow to no world');
+});
