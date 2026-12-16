@@ -140,3 +140,11 @@ test('syntax-19 argument errors', () => {
   assert.throws(() => parseArgument('p ⊨ q, r'), /more than one conclusion/);
   assert.throws(() => parseArgument('p ⊨ q ⊨ r'), /more than one turnstile/);
 });
+
+test('syntax-20 minimal brackets', () => {
+  assert.equal(again('((p ∧ q) ∨ (r)) → (s → t)'), 'p ∧ q ∨ r → s → t');
+  assert.equal(again('(p → q) → r'), '(p → q) → r');
+  assert.equal(again('p ∧ (q ∧ r)'), 'p ∧ (q ∧ r)');
+  assert.equal(again('□(p ∧ q) ∨ ¬(◇r)'), '□(p ∧ q) ∨ ¬◇r');
+  assert.equal(again('∀x (Fx → Gx)'), '∀x (Fx → Gx)');
+});
