@@ -192,3 +192,10 @@ test('features-17 comparison of conclusions', () => {
   const c = compare(engine(), arg('p ⊨ p ∧ p'), arg('q ⊨ p ∨ q'));
   assert.deepEqual([c.first, c.second, c.conclusionForward, c.conclusionBackward], ['valid', 'valid', 'yes', 'no']);
 });
+
+test('features-18 comparison of premises', () => {
+  const c = compare(engine(), arg('p ∧ q ⊨ r'), arg('p, q, p ∨ s ⊨ r'));
+  assert.deepEqual([c.premisesForward, c.premisesBackward], ['yes', 'yes']);
+  const d = compare(engine(), arg('p ⊨ r'), arg('p, q ⊨ r'));
+  assert.deepEqual([d.premisesForward, d.premisesBackward], ['no', 'yes']);
+});
