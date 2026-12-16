@@ -82,3 +82,9 @@ test('modal-13 global consequence in the other combinations', () => {
   combinations.filter((c) => !named.includes(c.join()))
     .forEach((conditions, i) => agreesWithKripke({ seed: 1300 + i, count: 120, conditions, global: true }));
 });
+
+test('modal-14 several premises', () => {
+  for (const [i, l] of LOGIC_NAMES.entries()) {
+    agreesWithKripke({ seed: 1400 + i, count: 300, conditions: LOGICS[l], premises: 3, depth: 3, modalDepth: 2 });
+  }
+});

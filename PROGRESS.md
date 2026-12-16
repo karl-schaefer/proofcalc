@@ -64,3 +64,4 @@
 - modal-11 done: Euclidean frames use a single cluster and stay small
 - modal-12 done: Global consequence agrees with the Kripke oracle in all seven named logics
 - modal-13 done: Global consequence agrees with the Kripke oracle for the other frame combinations
+- modal-14 done: Modal arguments with several premises agree with the oracle
