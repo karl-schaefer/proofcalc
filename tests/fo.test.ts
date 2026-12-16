@@ -124,3 +124,12 @@ test('fo-10 invalid identity and function arguments', () => curated(IDENTITY, 'i
 test('fo-11 valid modal quantifier arguments', () => curated(MODAL, 'valid'));
 
 test('fo-12 invalid modal quantifier arguments', () => curated(MODAL, 'invalid'));
+
+test('fo-13 Barcan formulas in all named logics', () => {
+  for (const l of LOGIC_NAMES) {
+    assert.equal(status('∀x □Fx ⊨ □∀x Fx', l), 'valid', l);
+    assert.equal(status('□∀x Fx ⊨ ∀x □Fx', l), 'valid', l);
+    assert.equal(status('◇∃x Fx ⊨ ∃x ◇Fx', l), 'valid', l);
+    assert.equal(status('∃x ◇Fx ⊨ ◇∃x Fx', l), 'valid', l);
+  }
+});
