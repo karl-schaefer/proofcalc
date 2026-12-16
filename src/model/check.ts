@@ -1,0 +1,85 @@
+/**
+ * The countermodel checker: the last word before anything is called invalid. It
+ * shares no code with the prover.
+ */
+import type { Formula, Term } from '../syntax/ast.ts';
+import type { Condition } from '../logics.ts';
+import type { Model } from './model.ts';
+
+/** A model prepared for repeated evaluation. */
+function evaluator(m: Model): (f: Formula, w: number) => boolean {
+  const extensions = new Map(Object.entries(m.preds).map(([name, rows]) => [name, new Set(rows.map((r) => r.join()))]));
+  const tables = new Map(Object.entries(m.funcs).map(([name, rows]) =>
+    [name, new Map(rows.map((r) => [r.slice(0, -1).join(), r[r.length - 1]]))]));
+  const successors = Array.from({ length: m.worlds }, (_, w) => m.access.filter(([a]) => a === w).map(([, b]) => b));
+  const domain = Array.from({ length: m.domain }, (_, d) => d);
+  const env = new Map<string, number>();
+
+  const value = (t: Term): number =>
+    t.k === 'var' ? env.get(t.name)! : tables.get(t.name)?.get(t.args.map(value).join()) ?? 0;
+
+  const holds = (f: Formula, w: number): boolean => {
+    switch (f.k) {
+      case 'atom': return extensions.get(f.name)?.has([w, ...f.args.map(value)].join()) ?? false;
+      case 'eq': return value(f.left) === value(f.right);
+      case 'top': return true;
+      case 'bot': return false;
+      case 'not': return !holds(f.a, w);
+      case 'and': return holds(f.a, w) && holds(f.b, w);
+      case 'or': return holds(f.a, w) || holds(f.b, w);
+      case 'imp': return !holds(f.a, w) || holds(f.b, w);
+      case 'iff': return holds(f.a, w) === holds(f.b, w);
+      case 'box': return successors[w].every((v) => holds(f.a, v));
+      case 'dia': return successors[w].some((v) => holds(f.a, v));
+      case 'all':
+      case 'ex': {
+        const outer = env.get(f.v);
+        const at = (d: number) => {
+          env.set(f.v, d);
+          return holds(f.a, w);
+        };
+        const result = f.k === 'all' ? domain.every(at) : domain.some(at);
+        if (outer !== undefined) env.set(f.v, outer);
+        return result;
+      }
+    }
+  };
+  return holds;
+}
+
+export function holdsAt(m: Model, f: Formula, world = 0): boolean {
+  return evaluator(m)(f, world);
+}
+
+export function inFrameClass(m: Model, conditions: Condition[]): boolean {
+  const arrows = new Set(m.access.map(([a, b]) => `${a},${b}`));
+  const r = (a: number, b: number) => arrows.has(`${a},${b}`);
+  const worlds = Array.from({ length: m.worlds }, (_, i) => i);
+  if (!m.access.every(([a, b]) => worlds.includes(a) && worlds.includes(b))) return false;
+  return conditions.every((condition) => {
+    switch (condition) {
+      case 'reflexive': return worlds.every((w) => r(w, w));
+      case 'serial': return worlds.every((w) => m.access.some(([a]) => a === w));
+      case 'symmetric': return m.access.every(([a, b]) => r(b, a));
+      case 'transitive': return m.access.every(([a, b]) => worlds.every((c) => !r(b, c) || r(a, c)));
+      case 'euclidean': return m.access.every(([a, b]) => worlds.every((c) => !r(a, c) || r(b, c)));
+    }
+  });
+}
+
+export interface Query {
+  premises: Formula[];
+  /** null asks for a model of the premises only. */
+  conclusion: Formula | null;
+  conditions: Condition[];
+  global: boolean;
+}
+
+/** Is the model in the frame class, with the premises true and the conclusion false? */
+export function isCountermodel(m: Model, { premises, conclusion, conditions, global }: Query): boolean {
+  if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions)) return false;
+  if (!Object.values(m.funcs).every((rows) => rows.every((r) => r.every((x) => x >= 0 && x < m.domain)))) return false;
+  const holds = evaluator(m);
+  const worlds = global ? Array.from({ length: m.worlds }, (_, i) => i) : [0];
+  return premises.every((p) => worlds.every((w) => holds(p, w))) && (conclusion === null || !holds(conclusion, 0));
+}

@@ -41,3 +41,5 @@ test('prop-01 shared subformulas and substitution', () => {
   assert.equal(print(store.toFormula(store.substitute(body, 'x', a))), 'Ray ∧ ∃y Fy');
   assert.equal(store.substitute(open, 'x', a), open);
 });
+
+test('prop-02 ¬ and ∧', () => fragment(402, ['not', 'and'], 1500));
