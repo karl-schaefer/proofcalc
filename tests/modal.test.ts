@@ -97,3 +97,18 @@ test('modal-15 the trace has access lines and worlds', () => {
   assert.ok(lines.some((l) => l.world === 1 && l.formula && print(l.formula) === 'p' && l.rule === '□'));
   assert.equal(result.status, 'closed');
 });
+
+test('modal-16 textbook theorems of the named logics', () => {
+  const schemas: [string, LogicName[]][] = [
+    ['□p → ◇p', ['D', 'T', 'B', 'S4', 'S5']],
+    ['□p → p', ['T', 'B', 'S4', 'S5']],
+    ['p → □◇p', ['B', 'S5']],
+    ['□p → □□p', ['K4', 'S4', 'S5']],
+    ['◇p → □◇p', ['S5']],
+    ['□(□p → p) → □p', []],
+    ['□◇□◇p ↔ □◇p', ['B', 'K4', 'S4', 'S5']],
+  ];
+  for (const [schema, logics] of schemas) {
+    for (const l of LOGIC_NAMES) assert.equal(verdict(`⊨ ${schema}`, l), logics.includes(l) ? 'valid' : 'invalid', `${l} ${schema}`);
+  }
+});
