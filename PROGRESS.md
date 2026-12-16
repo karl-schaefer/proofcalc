@@ -13,3 +13,4 @@
 - syntax-06 done: Parser follows the precedence ¬□◇∀∃ over ∧ over ∨ over → over ↔
 - syntax-07 done: Parser associates → to the right and ∧ ∨ ↔ to the left
 - syntax-08 done: Parser accepts round, square and curly brackets without confusing [] with a bracket
+- syntax-09 done: Parser reads predicates with juxtaposed arguments and with argument lists

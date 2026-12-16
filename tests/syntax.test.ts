@@ -65,3 +65,9 @@ test('syntax-08 kinds of brackets', () => {
   same('[[]p]', '□p');
   bad('(p ∧ q', /expected “\)”/);
 });
+
+test('syntax-09 predicates', () => {
+  same('Rxy', 'R(x,y)');
+  same('Fa', 'F(a)');
+  assert.deepEqual(parseFormula('P'), { k: 'atom', name: 'P', args: [] });
+});
