@@ -90,6 +90,14 @@ witness lines present at its start and then instantiates every universal line
 with every term present at its start. Limits on lines, worlds, terms and time
 end the search with **unknown**.
 
+## Finite-witness pass
+The rules above can create new constants for ever although a finite countermodel
+exists (`□∃x Fx ⊭ ∃x □Fx`). If the search ends unknown and the argument has
+quantifiers, it is repeated with witness rules that branch over the existing
+ground terms and, below a bound n on the number of constants, a new one, for
+n = 1, 2, 3, 4. This pass only looks for countermodels: a closed tableau in it
+proves nothing.
+
 ## Countermodels
 An open, saturated branch yields a model: worlds are the unblocked reachable
 worlds, the domain is the set of congruence classes (one element if there are no
