@@ -45,3 +45,9 @@ test('syntax-05 propositional letters and constants', () => {
   assert.deepEqual(parseFormula('p'), { k: 'atom', name: 'p', args: [] });
   assert.deepEqual(parseFormula('⊤ ∨ ⊥'), { k: 'or', a: { k: 'top' }, b: { k: 'bot' } });
 });
+
+test('syntax-06 precedence', () => {
+  same('¬p ∧ q ∨ r → s ↔ t', '((((¬p) ∧ q) ∨ r) → s) ↔ t');
+  same('□p ∧ ◇q', '(□p) ∧ (◇q)');
+  same('∀x Fx → p', '(∀x Fx) → p');
+});

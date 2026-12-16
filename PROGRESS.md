@@ -10,3 +10,4 @@
 - syntax-03 done: Lexer reads the LaTeX commands, ignores $ and spacing commands, and rejects unknown commands
 - syntax-04 done: Lexer reads juxtaposed letters as separate names, keeps digits and primes, and finds keywords only at the start of a word
 - syntax-05 done: Parser builds propositional letters and ⊤ ⊥
+- syntax-06 done: Parser follows the precedence ¬□◇∀∃ over ∧ over ∨ over → over ↔
