@@ -8,7 +8,7 @@
   {"id":"syntax-07","area":"syntax","description":"Parser associates → to the right and ∧ ∨ ↔ to the left","passes":true},
   {"id":"syntax-08","area":"syntax","description":"Parser accepts round, square and curly brackets without confusing [] with a bracket","passes":true},
   {"id":"syntax-09","area":"syntax","description":"Parser reads predicates with juxtaposed arguments and with argument lists","passes":true},
-  {"id":"syntax-10","area":"syntax","description":"Parser reads function applications, nested ones included","passes":false},
+  {"id":"syntax-10","area":"syntax","description":"Parser reads function applications, nested ones included","passes":true},
   {"id":"syntax-11","area":"syntax","description":"Parser reads identity and non-identity","passes":false},
   {"id":"syntax-12","area":"syntax","description":"Parser reads quantifiers, including the forms (∀x)Fx and ∀x.Fx","passes":false},
   {"id":"syntax-13","area":"syntax","description":"Parser makes a name a variable exactly when a quantifier binds it","passes":false},

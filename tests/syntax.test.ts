@@ -71,3 +71,9 @@ test('syntax-09 predicates', () => {
   same('Fa', 'F(a)');
   assert.deepEqual(parseFormula('P'), { k: 'atom', name: 'P', args: [] });
 });
+
+test('syntax-10 function applications', () => {
+  const f = parseFormula('F(g(f(a),b))');
+  assert.ok(f.k === 'atom' && f.args[0].k === 'fn' && f.args[0].args.length === 2);
+  assert.equal(print(f), 'F(g(f(a),b))');
+});
