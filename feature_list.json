@@ -63,7 +63,7 @@
   {"id":"modal-16","area":"modal","description":"Textbook modal theorems and non-theorems of each named logic get the expected verdicts","passes":true},
   {"id":"modal-17","area":"modal","description":"The frame relation on a branch is the closure of the created arrows under the frame rules","passes":true},
   {"id":"modal-18","area":"modal","description":"Serial successors are created only where a necessity needs one","passes":true},
-  {"id":"modal-19","area":"modal","description":"Witness rules are skipped when an accessible world already has the line","passes":false},
+  {"id":"modal-19","area":"modal","description":"Witness rules are skipped when an accessible world already has the line","passes":true},
   {"id":"modal-20","area":"modal","description":"Verdicts are monotone along the inclusions between the named logics","passes":false},
   {"id":"model-01","area":"model","description":"The checker evaluates connectives, modalities, quantifiers, identity and functions like the oracle on random models","passes":false},
   {"id":"model-02","area":"model","description":"The checker rejects models outside the frame class and models that do not refute the argument","passes":false},

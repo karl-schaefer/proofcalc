@@ -135,3 +135,10 @@ test('modal-18 serial successors only where needed', () => {
   assert.equal(worldsFor('□□p', ['serial']), 3);
   assert.equal(worldsFor('□p ∧ ◇q', ['serial']), 2);
 });
+
+test('modal-19 witness rules are skipped when the line already holds', () => {
+  assert.equal(worldsFor('◇p ∧ ◇(p ∧ p)', []), 3);
+  assert.equal(worldsFor('p ∧ ◇p', ['reflexive']), 1);
+  assert.equal(worldsFor('◇(p ∧ q) ∧ ◇p', []), 2);
+  assert.equal(worldsFor('◇(p ∧ q) ∧ ◇p', ['transitive', 'euclidean']), 2);
+});
