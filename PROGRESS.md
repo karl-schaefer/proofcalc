@@ -31,3 +31,4 @@
 - syntax-24 done: Negated identity prints as ≠ and negations of compound formulas are bracketed
 - syntax-25 done: Comments, blank lines and trailing full stops in an argument do not change its meaning
 - translation-01 done: Translation gives predicates and propositional letters a world argument and leaves identity alone
+- translation-02 done: Translation turns □ and ◇ into quantifiers over accessible worlds with fresh world variables

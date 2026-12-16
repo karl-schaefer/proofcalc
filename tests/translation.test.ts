@@ -13,3 +13,11 @@ test('translation-01 atoms get a world argument, identity does not', () => {
   assert.deepEqual(t('Fa'), { k: 'atom', name: 'F', world: 'w0', args: [{ k: 'fn', name: 'a', args: [] }] });
   assert.deepEqual(t('a = b'), parseFormula('a = b'));
 });
+
+test('translation-02 modalities become guarded world quantifiers', () => {
+  const f = t('□◇p');
+  assert.ok(f.k === 'allW' && f.a.k === 'imp' && f.a.a.k === 'access' && f.a.b.k === 'exW');
+  assert.equal(f.a.a.from, 'w0');
+  assert.equal(f.a.a.to, f.v);
+  assert.ok(f.a.b.v !== f.v && f.a.b.a.k === 'and' && f.a.b.a.a.k === 'access');
+});

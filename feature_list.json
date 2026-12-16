@@ -25,7 +25,7 @@
   {"id":"syntax-24","area":"syntax","description":"Negated identity prints as ≠ and negations of compound formulas are bracketed","passes":true},
   {"id":"syntax-25","area":"syntax","description":"Comments, blank lines and trailing full stops in an argument do not change its meaning","passes":true},
   {"id":"translation-01","area":"translation","description":"Translation gives predicates and propositional letters a world argument and leaves identity alone","passes":true},
-  {"id":"translation-02","area":"translation","description":"Translation turns □ and ◇ into quantifiers over accessible worlds with fresh world variables","passes":false},
+  {"id":"translation-02","area":"translation","description":"Translation turns □ and ◇ into quantifiers over accessible worlds with fresh world variables","passes":true},
   {"id":"translation-03","area":"translation","description":"Local consequence is translated at one designated world constant","passes":false},
   {"id":"translation-04","area":"translation","description":"Global consequence translates premises universally over worlds","passes":false},
   {"id":"translation-05","area":"translation","description":"The two-sorted evaluator agrees with the Kripke oracle on random propositional models","passes":false},
