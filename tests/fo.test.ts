@@ -122,3 +122,5 @@ test('fo-09 valid identity and function arguments', () => curated(IDENTITY, 'val
 test('fo-10 invalid identity and function arguments', () => curated(IDENTITY, 'invalid'));
 
 test('fo-11 valid modal quantifier arguments', () => curated(MODAL, 'valid'));
+
+test('fo-12 invalid modal quantifier arguments', () => curated(MODAL, 'invalid'));

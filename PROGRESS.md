@@ -95,3 +95,4 @@
 - fo-09 done: Identity and function arguments on the curated list marked valid are proved
 - fo-10 done: Identity and function arguments on the curated list marked invalid get a checked countermodel
 - fo-11 done: First-order modal arguments on the curated list marked valid are proved with constant domains
+- fo-12 done: First-order modal arguments on the curated list marked invalid get a checked countermodel
