@@ -243,3 +243,13 @@ test('features-22 the watchdog kills a silent worker', async () => {
   controller.stop();
   assert.deepEqual([events, terminated], [['stopped'], 2]);
 });
+
+test('features-23 deadlines give unknown, not a hang', () => {
+  const hard = '∀x ∃y Rxy, ∀x ∀y ∀z((Rxy ∧ Ryz) → Rxz), ∀x ¬Rxx ⊨ □⊥';
+  const started = Date.now();
+  const all = parts(request(hard, { ms: 60 }));
+  assert.ok(Date.now() - started < 8000);
+  assert.equal(part(all, 'validity').status, 'unknown');
+  assert.ok(part(all, 'droppedPremises').every((d) => d.verdict.status !== 'valid'));
+  assert.equal(part(all, 'minimalSets').sets.length, 0);
+});

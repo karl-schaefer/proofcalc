@@ -126,3 +126,4 @@
 - features-20 done: The tableau is produced on demand for the validity query
 - features-21 done: Worker protocol returns analysis parts and tableau for a request
 - features-22 done: The controller kills a silent worker after the watchdog time and reports unknown
+- features-23 done: Deadlines make every query of an analysis finish with unknown instead of hanging
