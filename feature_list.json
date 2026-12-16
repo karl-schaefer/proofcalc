@@ -49,7 +49,7 @@
   {"id":"modal-02","area":"modal","description":"K: tableau agrees with brute-force Kripke oracle on 3000 random formulas up to modal depth 3","passes":true},
   {"id":"modal-03","area":"modal","description":"D: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":true},
   {"id":"modal-04","area":"modal","description":"T: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":true},
-  {"id":"modal-05","area":"modal","description":"B: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":false},
+  {"id":"modal-05","area":"modal","description":"B: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":true},
   {"id":"modal-06","area":"modal","description":"K4: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":false},
   {"id":"modal-07","area":"modal","description":"S4: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates","passes":false},
   {"id":"modal-08","area":"modal","description":"S5: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates","passes":false},
