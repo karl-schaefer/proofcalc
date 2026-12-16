@@ -156,3 +156,11 @@ test('prop-11 textbook theorems', () => {
     assert.equal(verdict(`⊨ ${s}`), 'valid', s);
   }
 });
+
+test('prop-12 long chains', () => {
+  const atoms = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
+  assert.equal(verdict(`${atoms(200).join(' ∧ ')} ⊨ p199`), 'valid');
+  assert.equal(verdict(`p7 ⊨ ${atoms(200).join(' ∨ ')}`), 'valid');
+  const chain = atoms(8).join(' ↔ ');
+  assert.equal(verdict(`${chain} ⊨ ${atoms(8).reverse().join(' ↔ ')}`), 'valid');
+});

@@ -49,3 +49,4 @@
 - prop-09 done: The trace records every line with its rule and source lines, and every branch with its status
 - prop-10 done: The nine propositional rules each have the branches given in the specification
 - prop-11 done: Classical textbook theorems (Peirce, excluded middle, De Morgan, contraposition) are proved
+- prop-12 done: Long conjunctions, disjunctions and biconditional chains are decided within the default limits
