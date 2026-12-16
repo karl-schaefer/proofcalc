@@ -253,3 +253,13 @@ test('features-23 deadlines give unknown, not a hang', () => {
   assert.ok(part(all, 'droppedPremises').every((d) => d.verdict.status !== 'valid'));
   assert.equal(part(all, 'minimalSets').sets.length, 0);
 });
+
+test('features-24 global mode applies to every feature', () => {
+  const all = parts(request('p, q ⊨ □p', { global: true, second: arg('p ⊨ □□p') }));
+  assert.equal(part(all, 'validity').status, 'valid');
+  assert.deepEqual(part(all, 'minimalSets').sets.map((s) => s.premises), [[0]]);
+  assert.deepEqual(part(all, 'minimalLogic').minima, ['K']);
+  assert.deepEqual(part(all, 'droppedPremises').map((d) => d.verdict.status), ['invalid', 'valid']);
+  assert.equal(part(all, 'comparison').second, 'valid');
+  assert.equal(part(parts(request('p ⊨ □p')), 'validity').status, 'invalid');
+});
