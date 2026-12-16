@@ -39,3 +39,5 @@ test('modal-01 K theorems and non-theorems', () => {
 });
 
 test('modal-02 K agrees with the Kripke oracle', () => compare('K', 502, 3000));
+
+test('modal-03 D agrees with the Kripke oracle', () => compare('D', 503));
