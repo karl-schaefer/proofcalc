@@ -1,0 +1,21 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { tokenize, SyntaxProblem } from '../src/syntax/lexer.ts';
+import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
+import { print, printArgument } from '../src/syntax/print.ts';
+import { randomFormula, rng } from './oracles/random.ts';
+
+const types = (s: string) => tokenize(s).map((t) => t.type).slice(0, -1).join(' ');
+const names = (s: string) => tokenize(s).map((t) => t.text).slice(0, -1).join(' ');
+const same = (a: string, b: string) => assert.deepEqual(parseFormula(a), parseFormula(b));
+const again = (s: string) => print(parseFormula(s));
+const bad = (s: string, re: RegExp) => assert.throws(() => parseFormula(s), re);
+const arg = (s: string) => {
+  const a = parseArgument(s);
+  return printArgument(a.premises, a.conclusion);
+};
+
+test('syntax-01 Unicode symbols', () => {
+  assert.equal(types('¬ ∧ ∨ → ↔ □ ◇ ∀ ∃ ≠ ⊤ ⊥'), 'not and or imp iff box dia all ex neq top bot');
+  assert.equal(types('⊃ ≡ ♢ ◻ ⊨ ⊢ ∴'), 'imp iff dia box turnstile turnstile turnstile');
+});
