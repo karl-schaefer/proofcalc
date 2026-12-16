@@ -104,3 +104,4 @@
 - fo-18 done: Function symbols generate new terms fairly, so that later instances are still reached
 - fo-19 done: Branching first-order arguments are decided without exhausting the line limit
 - fo-20 done: Vacuous and shadowed quantifiers are handled correctly
+- features-01 done: Validity query returns valid, invalid with a countermodel, or unknown with the reason

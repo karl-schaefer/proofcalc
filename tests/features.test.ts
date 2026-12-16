@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Engine } from '../src/features/engine.ts';
+import type { Settings } from '../src/features/engine.ts';
+import {
+  compare, conclusionAlone, droppedPremises, independence, minimalLogic, minimalSets, satisfiability, validity,
+} from '../src/features/analysis.ts';
+import { analyze, tableau } from '../src/features/run.ts';
+import type { Part, Request } from '../src/features/run.ts';
+import { handle } from '../src/features/protocol.ts';
+import type { Reply } from '../src/features/protocol.ts';
+import { Controller } from '../src/features/controller.ts';
+import type { Event, WorkerLike } from '../src/features/controller.ts';
+import { solve } from '../src/features/solve.ts';
+import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
+import { printArgument } from '../src/syntax/print.ts';
+import type { Argument, Formula } from '../src/syntax/ast.ts';
+import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
+import type { LogicName } from '../src/logics.ts';
+import { refutes } from './oracles/evaluate.ts';
+import { truthTableValid } from './oracles/truthtable.ts';
+import { findKripkeCountermodel } from './oracles/kripke.ts';
+import { randomFormula, rng } from './oracles/random.ts';
+
+const engine = (logic: LogicName = 'K', extra: Partial<Settings> = {}) =>
+  new Engine({ conditions: LOGICS[logic], global: false, ...extra });
+const arg = parseArgument;
+const request = (source: string, extra: Partial<Request> = {}): Request =>
+  ({ argument: arg(source), logic: 'K', global: false, ms: 2000, ...extra });
+const parts = (r: Request): Part[] => {
+  const found: Part[] = [];
+  analyze(r, (p) => found.push(p));
+  return found;
+};
+const part = <K extends Part['part']>(all: Part[], name: K) =>
+  all.find((p) => p.part === name)?.data as Extract<Part, { part: K }>['data'];
+
+/** All minimal entailing subsets, by trying every subset with the given oracle. */
+function bruteMinimal(premises: Formula[], valid: (subset: Formula[]) => boolean): number[][] {
+  const found: number[][] = [];
+  const subsets = Array.from({ length: 2 ** premises.length }, (_, m) =>
+    premises.map((_, i) => i).filter((i) => (m >> i) & 1)).sort((a, b) => a.length - b.length);
+  for (const s of subsets) {
+    if (!found.some((f) => f.every((i) => s.includes(i))) && valid(s.map((i) => premises[i]))) found.push(s);
+  }
+  return found;
+}
+
+function compareMinimal(seed: number, count: number, modalDepth: number, oracle: (p: Formula[], c: Formula) => boolean): void {
+  const random = rng(seed);
+  let nontrivial = 0;
+  for (let k = 0; k < count; k++) {
+    const make = () => randomFormula(random, { depth: 2 + random(2), modalDepth, atoms: ['p', 'q', 'r'].slice(0, modalDepth ? 2 : 3) });
+    const distinct = new Map<string, Formula>();
+    for (let i = 2 + random(modalDepth ? 3 : 7); i > 0; i--) {
+      const f = make();
+      distinct.set(JSON.stringify(f), f);
+    }
+    const argument = { premises: [...distinct.values()], conclusion: make() };
+    const result = minimalSets(engine(), argument);
+    const expected = bruteMinimal(argument.premises, (s) => oracle(s, argument.conclusion));
+    const shown = printArgument(argument.premises, argument.conclusion);
+    assert.ok(result.complete && result.sets.every((s) => s.certain), shown);
+    assert.deepEqual(result.sets.map((s) => s.premises.join()).sort(), expected.map((s) => s.join()).sort(), shown);
+    if (expected.some((s) => s.length > 0 && s.length < argument.premises.length)) nontrivial++;
+  }
+  assert.ok(nontrivial > count / 10);
+}
+
+test('features-01 validity', () => {
+  assert.equal(validity(engine(), arg('p → q, p ⊨ q')).status, 'valid');
+  const invalid = validity(engine(), arg('p → q, q ⊨ p'));
+  assert.ok(invalid.status === 'invalid' && refutes(invalid.model, arg('p → q, q ⊨ p').premises, parseFormula('p'), []));
+  const unknown = validity(engine('K', { limits: { lines: 2 } }), arg('p ↔ q ⊨ r'));
+  assert.ok(unknown.status === 'unknown' && /limit/.test(unknown.reason));
+});

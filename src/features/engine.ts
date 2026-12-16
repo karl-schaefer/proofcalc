@@ -1,0 +1,40 @@
+/** Answers queries under one consequence mode and remembers them. */
+import type { Formula } from '../syntax/ast.ts';
+import { print } from '../syntax/print.ts';
+import type { Condition } from '../logics.ts';
+import type { Query } from '../model/check.ts';
+import type { Limits } from '../tableau/prover.ts';
+import { solve } from './solve.ts';
+import type { Verdict } from './solve.ts';
+
+export interface Settings {
+  conditions: Condition[];
+  global: boolean;
+  limits?: Partial<Limits>;
+  /** Replaceable for tests. */
+  solver?: (query: Query, limits: Partial<Limits>) => Verdict;
+}
+
+export class Engine {
+  settings: Settings;
+  cache = new Map<string, Verdict>();
+  /** Number of queries that were not answered from the cache. */
+  solved = 0;
+
+  constructor(settings: Settings) {
+    this.settings = settings;
+  }
+
+  ask(premises: Formula[], conclusion: Formula | null, conditions = this.settings.conditions): Verdict {
+    const { global, limits = {}, solver = solve } = this.settings;
+    const set = [...new Set(premises.map((p) => print(p)))].sort();
+    const key = JSON.stringify([set, conclusion && print(conclusion), [...conditions].sort(), global]);
+    let verdict = this.cache.get(key);
+    if (!verdict) {
+      this.solved++;
+      verdict = solver({ premises, conclusion, conditions, global }, limits);
+      this.cache.set(key, verdict);
+    }
+    return verdict;
+  }
+}
