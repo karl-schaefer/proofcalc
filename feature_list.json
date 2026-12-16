@@ -102,7 +102,7 @@
   {"id":"features-02","area":"features","description":"Queries are cached by premise set, conclusion, logic and mode","passes":true},
   {"id":"features-03","area":"features","description":"Joint satisfiability reports consistent premises with a model","passes":true},
   {"id":"features-04","area":"features","description":"Inconsistent premises produce a warning","passes":true},
-  {"id":"features-05","area":"features","description":"Minimal premise sets match brute force over all subsets on random propositional arguments","passes":false},
+  {"id":"features-05","area":"features","description":"Minimal premise sets match brute force over all subsets on random propositional arguments","passes":true},
   {"id":"features-06","area":"features","description":"Minimal premise sets match brute force over all subsets on random modal arguments","passes":false},
   {"id":"features-07","area":"features","description":"Subset search prunes with known results and countermodels","passes":false},
   {"id":"features-08","area":"features","description":"Unknown subqueries mark minimal premise sets as possibly incomplete or not minimal","passes":false},

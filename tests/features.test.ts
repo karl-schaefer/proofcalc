@@ -98,3 +98,5 @@ test('features-04 inconsistent premises are reported first', () => {
   assert.equal(part(all, 'satisfiability').satisfiable, 'no');
   assert.equal(part(all, 'validity').status, 'valid');
 });
+
+test('features-05 minimal premise sets match brute force, propositional', () => compareMinimal(805, 250, 0, truthTableValid));

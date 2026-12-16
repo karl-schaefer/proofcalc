@@ -108,3 +108,4 @@
 - features-02 done: Queries are cached by premise set, conclusion, logic and mode
 - features-03 done: Joint satisfiability reports consistent premises with a model
 - features-04 done: Inconsistent premises produce a warning
+- features-05 done: Minimal premise sets match brute force over all subsets on random propositional arguments
