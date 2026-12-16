@@ -157,3 +157,9 @@ test('fo-18 function terms are generated fairly', () => {
   assert.equal(status('∀x R(x,f(x)), ∀x R(x,g(x)), ∀y ¬R(f(g(a)),y) ⊨ p'), 'valid');
   assert.equal(status('∀x F(f(x)), ∀x (Fx → Gx), ¬G(f(a)) ⊨ p'), 'valid');
 });
+
+test('fo-19 branching first-order arguments', () => {
+  const premises = '∀x (Fx ∨ Gx), ∀x (Fx → Hx), ∀x (Gx → Hx), ∀x (Hx → Ix ∨ Jx), ∀x ¬Ix';
+  assert.equal(status(`${premises} ⊨ Ja ∧ Jb ∧ Jc ∧ Jd ∧ Je ∧ Ja`), 'valid');
+  assert.equal(status('∀x ∀y (Rxy → Ryx), ∀x ∀y ∀z (Rxy ∧ Ryz → Rxz), Rab, Rcb ⊨ Rac ∧ Raa'), 'valid');
+});
