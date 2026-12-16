@@ -116,3 +116,9 @@ test('ui-09 per-premise results', () => {
   assert.match(dropped, /<td>3\. r<\/td>/);
   assert.equal(count(views.get('independence')!, 'Independent of the others.'), 3);
 });
+
+test('ui-10 the conclusion alone', () => {
+  assert.match(shown('p ⊨ q ∨ ¬q').get('conclusionAlone')!, /logically valid by itself/);
+  assert.match(shown('p ⊨ q ∧ ¬q').get('conclusionAlone')!, /contradictory: it cannot be true/);
+  assert.match(shown('p ⊨ q').get('conclusionAlone')!, /contingent/);
+});
