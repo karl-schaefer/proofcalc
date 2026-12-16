@@ -112,3 +112,10 @@ test('syntax-15 error positions', () => {
   assert.equal(at('p ∧'), 3);
   assert.equal(at('(p q)'), 3);
 });
+
+test('syntax-16 deep input is rejected, not a crash', () => {
+  bad('¬'.repeat(100000) + 'p', /nested too deeply/);
+  bad('('.repeat(100000) + 'p', /nested too deeply/);
+  bad('p' + ' ∧ p'.repeat(100000), /too long/);
+  bad('p' + ' → p'.repeat(100000), /too long|nested/);
+});

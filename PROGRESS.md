@@ -20,3 +20,4 @@
 - syntax-13 done: Parser makes a name a variable exactly when a quantifier binds it
 - syntax-14 done: Parser rejects a symbol used with two arities
 - syntax-15 done: Parser reports errors with the position in the source
+- syntax-16 done: Parser rejects pathologically deep input with an error instead of crashing
