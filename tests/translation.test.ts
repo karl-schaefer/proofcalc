@@ -53,3 +53,11 @@ test('translation-06 agrees with the semantics on random first-order modal model
     assert.equal(evaluateSorted(translate(f), m), holds(f, m, 0));
   }
 });
+
+test('translation-07 object quantifiers and terms are unchanged', () => {
+  const f = t('∀x ∃y R(f(x), y)');
+  assert.ok(f.k === 'all' && f.v === 'x' && f.a.k === 'ex' && f.a.v === 'y' && f.a.a.k === 'atom');
+  const g = parseFormula('∀x ∃y R(f(x), y)');
+  assert.ok(g.k === 'all' && g.a.k === 'ex' && g.a.a.k === 'atom');
+  assert.deepEqual(f.a.a.args, g.a.a.args);
+});

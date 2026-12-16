@@ -36,3 +36,4 @@
 - translation-04 done: Global consequence translates premises universally over worlds
 - translation-05 done: The two-sorted evaluator agrees with the Kripke oracle on random propositional models
 - translation-06 done: The two-sorted evaluator agrees with the FOML oracle on random first-order modal models
+- translation-07 done: Translated formulas keep object quantifiers and terms unchanged
