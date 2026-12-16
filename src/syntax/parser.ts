@@ -9,7 +9,7 @@ const BINARY: { type: 'iff' | 'imp' | 'or' | 'and'; right: boolean }[] = [
   { type: 'and', right: false },
 ];
 
-const MAX_DEPTH = 500;
+const MAX_DEPTH = 300;
 
 class Parser {
   tokens: Token[];
@@ -59,7 +59,12 @@ class Parser {
     while (this.peek().type === type) {
       this.next();
       if (++count > MAX_DEPTH) this.fail('formula is too long');
-      if (right) return { k: type, a: left, b: this.formula(level) };
+      if (right) {
+        if (++this.depth > MAX_DEPTH) this.fail('formula is nested too deeply');
+        const rest = this.formula(level);
+        this.depth--;
+        return { k: type, a: left, b: rest };
+      }
       left = { k: type, a: left, b: this.formula(level + 1) };
     }
     return left;
