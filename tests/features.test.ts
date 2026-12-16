@@ -133,3 +133,19 @@ test('features-09 weakest logics', () => {
   assert.deepEqual(minima('◇p ⊨ □◇p'), ['S5']);
   assert.deepEqual(minima('□p ⊨ □p'), ['K']);
 });
+
+test('features-10 minimal logic agrees with asking all seven', () => {
+  const random = rng(810);
+  for (let i = 0; i < 300; i++) {
+    const argument: Argument = {
+      premises: [randomFormula(random, { depth: 3, modalDepth: 2, atoms: ['p', 'q'] })],
+      conclusion: randomFormula(random, { depth: 4, modalDepth: 3, atoms: ['p', 'q'] }),
+    };
+    if (!/"box"|"dia"/.test(JSON.stringify(argument))) continue;
+    const result = minimalLogic(engine(), argument)!;
+    for (const l of LOGIC_NAMES) {
+      const direct = solve({ ...argument, conditions: LOGICS[l], global: false }).status;
+      assert.equal(result.status[l], direct, `${l}: ${printArgument(argument.premises, argument.conclusion)}`);
+    }
+  }
+});
