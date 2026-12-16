@@ -85,3 +85,9 @@ test('features-02 queries are cached', () => {
   e.ask(p.premises, null);
   assert.equal(e.solved, 3);
 });
+
+test('features-03 consistent premises come with a model', () => {
+  const premises = arg('◇p, □(p → q), ¬q ⊨ r').premises;
+  const s = satisfiability(engine(), premises);
+  assert.ok(s.satisfiable === 'yes' && refutes(s.model, premises, { k: 'bot' }, []));
+});

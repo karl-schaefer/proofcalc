@@ -106,3 +106,4 @@
 - fo-20 done: Vacuous and shadowed quantifiers are handled correctly
 - features-01 done: Validity query returns valid, invalid with a countermodel, or unknown with the reason
 - features-02 done: Queries are cached by premise set, conclusion, logic and mode
+- features-03 done: Joint satisfiability reports consistent premises with a model

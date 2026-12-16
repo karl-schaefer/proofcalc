@@ -100,7 +100,7 @@
   {"id":"fo-20","area":"fo","description":"Vacuous and shadowed quantifiers are handled correctly","passes":true},
   {"id":"features-01","area":"features","description":"Validity query returns valid, invalid with a countermodel, or unknown with the reason","passes":true},
   {"id":"features-02","area":"features","description":"Queries are cached by premise set, conclusion, logic and mode","passes":true},
-  {"id":"features-03","area":"features","description":"Joint satisfiability reports consistent premises with a model","passes":false},
+  {"id":"features-03","area":"features","description":"Joint satisfiability reports consistent premises with a model","passes":true},
   {"id":"features-04","area":"features","description":"Inconsistent premises produce a warning","passes":false},
   {"id":"features-05","area":"features","description":"Minimal premise sets match brute force over all subsets on random propositional arguments","passes":false},
   {"id":"features-06","area":"features","description":"Minimal premise sets match brute force over all subsets on random modal arguments","passes":false},
