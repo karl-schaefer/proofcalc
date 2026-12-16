@@ -58,3 +58,4 @@
 - modal-05 done: B: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates
 - modal-06 done: K4: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates
 - modal-07 done: S4: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates
+- modal-08 done: S5: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates
