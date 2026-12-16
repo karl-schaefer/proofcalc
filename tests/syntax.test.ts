@@ -33,3 +33,10 @@ test('syntax-03 LaTeX commands', () => {
   same('\\left( p \\, \\land \\; q \\right)', 'p ∧ q');
   assert.throws(() => tokenize('\\alpha p'), /unknown command/);
 });
+
+test('syntax-04 juxtaposed letters, suffixes and keywords', () => {
+  assert.equal(names('Rxy'), 'R x y');
+  assert.equal(names("F'x1y_{2}"), "F' x1 y2");
+  assert.equal(names('Rall'), 'R a l l');
+  assert.equal(types('all x'), 'all name');
+});

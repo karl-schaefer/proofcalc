@@ -2,7 +2,7 @@
   {"id":"syntax-01","area":"syntax","description":"Lexer reads the Unicode connectives ¬ ∧ ∨ → ↔ □ ◇ ∀ ∃ ≠ ⊤ ⊥ and their common variants","passes":true},
   {"id":"syntax-02","area":"syntax","description":"Lexer reads the ASCII spellings of every connective, quantifier and modal operator","passes":true},
   {"id":"syntax-03","area":"syntax","description":"Lexer reads the LaTeX commands, ignores $ and spacing commands, and rejects unknown commands","passes":true},
-  {"id":"syntax-04","area":"syntax","description":"Lexer reads juxtaposed letters as separate names, keeps digits and primes, and finds keywords only at the start of a word","passes":false},
+  {"id":"syntax-04","area":"syntax","description":"Lexer reads juxtaposed letters as separate names, keeps digits and primes, and finds keywords only at the start of a word","passes":true},
   {"id":"syntax-05","area":"syntax","description":"Parser builds propositional letters and ⊤ ⊥","passes":false},
   {"id":"syntax-06","area":"syntax","description":"Parser follows the precedence ¬□◇∀∃ over ∧ over ∨ over → over ↔","passes":false},
   {"id":"syntax-07","area":"syntax","description":"Parser associates → to the right and ∧ ∨ ↔ to the left","passes":false},
