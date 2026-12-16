@@ -146,3 +146,4 @@
 - ui-13 done: Tableau view draws lines and formulas in modal notation and marks closed and open branches
 - ui-14 done: Tableau view replays step by step with previous, next and show all
 - ui-15 done: Shareable URL encodes argument, comparison, logic and mode and restores them
+- ui-16 done: Worked examples fill the form and all of them parse

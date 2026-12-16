@@ -182,3 +182,13 @@ test('ui-15 shareable URL', () => {
   assert.equal(decodeHash(''), null);
   assert.deepEqual(decodeHash('#a=p&l=nonsense&c=x&t=999'), form('p'));
 });
+
+test('ui-16 worked examples', () => {
+  assert.ok(EXAMPLES.length >= 8);
+  for (const { title, values } of EXAMPLES) {
+    assert.ok(title && readForm(values).ok, title);
+    assert.deepEqual(decodeHash(encodeHash(values)), values);
+  }
+  assert.match(read('src/ui/main.ts'), /for \(const \{ title, values: v \} of EXAMPLES\)[\s\S]*fill\(v\);\s*run\(\);/);
+  assert.match(page(), /<ul id="examples">/);
+});
