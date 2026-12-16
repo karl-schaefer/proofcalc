@@ -100,3 +100,6 @@ test('features-04 inconsistent premises are reported first', () => {
 });
 
 test('features-05 minimal premise sets match brute force, propositional', () => compareMinimal(805, 250, 0, truthTableValid));
+
+test('features-06 minimal premise sets match brute force, modal', () =>
+  compareMinimal(806, 120, 2, (p, c) => findKripkeCountermodel(p, c, [], { maxWorlds: 4 }) === null));
