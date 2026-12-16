@@ -33,3 +33,4 @@
 - translation-01 done: Translation gives predicates and propositional letters a world argument and leaves identity alone
 - translation-02 done: Translation turns □ and ◇ into quantifiers over accessible worlds with fresh world variables
 - translation-03 done: Local consequence is translated at one designated world constant
+- translation-04 done: Global consequence translates premises universally over worlds

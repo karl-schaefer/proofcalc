@@ -27,3 +27,9 @@ test('translation-03 local consequence uses one designated world', () => {
   assert.ok(p.k === 'atom' && p.world === DESIGNATED);
   assert.ok(c.k === 'not' && c.a.k === 'atom' && c.a.world === DESIGNATED);
 });
+
+test('translation-04 global premises are quantified over worlds', () => {
+  const [p, c] = translateArgument([parseFormula('p')], parseFormula('q'), true);
+  assert.ok(p.k === 'allW' && p.a.k === 'atom' && p.a.world === p.v);
+  assert.ok(c.k === 'not' && c.a.k === 'atom' && c.a.world === DESIGNATED);
+});
