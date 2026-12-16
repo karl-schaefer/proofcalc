@@ -78,7 +78,7 @@
   {"id":"model-11","area":"model","description":"A model that fails the check is never reported as invalid","passes":true},
   {"id":"model-12","area":"model","description":"Countermodel extraction gives the same truth values for every line of the open branch","passes":true},
   {"id":"model-13","area":"model","description":"Models found for first-order arguments have constant domains and rigid function tables","passes":true},
-  {"id":"fo-01","area":"fo","description":"Universal formulas are instantiated with every ground term, and one constant is introduced if there is none","passes":false},
+  {"id":"fo-01","area":"fo","description":"Universal formulas are instantiated with every ground term, and one constant is introduced if there is none","passes":true},
   {"id":"fo-02","area":"fo","description":"Existential formulas get a new constant unless a term already witnesses them","passes":false},
   {"id":"fo-03","area":"fo","description":"Quantifier arguments on the curated list marked valid are proved","passes":false},
   {"id":"fo-04","area":"fo","description":"Quantifier arguments on the curated list marked invalid get a checked countermodel","passes":false},

@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { prove } from '../src/tableau/prover.ts';
+import type { TraceNode } from '../src/tableau/prover.ts';
+import { solve } from '../src/features/solve.ts';
+import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
+import { print, printArgument } from '../src/syntax/print.ts';
+import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
+import type { LogicName } from '../src/logics.ts';
+import { IDENTITY, MODAL, QUANTIFIERS } from './oracles/curated.ts';
+import type { Case } from './oracles/curated.ts';
+import { refutes } from './oracles/evaluate.ts';
+import { findFiniteCountermodel } from './oracles/finite.ts';
+import { randomFormula, rng } from './oracles/random.ts';
+
+const run = (s: string, logic: LogicName = 'K', global = false, ms = 5000) => {
+  const a = parseArgument(s);
+  return solve({ premises: a.premises, conclusion: a.conclusion, conditions: LOGICS[logic], global }, { ms });
+};
+const status = (s: string, logic?: LogicName, global?: boolean) => run(s, logic, global).status;
+
+/** Checks the curated cases of one kind; invalid ones also against the oracle evaluator. */
+function curated(cases: Case[], expect: Case['expect']): void {
+  const chosen = cases.filter((c) => c.expect === expect);
+  assert.ok(chosen.length >= 6);
+  for (const c of chosen) {
+    const verdict = run(c.argument, c.logic, c.global);
+    assert.equal(verdict.status, expect, c.argument);
+    if (verdict.status === 'invalid') {
+      const a = parseArgument(c.argument);
+      assert.ok(refutes(verdict.model, a.premises, a.conclusion, LOGICS[c.logic ?? 'K'], c.global), c.argument);
+    }
+  }
+}
+
+/** All formula lines of a tableau, printed. */
+function lines(source: string): string[] {
+  const a = parseArgument(source);
+  const found: string[] = [];
+  const walk = (node: TraceNode) => {
+    for (const l of node.lines) if (l.formula) found.push(`${l.sign ? '' : '¬'}${print(l.formula)}`);
+    node.children.forEach(walk);
+  };
+  walk(prove(a.premises, a.conclusion, { trace: true }).trace!);
+  return found;
+}
+
+/** No verdict may contradict the brute-force search over small models. */
+function fuzz(seed: number, count: number, modalDepth: number): void {
+  const random = rng(seed);
+  const preds: [string, number][] = [['F', 1], ['G', 1], ['R', 2]];
+  let definite = 0;
+  for (let i = 0; i < count; i++) {
+    const make = () => randomFormula(random, {
+      depth: 4, modalDepth, preds, constants: ['a'], identity: i % 3 === 0,
+    });
+    const premises = [make()];
+    const conclusion = make();
+    const verdict = solve({ premises, conclusion, conditions: [], global: false }, { ms: 150 });
+    const shown = printArgument(premises, conclusion);
+    if (verdict.status === 'invalid') assert.ok(refutes(verdict.model, premises, conclusion, []), shown);
+    if (verdict.status === 'valid') {
+      let found = null;
+      try {
+        found = findFiniteCountermodel(premises, conclusion, [], { maxWorlds: modalDepth ? 2 : 1, maxDomain: 2, maxBits: 14 });
+      } catch { /* too many interpretations to enumerate */ }
+      assert.equal(found, null, shown);
+    }
+    if (verdict.status !== 'unknown') definite++;
+  }
+  assert.ok(definite > count * 0.9, `only ${definite} of ${count} decided`);
+}
+
+test('fo-01 universal instances and the nonempty domain', () => {
+  assert.equal(status('∀x Fx, Ga, Gb ⊨ Fa ∧ Fb'), 'valid');
+  const seen = lines('∀x Fx, Ga, Gb ⊨ p');
+  assert.ok(seen.includes('Fa') && seen.includes('Fb'));
+  assert.ok(lines('∀x Fx, ∀x ¬Fx ⊨ p').includes('Fc1'));
+  assert.equal(status('∀x Fx ⊨ ∃x Fx'), 'valid');
+});
