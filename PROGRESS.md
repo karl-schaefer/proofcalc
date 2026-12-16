@@ -80,3 +80,4 @@
 - model-07 done: Every countermodel for random global arguments passes the checker
 - model-08 done: Simplification removes unreachable and redundant worlds
 - model-09 done: Simplification removes unnecessary arrows and atoms while keeping the frame conditions
+- model-10 done: Simplified countermodels for □p ⊨ p in K have one world without arrows

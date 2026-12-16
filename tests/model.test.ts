@@ -120,3 +120,8 @@ test('model-09 unnecessary arrows and atoms are removed', () => {
   assert.deepEqual(simplify(m, query('p ⊨ r')).access, []);
   assert.deepEqual(simplify(m, query('p ⊨ r', ['reflexive'])).access, [[0, 0]]);
 });
+
+test('model-10 the K countermodel to □p ⊨ p is one world without arrows', () => {
+  const m = modelOf(query('□p ⊨ p'));
+  assert.deepEqual([m.worlds, m.access, m.preds.p ?? []], [1, [], []]);
+});
