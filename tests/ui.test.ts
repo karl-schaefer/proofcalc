@@ -150,3 +150,16 @@ test('ui-12 branches do not overlap', () => {
     check(box);
   }
 });
+
+test('ui-13 the tableau in modal notation', () => {
+  const closed = tableau(requestFor('□p, ◇q ⊨ ◇(p ∧ q)'));
+  const html = toHtml(tableauSvg(closed.root));
+  assert.match(html, /1\. w0: □p {3}\(premise\)/);
+  assert.match(html, /w0: ¬◇\(p ∧ q\)/);
+  assert.match(html, /w0 R w1 {3}\(◇ 2\)/);
+  assert.ok(html.includes('× closed') && html.includes('<line'));
+  assert.match(tableauSummary(closed), /valid/);
+  const open = tableau(requestFor('p ∨ q ⊨ p'));
+  assert.match(toHtml(tableauSvg(open.root)), />open</);
+  assert.match(toHtml(tableauText(open)), /<li>1\. w0: p ∨ q {3}\(premise\)<\/li>/);
+});
