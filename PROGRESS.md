@@ -134,3 +134,4 @@
 - ui-01 done: The page has a form with argument, logic, consequence mode, time limit and a labelled submit button
 - ui-02 done: Input errors are shown with the line and a marker at the position
 - ui-03 done: Validity result states Valid, Invalid or Unknown in words and explains unknown
+- ui-04 done: The premise satisfiability warning is shown before the verdict

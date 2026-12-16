@@ -62,3 +62,10 @@ test('ui-03 verdicts in words', () => {
     requestFor('p ⊨ q')));
   assert.match(unknown, /<strong>Unknown\.<\/strong>.*time limit reached.*never guesses/);
 });
+
+test('ui-04 the inconsistency warning comes first', () => {
+  const views = shown('p, ¬p ⊨ q');
+  assert.equal([...views.keys()][0], 'satisfiability');
+  assert.match(views.get('satisfiability')!, /<strong>Warning:<\/strong> the premises cannot all be true together/);
+  assert.match(shown('p ⊨ q').get('satisfiability')!, /can all be true together.*<details>/);
+});
