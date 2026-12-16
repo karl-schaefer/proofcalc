@@ -91,3 +91,18 @@ test('model-06 countermodels in all 32 frame combinations', () => {
   }
   assert.ok(count > 800);
 });
+
+test('model-07 countermodels for global arguments', () => {
+  const random = rng(607);
+  let count = 0;
+  for (let i = 0; i < 600; i++) {
+    const premises = [randomFormula(random, { depth: 3, modalDepth: 2 })];
+    const conclusion = randomFormula(random, { depth: 4, modalDepth: 2 });
+    const conditions = combinations[i % 32];
+    const verdict = solve({ premises, conclusion, conditions, global: true });
+    if (verdict.status !== 'invalid') continue;
+    count++;
+    assert.ok(refutes(verdict.model, premises, conclusion, conditions, true));
+  }
+  assert.ok(count > 200);
+});

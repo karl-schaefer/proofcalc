@@ -77,3 +77,4 @@
 - model-04 done: Blocked worlds are redirected to their blockers in the countermodel
 - model-05 done: Serial frames get loops on worlds without successors
 - model-06 done: Every countermodel for random modal formulas passes the checker and the oracle in all 32 frame combinations
+- model-07 done: Every countermodel for random global arguments passes the checker
