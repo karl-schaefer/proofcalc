@@ -42,3 +42,14 @@ test('translation-05 agrees with the Kripke semantics on random propositional mo
     assert.equal(evaluateSorted(translate(f), m), holds(f, m, 0));
   }
 });
+
+test('translation-06 agrees with the semantics on random first-order modal models', () => {
+  const random = rng(36);
+  const preds: [string, number][] = [['F', 1], ['R', 2], ['p', 0]];
+  const functions: [string, number][] = [['f', 1]];
+  for (let i = 0; i < 2000; i++) {
+    const f = randomFormula(random, { depth: 5, modalDepth: 2, preds, functions, identity: true });
+    const m = randomModel(random, { worlds: 1 + random(3), domain: 1 + random(3), preds, functions });
+    assert.equal(evaluateSorted(translate(f), m), holds(f, m, 0));
+  }
+});
