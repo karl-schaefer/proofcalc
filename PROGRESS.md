@@ -22,3 +22,4 @@
 - syntax-15 done: Parser reports errors with the position in the source
 - syntax-16 done: Parser rejects pathologically deep input with an error instead of crashing
 - syntax-17 done: Arguments of the form P1, P2 ⊨ C parse, with every turnstile spelling and with no premises
+- syntax-18 done: Arguments given as numbered or labelled lines parse, with the conclusion marked or last

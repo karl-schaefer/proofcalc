@@ -126,3 +126,10 @@ test('syntax-17 one-line arguments', () => {
   assert.equal(arg('⊨ p ∨ ¬p'), '⊨ p ∨ ¬p');
   assert.equal(arg('p ∨ ¬p'), '⊨ p ∨ ¬p');
 });
+
+test('syntax-18 line arguments', () => {
+  assert.equal(arg('1. p → q\n2. p\n3. q'), 'p → q, p ⊨ q');
+  assert.equal(arg('P1: p\nC: q\nP2: p → q'), 'p, p → q ⊨ q');
+  assert.equal(arg('(1) p\n∴ q'), 'p ⊨ q');
+  assert.equal(arg('p, r\n⊨ q'), 'p, r ⊨ q');
+});
