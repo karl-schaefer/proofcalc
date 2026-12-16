@@ -108,7 +108,7 @@
   {"id":"features-08","area":"features","description":"Unknown subqueries mark minimal premise sets as possibly incomplete or not minimal","passes":true},
   {"id":"features-09","area":"features","description":"Minimal logic returns the weakest named logics in which the argument is valid","passes":true},
   {"id":"features-10","area":"features","description":"Minimal logic matches checking all seven logics on random modal arguments","passes":true},
-  {"id":"features-11","area":"features","description":"Minimal logic reports incomparable minima and arguments invalid even in S5","passes":false},
+  {"id":"features-11","area":"features","description":"Minimal logic reports incomparable minima and arguments invalid even in S5","passes":true},
   {"id":"features-12","area":"features","description":"Minimal logic is skipped for arguments without modal operators","passes":false},
   {"id":"features-13","area":"features","description":"Dropped premise gives a checked countermodel for each premise that is needed","passes":false},
   {"id":"features-14","area":"features","description":"Premise independence says for each premise whether the others entail it","passes":false},

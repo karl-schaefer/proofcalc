@@ -114,3 +114,4 @@
 - features-08 done: Unknown subqueries mark minimal premise sets as possibly incomplete or not minimal
 - features-09 done: Minimal logic returns the weakest named logics in which the argument is valid
 - features-10 done: Minimal logic matches checking all seven logics on random modal arguments
+- features-11 done: Minimal logic reports incomparable minima and arguments invalid even in S5

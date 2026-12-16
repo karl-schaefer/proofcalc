@@ -149,3 +149,13 @@ test('features-10 minimal logic agrees with asking all seven', () => {
     }
   }
 });
+
+test('features-11 incomparable minima and no logic at all', () => {
+  const two = minimalLogic(engine(), arg('⊨ (p → □◇p) ∨ (□q → □□q)'))!;
+  assert.deepEqual(two.minima, ['B', 'K4']);
+  assert.ok(two.certain);
+  const e = engine();
+  const never = minimalLogic(e, arg('◇p ⊨ □p'))!;
+  assert.deepEqual([never.minima, never.certain, e.solved], [[], true, 1]);
+  assert.ok(Object.values(never.status).every((s) => s === 'invalid'));
+});
