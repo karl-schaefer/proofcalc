@@ -81,3 +81,4 @@
 - model-08 done: Simplification removes unreachable and redundant worlds
 - model-09 done: Simplification removes unnecessary arrows and atoms while keeping the frame conditions
 - model-10 done: Simplified countermodels for □p ⊨ p in K have one world without arrows
+- model-11 done: A model that fails the check is never reported as invalid

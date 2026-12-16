@@ -125,3 +125,10 @@ test('model-10 the K countermodel to □p ⊨ p is one world without arrows', ()
   const m = modelOf(query('□p ⊨ p'));
   assert.deepEqual([m.worlds, m.access, m.preds.p ?? []], [1, [], []]);
 });
+
+test('model-11 a model that fails the check is not reported', () => {
+  // An "open branch" that does not make the premise true.
+  const branch = { worlds: [{ lines: [], blockedBy: null }], access: [], terms: [], classes: 0, atoms: [] };
+  const v = countermodel({ status: 'open', branch }, query('p ⊨ q'));
+  assert.equal(v!.status, 'unknown');
+});
