@@ -63,3 +63,10 @@ test('modal-10 blocking ends infinite chains', () => {
   assert.equal(verdict('□◇p, ◇⊤ ⊨ ◇p', 'K4'), 'valid');
   assert.equal(verdict('⊨ □◇p → ◇□p', 'S4'), 'invalid');
 });
+
+test('modal-11 euclidean frames stay small', () => {
+  const source = '◇(p ∧ ◇(q ∧ ◇r)) ∧ □◇p ∧ □◇q ∧ □◇r';
+  for (const conditions of combinations.filter((c) => c.includes('euclidean'))) {
+    assert.ok(worldsFor(source, conditions) <= 13, conditions.join());
+  }
+});

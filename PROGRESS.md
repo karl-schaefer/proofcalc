@@ -61,3 +61,4 @@
 - modal-08 done: S5: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates
 - modal-09 done: Every one of the 32 combinations of frame conditions agrees with the oracle on random formulas and terminates
 - modal-10 done: Blocking ends infinite chains such as □◇p and ◇p in transitive frames
+- modal-11 done: Euclidean frames use a single cluster and stay small
