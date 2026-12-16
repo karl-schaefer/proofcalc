@@ -11,7 +11,7 @@
   {"id":"syntax-10","area":"syntax","description":"Parser reads function applications, nested ones included","passes":true},
   {"id":"syntax-11","area":"syntax","description":"Parser reads identity and non-identity","passes":true},
   {"id":"syntax-12","area":"syntax","description":"Parser reads quantifiers, including the forms (∀x)Fx and ∀x.Fx","passes":true},
-  {"id":"syntax-13","area":"syntax","description":"Parser makes a name a variable exactly when a quantifier binds it","passes":false},
+  {"id":"syntax-13","area":"syntax","description":"Parser makes a name a variable exactly when a quantifier binds it","passes":true},
   {"id":"syntax-14","area":"syntax","description":"Parser rejects a symbol used with two arities","passes":false},
   {"id":"syntax-15","area":"syntax","description":"Parser reports errors with the position in the source","passes":false},
   {"id":"syntax-16","area":"syntax","description":"Parser rejects pathologically deep input with an error instead of crashing","passes":false},

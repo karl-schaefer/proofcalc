@@ -89,3 +89,10 @@ test('syntax-12 quantifiers', () => {
   same('(∃x)(Fx)', '∃x. Fx');
   same('∀x∃y Rxy', 'all x exists y R(x,y)');
 });
+
+test('syntax-13 variables are the bound names', () => {
+  const f = parseFormula('∀x Rxa ∧ Fx');
+  assert.ok(f.k === 'and' && f.a.k === 'all' && f.a.a.k === 'atom' && f.b.k === 'atom');
+  assert.deepEqual(f.a.a.args.map((t) => t.k), ['var', 'fn']);
+  assert.equal(f.b.args[0].k, 'fn');
+});

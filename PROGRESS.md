@@ -17,3 +17,4 @@
 - syntax-10 done: Parser reads function applications, nested ones included
 - syntax-11 done: Parser reads identity and non-identity
 - syntax-12 done: Parser reads quantifiers, including the forms (∀x)Fx and ∀x.Fx
+- syntax-13 done: Parser makes a name a variable exactly when a quantifier binds it
