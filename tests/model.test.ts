@@ -59,3 +59,13 @@ test('model-03 extraction closes the relation', () => {
   assert.ok(m.access.some(([a, b]) => a === 0 && b === 2));
   assert.deepEqual([m.worlds, m.domain, m.preds], [3, 1, { p: [[2]] }]);
 });
+
+test('model-04 blocked worlds are redirected', () => {
+  const q: Query = { premises: [parseFormula('□◇p')], conclusion: parseFormula('p'), conditions: ['transitive', 'serial'], global: false };
+  const result = prove(q.premises, q.conclusion, q);
+  assert.ok(result.status === 'open');
+  assert.ok(result.branch.worlds.some((w) => typeof w.blockedBy === 'number'));
+  const m = extractModel(result.branch, q.conditions);
+  assert.ok(m.worlds < result.branch.worlds.length);
+  assert.ok(refutes(m, q.premises, q.conclusion!, q.conditions));
+});

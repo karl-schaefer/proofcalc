@@ -68,7 +68,7 @@
   {"id":"model-01","area":"model","description":"The checker evaluates connectives, modalities, quantifiers, identity and functions like the oracle on random models","passes":true},
   {"id":"model-02","area":"model","description":"The checker rejects models outside the frame class and models that do not refute the argument","passes":true},
   {"id":"model-03","area":"model","description":"Countermodels are extracted from open branches with the frame relation closed","passes":true},
-  {"id":"model-04","area":"model","description":"Blocked worlds are redirected to their blockers in the countermodel","passes":false},
+  {"id":"model-04","area":"model","description":"Blocked worlds are redirected to their blockers in the countermodel","passes":true},
   {"id":"model-05","area":"model","description":"Serial frames get loops on worlds without successors","passes":false},
   {"id":"model-06","area":"model","description":"Every countermodel for random modal formulas passes the checker and the oracle in all 32 frame combinations","passes":false},
   {"id":"model-07","area":"model","description":"Every countermodel for random global arguments passes the checker","passes":false},
