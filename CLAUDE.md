@@ -1,0 +1,19 @@
+# proofcalc
+Browser-only logic calculator for philosophers. Spec: docs/spec/ (read the file for the area you touch).
+
+## Commands
+- npm test (node --test), npm run check (tsc --noEmit), npm run build (tsc -> dist/)
+
+## Rules
+- Only erasable TypeScript; imports end in .ts. No runtime dependencies.
+- valid = closed tableau; invalid = countermodel that passes src/model/check.ts; otherwise unknown.
+- Limits and timeouts give unknown, never a guess or a crash.
+- Design: docs/spec/design.md. Plain black-on-white academic HTML; no colour, no frameworks.
+- No code from github.com/wo/tpg (GPL-3.0). This project is BSD-2-Clause.
+- docs/spec/, tests/oracles/, tests/features.frozen.json and LICENSE are frozen (hashes in tests/hashes.json).
+
+## Sweep routine
+1. Read PROGRESS.md and git log -15; run npm test.
+2. Pick the first feature in feature_list.json with passes=false.
+3. Write its test, implement, run all checks.
+4. Set only its passes field to true; append 2-3 lines to PROGRESS.md; commit.

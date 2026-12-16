@@ -1,0 +1,19 @@
+{
+  "name": "proofcalc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "BSD-2-Clause",
+  "engines": {
+    "node": ">=24.12"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=dot",
+    "check": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-static.ts",
+    "serve": "npx serve dist"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
