@@ -149,3 +149,4 @@
 - ui-16 done: Worked examples fill the form and all of them parse
 - ui-17 done: A short help text explains the accepted notation
 - ui-18 done: The page is semantic, usable by keyboard and readable without the stylesheet
+- ui-19 done: The design uses one stylesheet under 50 lines without colours, shadows, rounded corners or animations

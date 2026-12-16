@@ -209,3 +209,15 @@ test('ui-18 semantic and keyboard usable', () => {
   const main = read('src/ui/main.ts');
   assert.ok(!/h\('(div|span|p|li)'[^)]*\)[^\n]*addEventListener/.test(main));
 });
+
+test('ui-19 plain design', () => {
+  const css = read('style.css');
+  assert.ok(css.split('\n').length < 50);
+  assert.ok(!/shadow|radius|gradient|animation|transition|@media|rgb|hsl/.test(css));
+  for (const colour of css.match(/#[0-9a-f]{3,8}/gi) ?? []) assert.ok(['#000', '#fff'].includes(colour), colour);
+  for (const [, value] of css.matchAll(/(?:^|[;{ ])(?:color|background|fill)\s*:\s*([^;}]+)/g)) {
+    assert.ok(['#000', '#fff'].includes(value.trim()), value);
+  }
+  assert.equal(count(page(), 'rel="stylesheet"'), 1);
+  assert.ok(!page().includes('<style'));
+});
