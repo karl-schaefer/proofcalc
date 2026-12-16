@@ -86,3 +86,4 @@
 - model-13 done: Models found for first-order arguments have constant domains and rigid function tables
 - fo-01 done: Universal formulas are instantiated with every ground term, and one constant is introduced if there is none
 - fo-02 done: Existential formulas get a new constant unless a term already witnesses them
+- fo-03 done: Quantifier arguments on the curated list marked valid are proved

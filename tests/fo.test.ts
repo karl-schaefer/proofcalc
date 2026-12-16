@@ -84,3 +84,5 @@ test('fo-02 new constants only without a witness', () => {
   assert.ok(!lines('Fa, ∃x Fx ⊨ p').includes('Fc1'));
   assert.ok(lines('∃x Fx, ∃x ¬Fx ⊨ p').includes('¬Fc2'));
 });
+
+test('fo-03 valid quantifier arguments', () => curated(QUANTIFIERS, 'valid'));
