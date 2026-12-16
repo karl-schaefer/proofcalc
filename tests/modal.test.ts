@@ -128,3 +128,10 @@ test('modal-17 the relation is closed under the frame rules', () => {
   assert.equal(build(['euclidean'], [[0, 1], [0, 2]]), '01 02 11 12 21 22');
   assert.equal(build(['reflexive', 'euclidean'], chain), '00 01 02 10 11 12 20 21 22');
 });
+
+test('modal-18 serial successors only where needed', () => {
+  assert.equal(worldsFor('p ∧ q', ['serial']), 1);
+  assert.equal(worldsFor('□p', ['serial']), 2);
+  assert.equal(worldsFor('□□p', ['serial']), 3);
+  assert.equal(worldsFor('□p ∧ ◇q', ['serial']), 2);
+});
