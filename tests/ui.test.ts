@@ -253,3 +253,12 @@ test('ui-21 every imported module is part of the build', () => {
   assert.match(read('tsconfig.build.json'), /"include": \["src"\]/);
   assert.match(read('scripts/copy-static.ts'), /'index\.html', 'style\.css'/);
 });
+
+test('ui-22 the prover runs in a worker and can be stopped', () => {
+  const main = read('src/ui/main.ts');
+  assert.ok(!/from '\.\.\/(tableau\/prover|features\/(run|solve|engine|analysis|protocol))\.ts'/
+    .test(main.replace(/^import type .*$/gm, '')), 'the page must not import the prover');
+  assert.match(main, /stop\.addEventListener\('click', \(\) => \{\s*analysis\.stop\(\);\s*prover\.stop\(\);/);
+  assert.match(page(), /<button type="button" id="stop" disabled>Stop<\/button>/);
+  assert.match(read('src/ui/worker.ts'), /handle\(data/);
+});
