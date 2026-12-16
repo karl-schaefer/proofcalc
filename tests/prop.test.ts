@@ -67,3 +67,12 @@ test('prop-06 100000 random formulas', () => {
     if (status !== expected([], f)) assert.fail(`${print(f)}: ${status}`);
   }
 });
+
+test('prop-07 5000 random arguments', () => {
+  const random = rng(407);
+  for (let i = 0; i < 5000; i++) {
+    const premises = Array.from({ length: 1 + random(4) }, () => randomFormula(random, { depth: 3 }));
+    const conclusion = randomFormula(random, { depth: 3 });
+    assert.equal(decide(premises, conclusion), expected(premises, conclusion), printArgument(premises, conclusion));
+  }
+});
