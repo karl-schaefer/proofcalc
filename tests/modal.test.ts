@@ -88,3 +88,12 @@ test('modal-14 several premises', () => {
     agreesWithKripke({ seed: 1400 + i, count: 300, conditions: LOGICS[l], premises: 3, depth: 3, modalDepth: 2 });
   }
 });
+
+test('modal-15 the trace has access lines and worlds', () => {
+  const result = prove([parseFormula('□p'), parseFormula('◇q')], parseFormula('◇(p ∧ q)'), { trace: true });
+  const lines = result.trace!.lines;
+  const access = lines.find((l) => l.to !== undefined)!;
+  assert.deepEqual([access.world, access.to, access.rule], [0, 1, '◇']);
+  assert.ok(lines.some((l) => l.world === 1 && l.formula && print(l.formula) === 'p' && l.rule === '□'));
+  assert.equal(result.status, 'closed');
+});

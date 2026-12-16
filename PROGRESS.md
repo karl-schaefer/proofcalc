@@ -65,3 +65,4 @@
 - modal-12 done: Global consequence agrees with the Kripke oracle in all seven named logics
 - modal-13 done: Global consequence agrees with the Kripke oracle for the other frame combinations
 - modal-14 done: Modal arguments with several premises agree with the oracle
+- modal-15 done: The trace shows access lines and the world of every formula
