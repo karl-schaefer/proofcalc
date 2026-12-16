@@ -199,3 +199,10 @@ test('features-18 comparison of premises', () => {
   const d = compare(engine(), arg('p ⊨ r'), arg('p, q ⊨ r'));
   assert.deepEqual([d.premisesForward, d.premisesBackward], ['no', 'yes']);
 });
+
+test('features-19 the analysis emits its parts in order', () => {
+  const all = parts(request('□p, □(p → q) ⊨ □q', { second: arg('p ⊨ q') }));
+  assert.equal(all.map((p) => p.part).join(' '),
+    'satisfiability validity conclusionAlone minimalSets minimalLogic droppedPremises independence comparison');
+  assert.equal(part(all, 'validity').status, 'valid');
+});

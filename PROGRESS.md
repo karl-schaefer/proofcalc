@@ -122,3 +122,4 @@
 - features-16 done: Conclusion alone reports a contradictory conclusion
 - features-17 done: Comparison reports both verdicts and entailment between the conclusions
 - features-18 done: Comparison reports whether each premise set entails the other
+- features-19 done: The full analysis runs features 1 to 8 and emits results one by one
