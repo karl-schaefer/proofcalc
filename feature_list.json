@@ -5,7 +5,7 @@
   {"id":"syntax-04","area":"syntax","description":"Lexer reads juxtaposed letters as separate names, keeps digits and primes, and finds keywords only at the start of a word","passes":true},
   {"id":"syntax-05","area":"syntax","description":"Parser builds propositional letters and ⊤ ⊥","passes":true},
   {"id":"syntax-06","area":"syntax","description":"Parser follows the precedence ¬□◇∀∃ over ∧ over ∨ over → over ↔","passes":true},
-  {"id":"syntax-07","area":"syntax","description":"Parser associates → to the right and ∧ ∨ ↔ to the left","passes":false},
+  {"id":"syntax-07","area":"syntax","description":"Parser associates → to the right and ∧ ∨ ↔ to the left","passes":true},
   {"id":"syntax-08","area":"syntax","description":"Parser accepts round, square and curly brackets without confusing [] with a bracket","passes":false},
   {"id":"syntax-09","area":"syntax","description":"Parser reads predicates with juxtaposed arguments and with argument lists","passes":false},
   {"id":"syntax-10","area":"syntax","description":"Parser reads function applications, nested ones included","passes":false},

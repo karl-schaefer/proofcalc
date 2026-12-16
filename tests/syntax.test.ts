@@ -51,3 +51,10 @@ test('syntax-06 precedence', () => {
   same('□p ∧ ◇q', '(□p) ∧ (◇q)');
   same('∀x Fx → p', '(∀x Fx) → p');
 });
+
+test('syntax-07 associativity', () => {
+  same('p → q → r', 'p → (q → r)');
+  same('p ∧ q ∧ r', '(p ∧ q) ∧ r');
+  same('p ∨ q ∨ r', '(p ∨ q) ∨ r');
+  same('p ↔ q ↔ r', '(p ↔ q) ↔ r');
+});

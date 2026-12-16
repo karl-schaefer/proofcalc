@@ -11,3 +11,4 @@
 - syntax-04 done: Lexer reads juxtaposed letters as separate names, keeps digits and primes, and finds keywords only at the start of a word
 - syntax-05 done: Parser builds propositional letters and ⊤ ⊥
 - syntax-06 done: Parser follows the precedence ¬□◇∀∃ over ∧ over ∨ over → over ↔
+- syntax-07 done: Parser associates → to the right and ∧ ∨ ↔ to the left
