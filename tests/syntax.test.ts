@@ -77,3 +77,9 @@ test('syntax-10 function applications', () => {
   assert.ok(f.k === 'atom' && f.args[0].k === 'fn' && f.args[0].args.length === 2);
   assert.equal(print(f), 'F(g(f(a),b))');
 });
+
+test('syntax-11 identity', () => {
+  assert.equal(parseFormula('a = b').k, 'eq');
+  same('a ≠ b', '¬ a = b');
+  same('f(a) != a', '¬(f(a) = a)');
+});

@@ -15,3 +15,4 @@
 - syntax-08 done: Parser accepts round, square and curly brackets without confusing [] with a bracket
 - syntax-09 done: Parser reads predicates with juxtaposed arguments and with argument lists
 - syntax-10 done: Parser reads function applications, nested ones included
+- syntax-11 done: Parser reads identity and non-identity
