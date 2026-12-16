@@ -124,3 +124,4 @@
 - features-18 done: Comparison reports whether each premise set entails the other
 - features-19 done: The full analysis runs features 1 to 8 and emits results one by one
 - features-20 done: The tableau is produced on demand for the validity query
+- features-21 done: Worker protocol returns analysis parts and tableau for a request

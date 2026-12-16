@@ -214,3 +214,17 @@ test('features-20 tableau on demand', () => {
   assert.equal(tableau(request('□◇p ⊨ p', { logic: 'S4' })).status, 'open');
   assert.equal(tableau(request('∀x ∃y Rxy ⊨ p')).status, 'unknown');
 });
+
+test('features-21 worker protocol', () => {
+  const replies: Reply[] = [];
+  handle({ type: 'analyze', id: 7, request: request('p ⊨ p') }, (r) => replies.push(r));
+  assert.ok(replies.length > 3 && replies.every((r) => r.id === 7));
+  assert.equal(replies.at(-1)!.type, 'done');
+  replies.length = 0;
+  handle({ type: 'tableau', id: 8, request: request('p ⊨ p') }, (r) => replies.push(r));
+  assert.deepEqual(replies.map((r) => r.type), ['tableau', 'done']);
+  replies.length = 0;
+  handle({ type: 'analyze', id: 9, request: {} as Request }, (r) => replies.push(r));
+  assert.deepEqual(replies.map((r) => r.type), ['error']);
+  assert.ok(structuredClone(tableau(request('∀x Fx ⊨ Fa'))));
+});
