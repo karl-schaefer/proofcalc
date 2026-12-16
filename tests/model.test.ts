@@ -75,3 +75,19 @@ test('model-05 serial dead ends get a loop', () => {
   assert.ok(result.status === 'open');
   assert.deepEqual(extractModel(result.branch, ['serial']).access, [[0, 0]]);
 });
+
+test('model-06 countermodels in all 32 frame combinations', () => {
+  const random = rng(606);
+  let count = 0;
+  for (const conditions of combinations) {
+    for (let i = 0; i < 40; i++) {
+      const conclusion = randomFormula(random, { depth: 5, modalDepth: 3, atoms: ['p', 'q'] });
+      const verdict = solve({ premises: [], conclusion, conditions, global: false });
+      if (verdict.status !== 'invalid') continue;
+      count++;
+      assert.ok(isCountermodel(verdict.model, { premises: [], conclusion, conditions, global: false }));
+      assert.ok(refutes(verdict.model, [], conclusion, conditions));
+    }
+  }
+  assert.ok(count > 800);
+});

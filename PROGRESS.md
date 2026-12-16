@@ -76,3 +76,4 @@
 - model-03 done: Countermodels are extracted from open branches with the frame relation closed
 - model-04 done: Blocked worlds are redirected to their blockers in the countermodel
 - model-05 done: Serial frames get loops on worlds without successors
+- model-06 done: Every countermodel for random modal formulas passes the checker and the oracle in all 32 frame combinations
