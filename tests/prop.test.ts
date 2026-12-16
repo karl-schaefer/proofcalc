@@ -45,3 +45,10 @@ test('prop-01 shared subformulas and substitution', () => {
 test('prop-02 ¬ and ∧', () => fragment(402, ['not', 'and'], 1500));
 
 test('prop-03 ∨ and →', () => fragment(403, ['not', 'or', 'imp'], 1500));
+
+test('prop-04 ↔, ⊤ and ⊥', () => {
+  fragment(404, ['not', 'iff', 'top', 'bot'], 1500);
+  assert.equal(verdict('⊨ ⊤'), 'valid');
+  assert.equal(verdict('⊥ ⊨ p'), 'valid');
+  assert.equal(verdict('⊨ ⊥'), 'invalid');
+});
