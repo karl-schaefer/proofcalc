@@ -263,3 +263,9 @@ test('features-24 global mode applies to every feature', () => {
   assert.equal(part(all, 'comparison').second, 'valid');
   assert.equal(part(parts(request('p ⊨ □p')), 'validity').status, 'invalid');
 });
+
+test('features-25 non-modal answers do not depend on the logic', () => {
+  const answers = LOGIC_NAMES.map((logic) => parts(request('∀x (Fx → Gx), Fa, p ⊨ Ga', { logic }))
+    .map((p) => JSON.stringify(p.data, (key, value) => (key === 'model' ? undefined : value))).join());
+  assert.equal(new Set(answers).size, 1);
+});

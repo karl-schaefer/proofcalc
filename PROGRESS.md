@@ -128,3 +128,4 @@
 - features-22 done: The controller kills a silent worker after the watchdog time and reports unknown
 - features-23 done: Deadlines make every query of an analysis finish with unknown instead of hanging
 - features-24 done: Global mode applies to all features
+- features-25 done: An analysis of a non-modal argument uses the same answers in every logic
