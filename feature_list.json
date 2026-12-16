@@ -45,7 +45,7 @@
   {"id":"prop-11","area":"prop","description":"Classical textbook theorems (Peirce, excluded middle, De Morgan, contraposition) are proved","passes":true},
   {"id":"prop-12","area":"prop","description":"Long conjunctions, disjunctions and biconditional chains are decided within the default limits","passes":true},
   {"id":"prop-13","area":"prop","description":"A branch that exceeds its limit does not stop an open branch elsewhere from giving invalid","passes":true},
-  {"id":"modal-01","area":"modal","description":"K: box and diamond rules decide K-theorems and non-theorems","passes":false},
+  {"id":"modal-01","area":"modal","description":"K: box and diamond rules decide K-theorems and non-theorems","passes":true},
   {"id":"modal-02","area":"modal","description":"K: tableau agrees with brute-force Kripke oracle on 3000 random formulas up to modal depth 3","passes":false},
   {"id":"modal-03","area":"modal","description":"D: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":false},
   {"id":"modal-04","area":"modal","description":"T: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates","passes":false},

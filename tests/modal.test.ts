@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { prove } from '../src/tableau/prover.ts';
+import type { TraceNode } from '../src/tableau/prover.ts';
+import { Relation } from '../src/tableau/frame.ts';
+import { solve } from '../src/features/solve.ts';
+import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
+import { print } from '../src/syntax/print.ts';
+import { CONDITIONS, LOGICS, LOGIC_NAMES } from '../src/logics.ts';
+import type { Condition, LogicName } from '../src/logics.ts';
+import { agreesWithKripke } from './support.ts';
+import { randomFormula, rng } from './oracles/random.ts';
+
+const verdict = (s: string, logic: LogicName = 'K', global = false) => {
+  const a = parseArgument(s);
+  return solve({ premises: a.premises, conclusion: a.conclusion, conditions: LOGICS[logic], global }).status;
+};
+const combinations: Condition[][] = Array.from({ length: 32 }, (_, m) => CONDITIONS.filter((_, i) => (m >> i) & 1));
+const named = LOGIC_NAMES.map((l) => LOGICS[l].join());
+const compare = (logic: LogicName, seed: number, count = 2000) => {
+  const tally = agreesWithKripke({ seed, count, conditions: LOGICS[logic] });
+  assert.ok(tally.valid > 20 && tally.invalid > 20);
+};
+/** The number of worlds on the open branch of a satisfiability search. */
+const worldsFor = (source: string, conditions: Condition[]) => {
+  const result = prove([parseFormula(source)], null, { conditions });
+  assert.ok(result.status === 'open', `${source}: ${result.status}`);
+  return result.branch.worlds.length;
+};
+
+test('modal-01 K theorems and non-theorems', () => {
+  assert.equal(verdict('⊨ □(p → q) → □p → □q'), 'valid');
+  assert.equal(verdict('⊨ □(p ∧ q) ↔ □p ∧ □q'), 'valid');
+  assert.equal(verdict('⊨ ◇p ↔ ¬□¬p'), 'valid');
+  assert.equal(verdict('⊨ □⊤'), 'valid');
+  assert.equal(verdict('⊨ □p → p'), 'invalid');
+  assert.equal(verdict('⊨ ◇⊤'), 'invalid');
+  assert.equal(verdict('□(p ∨ q) ⊨ □p ∨ □q'), 'invalid');
+});
