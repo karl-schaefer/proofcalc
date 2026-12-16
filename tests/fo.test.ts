@@ -116,3 +116,5 @@ test('fo-08 atoms that differ in identical terms close a branch', () => {
   assert.equal(prove([parseFormula('□Fa'), parseFormula('◇¬Fb'), parseFormula('a = b')], null).status, 'closed');
   assert.equal(prove([parseFormula('Fa'), parseFormula('◇¬Fa')], null).status, 'open');
 });
+
+test('fo-09 valid identity and function arguments', () => curated(IDENTITY, 'valid'));

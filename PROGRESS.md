@@ -92,3 +92,4 @@
 - fo-06 done: Arguments that need infinitely many individuals or exceed limits give unknown, never valid
 - fo-07 done: Congruence closure makes identity reflexive, symmetric, transitive and congruent
 - fo-08 done: Atoms that differ only in identical terms close a branch
+- fo-09 done: Identity and function arguments on the curated list marked valid are proved
