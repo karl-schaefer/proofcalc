@@ -83,3 +83,4 @@
 - model-10 done: Simplified countermodels for □p ⊨ p in K have one world without arrows
 - model-11 done: A model that fails the check is never reported as invalid
 - model-12 done: Countermodel extraction gives the same truth values for every line of the open branch
+- model-13 done: Models found for first-order arguments have constant domains and rigid function tables

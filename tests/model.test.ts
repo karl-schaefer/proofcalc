@@ -150,3 +150,11 @@ test('model-12 every line of an open branch is true in the extracted model', () 
   }
   assert.ok(branches > 200);
 });
+
+test('model-13 first-order models have one domain and rigid function tables', () => {
+  const q = query('◇F(f(a)), ◇¬F(f(a)) ⊨ □F(a)');
+  const m = modelOf(q);
+  assert.ok(refutes(m, q.premises, q.conclusion!, []));
+  assert.equal(m.funcs.f.every((row) => row.length === 2 && row.every((d) => d < m.domain)), true);
+  assert.equal(m.funcs.a.length, 1);
+});
