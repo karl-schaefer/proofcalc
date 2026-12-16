@@ -278,3 +278,19 @@ test('ui-24 the lattice is plain SVG', () => {
   for (const e of [...findAll(graph, 'line'), ...findAll(graph, 'rect')]) assert.equal(e.attrs.stroke, '#000');
   assert.equal(findAll(graph, 'title').length, 1);
 });
+
+test('ui-25 loops and two-way arrows', () => {
+  const graph = worldGraph(model);
+  // w0 has a loop; w0 and w1 see each other: one line, two heads.
+  assert.equal(findAll(graph, 'path').length, 1);
+  assert.equal(findAll(graph, 'line').length, 1);
+  assert.equal(findAll(graph, 'polygon').length, 3);
+  for (const n of [2, 3, 6, 12]) {
+    const at = worldPositions(n).map((p) => p.at);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) > 90);
+    }
+  }
+  const loop: Element = findAll(worldGraph({ ...model, worlds: 1, access: [[0, 0]] }), 'path')[0];
+  assert.match(loop.attrs.d, /^M .* C /);
+});

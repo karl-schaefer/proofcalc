@@ -155,3 +155,4 @@
 - ui-22 done: The worker runs the prover so that the page stays responsive, with a stop button
 - ui-23 done: Tables of minimal premise sets and comparison use thin rules and header cells
 - ui-24 done: Logic lattice is drawn as inline SVG with plain lines
+- ui-25 done: World graphs show reflexive loops and two-way arrows legibly

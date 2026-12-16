@@ -149,7 +149,7 @@
   {"id":"ui-22","area":"ui","description":"The worker runs the prover so that the page stays responsive, with a stop button","passes":true},
   {"id":"ui-23","area":"ui","description":"Tables of minimal premise sets and comparison use thin rules and header cells","passes":true},
   {"id":"ui-24","area":"ui","description":"Logic lattice is drawn as inline SVG with plain lines","passes":true},
-  {"id":"ui-25","area":"ui","description":"World graphs show reflexive loops and two-way arrows legibly","passes":false},
+  {"id":"ui-25","area":"ui","description":"World graphs show reflexive loops and two-way arrows legibly","passes":true},
   {"id":"ui-26","area":"ui","description":"Tableau is computed only when the reader asks for it","passes":false},
   {"id":"ui-27","area":"ui","description":"Submitting with Ctrl+Enter runs the analysis and progress is announced","passes":false}
 ]
