@@ -84,7 +84,7 @@
   {"id":"fo-04","area":"fo","description":"Quantifier arguments on the curated list marked invalid get a checked countermodel","passes":true},
   {"id":"fo-05","area":"fo","description":"The finite-witness pass finds countermodels where the plain tableau would not terminate","passes":true},
   {"id":"fo-06","area":"fo","description":"Arguments that need infinitely many individuals or exceed limits give unknown, never valid","passes":true},
-  {"id":"fo-07","area":"fo","description":"Congruence closure makes identity reflexive, symmetric, transitive and congruent","passes":false},
+  {"id":"fo-07","area":"fo","description":"Congruence closure makes identity reflexive, symmetric, transitive and congruent","passes":true},
   {"id":"fo-08","area":"fo","description":"Atoms that differ only in identical terms close a branch","passes":false},
   {"id":"fo-09","area":"fo","description":"Identity and function arguments on the curated list marked valid are proved","passes":false},
   {"id":"fo-10","area":"fo","description":"Identity and function arguments on the curated list marked invalid get a checked countermodel","passes":false},

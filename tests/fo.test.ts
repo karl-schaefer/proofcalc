@@ -104,3 +104,8 @@ test('fo-06 infinity and limits give unknown', () => {
   assert.equal(solve({ premises: a.premises, conclusion: a.conclusion, conditions: [], global: false }, { lines: 3 }).status, 'unknown');
   for (const c of QUANTIFIERS.filter((q) => q.expect === 'not-valid')) assert.notEqual(run(c.argument).status, 'valid');
 });
+
+test('fo-07 identity is a congruence', () => {
+  for (const s of ['⊨ ∀x x = x', '∀x ∀y(x = y → y = x) ⊨ ⊤', 'a = b, c = b ⊨ a = c', 'a = b, c = d ⊨ h(a,c) = h(b,d)',
+    'a = b ⊨ g(f(a)) = g(f(b))', 'f(a) = b, a = c, Rbc ⊨ R(f(c),a)']) assert.equal(status(s), 'valid', s);
+});
