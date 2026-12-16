@@ -47,3 +47,15 @@ test('model-02 the checker rejects non-countermodels', () => {
   assert.ok(!isCountermodel({ ...m, funcs: { a: [[1]] } }, query('□p ⊨ p')), 'value outside the domain');
   assert.ok(!isCountermodel({ ...m, access: [[0, 2]] }, query('p ⊨ q')), 'arrow to no world');
 });
+
+test('model-03 extraction closes the relation', () => {
+  const branch = {
+    worlds: [0, 1, 2].map(() => ({ lines: [], blockedBy: null })),
+    access: [[0, 1], [1, 2]] as [number, number][],
+    terms: [], classes: 0, atoms: [{ name: 'p', tuple: [2] }],
+  };
+  const m = extractModel(branch, ['reflexive', 'transitive']);
+  assert.ok(frameSatisfies(m.worlds, m.access, ['reflexive', 'transitive']));
+  assert.ok(m.access.some(([a, b]) => a === 0 && b === 2));
+  assert.deepEqual([m.worlds, m.domain, m.preds], [3, 1, { p: [[2]] }]);
+});
