@@ -124,7 +124,7 @@
   {"id":"features-24","area":"features","description":"Global mode applies to all features","passes":true},
   {"id":"features-25","area":"features","description":"An analysis of a non-modal argument uses the same answers in every logic","passes":true},
   {"id":"features-26","area":"features","description":"Duplicate premises are reported once and do not confuse subset search","passes":true},
-  {"id":"features-27","area":"features","description":"Arguments without premises are analysed without premise features","passes":false},
+  {"id":"features-27","area":"features","description":"Arguments without premises are analysed without premise features","passes":true},
   {"id":"ui-01","area":"ui","description":"The page has a form with argument, logic, consequence mode, time limit and a labelled submit button","passes":false},
   {"id":"ui-02","area":"ui","description":"Input errors are shown with the line and a marker at the position","passes":false},
   {"id":"ui-03","area":"ui","description":"Validity result states Valid, Invalid or Unknown in words and explains unknown","passes":false},

@@ -276,3 +276,7 @@ test('features-26 duplicate premises', () => {
   assert.deepEqual(part(all, 'minimalSets').sets.map((s) => s.premises), [[0, 1]]);
   assert.deepEqual(part(all, 'droppedPremises').map((d) => d.premise), [0, 1]);
 });
+
+test('features-27 no premises', () => {
+  assert.equal(parts(request('⊨ p → p')).map((p) => p.part).join(' '), 'validity conclusionAlone');
+});

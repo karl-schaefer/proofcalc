@@ -130,3 +130,4 @@
 - features-24 done: Global mode applies to all features
 - features-25 done: An analysis of a non-modal argument uses the same answers in every logic
 - features-26 done: Duplicate premises are reported once and do not confuse subset search
+- features-27 done: Arguments without premises are analysed without premise features
