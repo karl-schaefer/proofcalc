@@ -96,3 +96,11 @@ test('fo-05 the finite-witness pass', () => {
     assert.equal(status(s), 'invalid', s);
   }
 });
+
+test('fo-06 infinity and limits give unknown', () => {
+  const infinite = '∀x ∃y Rxy, ∀x ∀y ∀z((Rxy ∧ Ryz) → Rxz), ∀x ¬Rxx ⊨ p ∧ ¬p';
+  assert.equal(run(infinite, 'K', false, 1500).status, 'unknown');
+  const a = parseArgument('∀x(Fx → Gx), Fa ⊨ Ga');
+  assert.equal(solve({ premises: a.premises, conclusion: a.conclusion, conditions: [], global: false }, { lines: 3 }).status, 'unknown');
+  for (const c of QUANTIFIERS.filter((q) => q.expect === 'not-valid')) assert.notEqual(run(c.argument).status, 'valid');
+});
