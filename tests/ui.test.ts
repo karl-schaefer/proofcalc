@@ -85,3 +85,14 @@ test('ui-06 the minimal logic and the lattice', () => {
   }
   assert.match(shown('◇p ⊨ □p').get('minimalLogic')!, /invalid in all seven logics/);
 });
+
+test('ui-07 the world graph', () => {
+  const graph = worldGraph(model);
+  assert.equal(graph.tag, 'svg');
+  assert.match(toHtml(findAll(graph, 'title')[0]), /Countermodel with 2 worlds/);
+  assert.equal(findAll(graph, 'circle').length, 2);
+  for (const tag of ['line', 'path', 'circle']) {
+    for (const e of findAll(graph, tag)) assert.equal(e.attrs.stroke, '#000');
+  }
+  assert.ok(toHtml(graph).includes('>w0<'));
+});
