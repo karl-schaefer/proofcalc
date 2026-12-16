@@ -21,7 +21,7 @@
   {"id":"syntax-20","area":"syntax","description":"Printer writes formulas with minimal brackets","passes":true},
   {"id":"syntax-21","area":"syntax","description":"parse(print(f)) = f on 3000 random propositional modal formulas","passes":true},
   {"id":"syntax-22","area":"syntax","description":"parse(print(f)) = f on 3000 random first-order modal formulas with identity and functions","passes":true},
-  {"id":"syntax-23","area":"syntax","description":"printArgument output parses back to the same argument","passes":false},
+  {"id":"syntax-23","area":"syntax","description":"printArgument output parses back to the same argument","passes":true},
   {"id":"syntax-24","area":"syntax","description":"Negated identity prints as ≠ and negations of compound formulas are bracketed","passes":false},
   {"id":"syntax-25","area":"syntax","description":"Comments, blank lines and trailing full stops in an argument do not change its meaning","passes":false},
   {"id":"translation-01","area":"translation","description":"Translation gives predicates and propositional letters a world argument and leaves identity alone","passes":false},

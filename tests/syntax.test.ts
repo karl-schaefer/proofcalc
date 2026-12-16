@@ -166,3 +166,10 @@ test('syntax-22 parse(print(f)) = f, first-order modal', () => {
     assert.deepEqual(parseFormula(print(f)), f);
   }
 });
+
+test('syntax-23 printed arguments parse back', () => {
+  for (const s of ['∀x (Fx → Gx), Fa ⊨ Ga', 'a = b, □Fa ⊨ □Fb', '⊨ ◇⊤']) {
+    const a = parseArgument(s);
+    assert.deepEqual(parseArgument(printArgument(a.premises, a.conclusion)), a);
+  }
+});
