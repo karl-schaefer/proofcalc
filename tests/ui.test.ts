@@ -303,3 +303,9 @@ test('ui-26 the tableau only on request', () => {
   analyze(requestFor('p ⊨ p'), (p) => types.push(p.part));
   assert.ok(!types.includes('tableau'));
 });
+
+test('ui-27 keyboard submission and announced progress', () => {
+  assert.match(read('src/ui/main.ts'), /event\.key === 'Enter' && \(event\.ctrlKey \|\| event\.metaKey\)[\s\S]*requestSubmit\(\)/);
+  assert.match(page(), /<p id="status" role="status" aria-live="polite">/);
+  assert.match(read('src/ui/main.ts'), /status\.textContent = 'Working…'/);
+});

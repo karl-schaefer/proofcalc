@@ -157,3 +157,4 @@
 - ui-24 done: Logic lattice is drawn as inline SVG with plain lines
 - ui-25 done: World graphs show reflexive loops and two-way arrows legibly
 - ui-26 done: Tableau is computed only when the reader asks for it
+- ui-27 done: Submitting with Ctrl+Enter runs the analysis and progress is announced
