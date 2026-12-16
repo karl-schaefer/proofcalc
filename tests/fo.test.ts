@@ -144,3 +144,10 @@ test('fo-14 necessity of identity and distinctness', () => {
 test('fo-15 random first-order arguments never contradict the oracle', () => fuzz(615, 250, 0));
 
 test('fo-16 random first-order modal arguments never contradict the oracle', () => fuzz(616, 250, 2));
+
+test('fo-17 the time limit is respected', () => {
+  const started = Date.now();
+  run('∀x ∃y Rxy, ∀x ∀y ∀z((Rxy ∧ Ryz) → Rxz), ∀x ∀y (Rxy → ∃z (Rxz ∧ Rzy)) ⊨ ∃x Rxx', 'K', false, 400);
+  run('∀x □◇∃y R(x,f(y)), ∀x ∀y (R(x,y) → ◇R(y,g(x,y))) ⊨ ⊥', 'S4', true, 400);
+  assert.ok(Date.now() - started < 3000);
+});

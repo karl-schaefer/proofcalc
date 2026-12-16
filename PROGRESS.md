@@ -100,3 +100,4 @@
 - fo-14 done: Necessity of identity and distinctness holds for rigid terms
 - fo-15 done: No random first-order argument gets a verdict contradicted by the finite-model oracle
 - fo-16 done: No random first-order modal argument gets a verdict contradicted by the finite-model oracle
+- fo-17 done: The time limit is respected on hard first-order input
