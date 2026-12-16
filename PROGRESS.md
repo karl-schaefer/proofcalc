@@ -75,3 +75,4 @@
 - model-02 done: The checker rejects models outside the frame class and models that do not refute the argument
 - model-03 done: Countermodels are extracted from open branches with the frame relation closed
 - model-04 done: Blocked worlds are redirected to their blockers in the countermodel
+- model-05 done: Serial frames get loops on worlds without successors

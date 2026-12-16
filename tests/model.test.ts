@@ -69,3 +69,9 @@ test('model-04 blocked worlds are redirected', () => {
   assert.ok(m.worlds < result.branch.worlds.length);
   assert.ok(refutes(m, q.premises, q.conclusion!, q.conditions));
 });
+
+test('model-05 serial dead ends get a loop', () => {
+  const result = prove([parseFormula('p')], null, { conditions: ['serial'] });
+  assert.ok(result.status === 'open');
+  assert.deepEqual(extractModel(result.branch, ['serial']).access, [[0, 0]]);
+});
