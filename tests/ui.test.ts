@@ -294,3 +294,12 @@ test('ui-25 loops and two-way arrows', () => {
   const loop: Element = findAll(worldGraph({ ...model, worlds: 1, access: [[0, 0]] }), 'path')[0];
   assert.match(loop.attrs.d, /^M .* C /);
 });
+
+test('ui-26 the tableau only on request', () => {
+  const main = read('src/ui/main.ts');
+  assert.equal(count(main, "'tableau', request"), 1);
+  assert.match(main, /button\.addEventListener\('click', \(\) => askForTableau\(request\)\)/);
+  const types: string[] = [];
+  analyze(requestFor('p ⊨ p'), (p) => types.push(p.part));
+  assert.ok(!types.includes('tableau'));
+});
