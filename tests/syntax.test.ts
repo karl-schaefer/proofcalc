@@ -83,3 +83,9 @@ test('syntax-11 identity', () => {
   same('a ≠ b', '¬ a = b');
   same('f(a) != a', '¬(f(a) = a)');
 });
+
+test('syntax-12 quantifiers', () => {
+  same('(∀x)Fx', '∀x Fx');
+  same('(∃x)(Fx)', '∃x. Fx');
+  same('∀x∃y Rxy', 'all x exists y R(x,y)');
+});
