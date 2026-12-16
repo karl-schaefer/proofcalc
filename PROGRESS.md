@@ -136,3 +136,4 @@
 - ui-03 done: Validity result states Valid, Invalid or Unknown in words and explains unknown
 - ui-04 done: The premise satisfiability warning is shown before the verdict
 - ui-05 done: Minimal premise sets are listed by premise number
+- ui-06 done: Minimal logic is shown with a lattice of the seven logics marked in words

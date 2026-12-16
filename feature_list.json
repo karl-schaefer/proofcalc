@@ -130,7 +130,7 @@
   {"id":"ui-03","area":"ui","description":"Validity result states Valid, Invalid or Unknown in words and explains unknown","passes":true},
   {"id":"ui-04","area":"ui","description":"The premise satisfiability warning is shown before the verdict","passes":true},
   {"id":"ui-05","area":"ui","description":"Minimal premise sets are listed by premise number","passes":true},
-  {"id":"ui-06","area":"ui","description":"Minimal logic is shown with a lattice of the seven logics marked in words","passes":false},
+  {"id":"ui-06","area":"ui","description":"Minimal logic is shown with a lattice of the seven logics marked in words","passes":true},
   {"id":"ui-07","area":"ui","description":"Countermodel world graph is drawn as inline SVG with black strokes and a title","passes":false},
   {"id":"ui-08","area":"ui","description":"Countermodel tables list worlds, arrows, domain, constants, functions and extensions","passes":false},
   {"id":"ui-09","area":"ui","description":"Dropped premise and independence results are listed per premise with countermodels on demand","passes":false},

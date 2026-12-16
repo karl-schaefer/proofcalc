@@ -76,3 +76,12 @@ test('ui-05 minimal premise sets by number', () => {
   assert.match(shown('p ⊨ q').get('minimalSets')!, /No set of premises entails/);
   assert.match(toHtml(argumentView(requestFor('p, r ⊨ q').argument)), /<ol><li>p<\/li><li>r<\/li><\/ol>/);
 });
+
+test('ui-06 the minimal logic and the lattice', () => {
+  const html = shown('□p ⊨ p').get('minimalLogic')!;
+  assert.match(html, /Weakest logics in which the argument is valid: T\./);
+  for (const label of ['K: invalid', 'D: invalid', 'T: valid (weakest)', 'B: valid', 'K4: invalid', 'S4: valid', 'S5: valid']) {
+    assert.ok(html.includes(`>${label}<`), label);
+  }
+  assert.match(shown('◇p ⊨ □p').get('minimalLogic')!, /invalid in all seven logics/);
+});
