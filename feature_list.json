@@ -61,7 +61,7 @@
   {"id":"modal-14","area":"modal","description":"Modal arguments with several premises agree with the oracle","passes":true},
   {"id":"modal-15","area":"modal","description":"The trace shows access lines and the world of every formula","passes":true},
   {"id":"modal-16","area":"modal","description":"Textbook modal theorems and non-theorems of each named logic get the expected verdicts","passes":true},
-  {"id":"modal-17","area":"modal","description":"The frame relation on a branch is the closure of the created arrows under the frame rules","passes":false},
+  {"id":"modal-17","area":"modal","description":"The frame relation on a branch is the closure of the created arrows under the frame rules","passes":true},
   {"id":"modal-18","area":"modal","description":"Serial successors are created only where a necessity needs one","passes":false},
   {"id":"modal-19","area":"modal","description":"Witness rules are skipped when an accessible world already has the line","passes":false},
   {"id":"modal-20","area":"modal","description":"Verdicts are monotone along the inclusions between the named logics","passes":false},

@@ -67,3 +67,4 @@
 - modal-14 done: Modal arguments with several premises agree with the oracle
 - modal-15 done: The trace shows access lines and the world of every formula
 - modal-16 done: Textbook modal theorems and non-theorems of each named logic get the expected verdicts
+- modal-17 done: The frame relation on a branch is the closure of the created arrows under the frame rules

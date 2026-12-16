@@ -112,3 +112,19 @@ test('modal-16 textbook theorems of the named logics', () => {
     for (const l of LOGIC_NAMES) assert.equal(verdict(`⊨ ${schema}`, l), logics.includes(l) ? 'valid' : 'invalid', `${l} ${schema}`);
   }
 });
+
+test('modal-17 the relation is closed under the frame rules', () => {
+  const build = (conditions: Condition[], edges: [number, number][]) => {
+    const r = new Relation(conditions);
+    for (let i = 0; i < 3; i++) r.addWorld();
+    for (const [a, b] of edges) r.add(a, b);
+    return r.arrows().map((x) => x.join('')).sort().join(' ');
+  };
+  const chain: [number, number][] = [[0, 1], [1, 2]];
+  assert.equal(build([], chain), '01 12');
+  assert.equal(build(['reflexive'], chain), '00 01 11 12 22');
+  assert.equal(build(['symmetric'], chain), '01 10 12 21');
+  assert.equal(build(['transitive'], chain), '01 02 12');
+  assert.equal(build(['euclidean'], [[0, 1], [0, 2]]), '01 02 11 12 21 22');
+  assert.equal(build(['reflexive', 'euclidean'], chain), '00 01 02 10 11 12 20 21 22');
+});
