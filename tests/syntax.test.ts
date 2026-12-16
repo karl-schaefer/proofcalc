@@ -19,3 +19,9 @@ test('syntax-01 Unicode symbols', () => {
   assert.equal(types('¬ ∧ ∨ → ↔ □ ◇ ∀ ∃ ≠ ⊤ ⊥'), 'not and or imp iff box dia all ex neq top bot');
   assert.equal(types('⊃ ≡ ♢ ◻ ⊨ ⊢ ∴'), 'imp iff dia box turnstile turnstile turnstile');
 });
+
+test('syntax-02 ASCII spellings', () => {
+  assert.equal(types('~ - ! not & && ^ /\\ and | || \\/ or'), 'not not not not and and and and and or or or or');
+  assert.equal(types('-> => implies <-> <=> iff [] box <> dia diamond'), 'imp imp imp iff iff iff box box dia dia dia');
+  assert.equal(types('all forall exists some != _|_ bot top |= |- ='), 'all all ex ex neq bot bot top turnstile turnstile eq');
+});

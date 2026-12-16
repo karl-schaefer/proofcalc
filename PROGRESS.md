@@ -6,3 +6,4 @@
 ## Log
 - Spec phase: skeleton, spec, oracles, 153-entry feature list, integrity test. Next: syntax-01.
 - syntax-01 done: Lexer reads the Unicode connectives ¬ ∧ ∨ → ↔ □ ◇ ∀ ∃ ≠ ⊤ ⊥ and their common variants
+- syntax-02 done: Lexer reads the ASCII spellings of every connective, quantifier and modal operator
