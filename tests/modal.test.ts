@@ -51,3 +51,7 @@ test('modal-06 K4 agrees with the Kripke oracle', () => compare('K4', 506));
 test('modal-07 S4 agrees with the Kripke oracle', () => compare('S4', 507));
 
 test('modal-08 S5 agrees with the Kripke oracle', () => compare('S5', 508));
+
+test('modal-09 all 32 combinations of frame conditions', () => {
+  combinations.forEach((conditions, i) => agreesWithKripke({ seed: 900 + i, count: 200, conditions }));
+});

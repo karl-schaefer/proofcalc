@@ -108,6 +108,8 @@ interface State {
   literals: { w: number; id: number; sign: boolean; dep: Deps }[];
   eqDep: Deps; // union over all equations
   level: number; // number of branch points above this branch
+  /** Why the worlds of a cluster logic exist: there one arrow can follow from any world. */
+  clusterDep: Deps;
   where: Map<string, number>; // "world key" -> trace line id
   constants: number;
   count: number;
@@ -127,6 +129,7 @@ class Prover {
   limits: Limits;
   tracing: boolean;
   maxDomain: number | undefined;
+  cluster: boolean;
   blocking: boolean;
   equalityBlocking: boolean;
   premises: number[];
@@ -147,6 +150,7 @@ class Prover {
     this.maxDomain = options.maxDomain;
     const has = (c: Condition) => this.conditions.includes(c);
     const cluster = has('euclidean') || (has('symmetric') && has('transitive'));
+    this.cluster = cluster;
     this.blocking = !cluster && (has('transitive') || (this.global && premises.length > 0));
     this.equalityBlocking = has('symmetric');
     this.deadline = Date.now() + this.limits.ms;
@@ -190,6 +194,7 @@ class Prover {
   newWorld(s: State, parent: number, dep: Deps): number {
     if (s.worlds.length >= this.limits.worlds) throw new BranchLimit('world limit reached');
     const w = s.worlds.push({ has: new Map(), dep, keys: [], parent, nu: [], pi: [], delta: [] }) - 1;
+    if (this.cluster) s.clusterDep |= dep;
     this.arrows(s, s.relation.addWorld(), 'reflexive', []);
     if (this.global) for (const p of this.premises) this.push(s, w, p, true, 'global premise', [], dep);
     return w;
@@ -207,7 +212,7 @@ class Prover {
     const n = this.store.nodes[key >> 1];
     const symbol = n.k === 'box' ? '□' : '¬◇';
     const from = [this.lineOf(s, w, key)];
-    const dep = this.depOf(s, w, key) | s.worlds[w].dep | s.worlds[v].dep;
+    const dep = this.depOf(s, w, key) | s.worlds[w].dep | s.worlds[v].dep | s.clusterDep;
     this.push(s, v, n.a, (key & 1) === 1, symbol, from, dep);
     if (s.relation.transitive) s.add.push({ w: v, key, rule: `${symbol} (transitive)`, from, dep });
   }
@@ -531,6 +536,7 @@ class Prover {
       literals: [...s.literals],
       eqDep: s.eqDep,
       level: s.level,
+      clusterDep: s.clusterDep,
       where: s.node ? new Map(s.where) : s.where,
       constants: s.constants,
       count: s.count,
@@ -663,7 +669,7 @@ class Prover {
     const state: State = {
       worlds: [], relation: new Relation(this.conditions), add: [], addHead: 0, beta: [], gamma: [],
       agenda: [], agendaHead: 0, terms: [], termSet: new Set(), equations: [], classOf: new Map(),
-      differ: [], literals: [], eqDep: 0n, level: 0, where: new Map(), constants: 0, count: 0, clash: null, node: root,
+      differ: [], literals: [], eqDep: 0n, level: 0, clusterDep: 0n, where: new Map(), constants: 0, count: 0, clash: null, node: root,
     };
     let limit = '';
     try {
