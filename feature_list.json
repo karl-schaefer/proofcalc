@@ -117,7 +117,7 @@
   {"id":"features-17","area":"features","description":"Comparison reports both verdicts and entailment between the conclusions","passes":true},
   {"id":"features-18","area":"features","description":"Comparison reports whether each premise set entails the other","passes":true},
   {"id":"features-19","area":"features","description":"The full analysis runs features 1 to 8 and emits results one by one","passes":true},
-  {"id":"features-20","area":"features","description":"The tableau is produced on demand for the validity query","passes":false},
+  {"id":"features-20","area":"features","description":"The tableau is produced on demand for the validity query","passes":true},
   {"id":"features-21","area":"features","description":"Worker protocol returns analysis parts and tableau for a request","passes":false},
   {"id":"features-22","area":"features","description":"The controller kills a silent worker after the watchdog time and reports unknown","passes":false},
   {"id":"features-23","area":"features","description":"Deadlines make every query of an analysis finish with unknown instead of hanging","passes":false},

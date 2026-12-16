@@ -206,3 +206,11 @@ test('features-19 the analysis emits its parts in order', () => {
     'satisfiability validity conclusionAlone minimalSets minimalLogic droppedPremises independence comparison');
   assert.equal(part(all, 'validity').status, 'valid');
 });
+
+test('features-20 tableau on demand', () => {
+  assert.equal(parts(request('p ⊨ p')).some((p) => 'root' in p.data), false);
+  const t = tableau(request('p → q, p ⊨ q'));
+  assert.ok(t.status === 'closed' && t.root.lines.length >= 3);
+  assert.equal(tableau(request('□◇p ⊨ p', { logic: 'S4' })).status, 'open');
+  assert.equal(tableau(request('∀x ∃y Rxy ⊨ p')).status, 'unknown');
+});
