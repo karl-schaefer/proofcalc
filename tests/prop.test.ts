@@ -164,3 +164,10 @@ test('prop-12 long chains', () => {
   const chain = atoms(8).join(' ↔ ');
   assert.equal(verdict(`${chain} ⊨ ${atoms(8).reverse().join(' ↔ ')}`), 'valid');
 });
+
+test('prop-13 a branch over its limit does not hide an open one', () => {
+  // The left disjunct needs many lines; the right one is open at once.
+  const long = Array.from({ length: 60 }, (_, i) => `q${i}`).join(' ∧ ');
+  const result = prove([parseFormula(`(${long}) ∨ r`)], parseFormula('s'), { limits: { lines: 40 } });
+  assert.equal(result.status, 'open');
+});

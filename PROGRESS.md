@@ -50,3 +50,4 @@
 - prop-10 done: The nine propositional rules each have the branches given in the specification
 - prop-11 done: Classical textbook theorems (Peirce, excluded middle, De Morgan, contraposition) are proved
 - prop-12 done: Long conjunctions, disjunctions and biconditional chains are decided within the default limits
+- prop-13 done: A branch that exceeds its limit does not stop an open branch elsewhere from giving invalid
