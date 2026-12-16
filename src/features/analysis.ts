@@ -74,6 +74,28 @@ export function minimalSets(
   const refuted: number[] = []; // sets with a countermodel, as large as possible
   const unknown: number[] = [];
 
+  /**
+   * Enlarges a set with a countermodel as far as possible: all its subsets are
+   * then refuted too, which spares their queries.
+   */
+  const grow = (mask: number, model: Model): number => {
+    let larger = mask;
+    for (let i = 0; i < n && Date.now() <= deadline; i++) {
+      if ((larger >> i) & 1) continue;
+      const worlds = engine.settings.global ? Array.from({ length: model.worlds }, (_, w) => w) : [0];
+      if (worlds.every((w) => holdsAt(model, premises[kept[i]], w))) {
+        larger |= 1 << i;
+        continue;
+      }
+      const v = engine.ask(members(larger | (1 << i)).map((j) => premises[j]), conclusion);
+      if (v.status === 'invalid') {
+        larger |= 1 << i;
+        model = v.model;
+      }
+    }
+    return larger;
+  };
+
   for (const mask of masks) {
     if (minimal.some((m) => within(m.mask, mask))) continue;
     if (refuted.some((r) => within(mask, r))) continue;
@@ -83,14 +105,7 @@ export function minimalSets(
       const certain = !unknown.some((u) => within(u, mask));
       minimal.push({ mask, certain });
     } else if (v.status === 'invalid') {
-      // Every premise the countermodel makes true belongs to a refuted set.
-      const { global } = engine.settings;
-      const worlds = global ? Array.from({ length: v.model.worlds }, (_, w) => w) : [0];
-      let larger = mask;
-      kept.forEach((p, i) => {
-        if (worlds.every((w) => holdsAt(v.model, premises[p], w))) larger |= 1 << i;
-      });
-      refuted.push(larger);
+      refuted.push(grow(mask, v.model));
     } else unknown.push(mask);
   }
   const complete = unknown.every((u) => refuted.some((r) => within(u, r)) || minimal.some((m) => within(m.mask, u)));

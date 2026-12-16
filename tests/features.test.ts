@@ -103,3 +103,13 @@ test('features-05 minimal premise sets match brute force, propositional', () => 
 
 test('features-06 minimal premise sets match brute force, modal', () =>
   compareMinimal(806, 120, 2, (p, c) => findKripkeCountermodel(p, c, [], { maxWorlds: 4 }) === null));
+
+test('features-07 subset search prunes', () => {
+  const e = engine();
+  const result = minimalSets(e, arg('p0, p1, p2, p3, p4, p5, p6, p7 ⊨ p0 ∨ p1'));
+  assert.deepEqual(result.sets.map((s) => s.premises), [[0], [1]]);
+  assert.ok(e.solved < 12, `${e.solved} queries for 256 subsets`);
+  const none = engine();
+  assert.deepEqual(minimalSets(none, arg('p, q, r ⊨ s')), { sets: [], complete: true });
+  assert.equal(none.solved, 1);
+});

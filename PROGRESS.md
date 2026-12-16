@@ -110,3 +110,4 @@
 - features-04 done: Inconsistent premises produce a warning
 - features-05 done: Minimal premise sets match brute force over all subsets on random propositional arguments
 - features-06 done: Minimal premise sets match brute force over all subsets on random modal arguments
+- features-07 done: Subset search prunes with known results and countermodels

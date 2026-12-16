@@ -104,7 +104,7 @@
   {"id":"features-04","area":"features","description":"Inconsistent premises produce a warning","passes":true},
   {"id":"features-05","area":"features","description":"Minimal premise sets match brute force over all subsets on random propositional arguments","passes":true},
   {"id":"features-06","area":"features","description":"Minimal premise sets match brute force over all subsets on random modal arguments","passes":true},
-  {"id":"features-07","area":"features","description":"Subset search prunes with known results and countermodels","passes":false},
+  {"id":"features-07","area":"features","description":"Subset search prunes with known results and countermodels","passes":true},
   {"id":"features-08","area":"features","description":"Unknown subqueries mark minimal premise sets as possibly incomplete or not minimal","passes":false},
   {"id":"features-09","area":"features","description":"Minimal logic returns the weakest named logics in which the argument is valid","passes":false},
   {"id":"features-10","area":"features","description":"Minimal logic matches checking all seven logics on random modal arguments","passes":false},
