@@ -117,3 +117,4 @@
 - features-11 done: Minimal logic reports incomparable minima and arguments invalid even in S5
 - features-12 done: Minimal logic is skipped for arguments without modal operators
 - features-13 done: Dropped premise gives a checked countermodel for each premise that is needed
+- features-14 done: Premise independence says for each premise whether the others entail it

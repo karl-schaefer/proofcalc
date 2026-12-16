@@ -172,3 +172,9 @@ test('features-13 countermodel for each needed premise', () => {
   const first = result[0].verdict;
   assert.ok(first.status === 'invalid' && refutes(first.model, a.premises.slice(1), a.conclusion, []));
 });
+
+test('features-14 independence of the premises', () => {
+  const result = independence(engine(), arg('p, p → q, q, r ⊨ s').premises);
+  // p is not entailed, p → q follows from q, q follows from p and p → q.
+  assert.deepEqual(result.map((r) => r.verdict.status), ['invalid', 'valid', 'valid', 'invalid']);
+});
