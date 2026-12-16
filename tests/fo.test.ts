@@ -133,3 +133,10 @@ test('fo-13 Barcan formulas in all named logics', () => {
     assert.equal(status('∃x ◇Fx ⊨ ◇∃x Fx', l), 'valid', l);
   }
 });
+
+test('fo-14 necessity of identity and distinctness', () => {
+  for (const l of LOGIC_NAMES) {
+    assert.equal(status('⊨ ∀x ∀y(x = y → □x = y)', l), 'valid', l);
+    assert.equal(status('⊨ ∀x ∀y(x ≠ y → □x ≠ y)', l), 'valid', l);
+  }
+});

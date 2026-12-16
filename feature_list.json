@@ -91,7 +91,7 @@
   {"id":"fo-11","area":"fo","description":"First-order modal arguments on the curated list marked valid are proved with constant domains","passes":true},
   {"id":"fo-12","area":"fo","description":"First-order modal arguments on the curated list marked invalid get a checked countermodel","passes":true},
   {"id":"fo-13","area":"fo","description":"The Barcan formula and its converse are valid in all named logics","passes":true},
-  {"id":"fo-14","area":"fo","description":"Necessity of identity and distinctness holds for rigid terms","passes":false},
+  {"id":"fo-14","area":"fo","description":"Necessity of identity and distinctness holds for rigid terms","passes":true},
   {"id":"fo-15","area":"fo","description":"No random first-order argument gets a verdict contradicted by the finite-model oracle","passes":false},
   {"id":"fo-16","area":"fo","description":"No random first-order modal argument gets a verdict contradicted by the finite-model oracle","passes":false},
   {"id":"fo-17","area":"fo","description":"The time limit is respected on hard first-order input","passes":false},
