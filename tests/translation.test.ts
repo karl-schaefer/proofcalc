@@ -61,3 +61,10 @@ test('translation-07 object quantifiers and terms are unchanged', () => {
   assert.ok(g.k === 'all' && g.a.k === 'ex' && g.a.a.k === 'atom');
   assert.deepEqual(f.a.a.args, g.a.a.args);
 });
+
+test('translation-08 modal depth and modality detection', () => {
+  assert.equal(modalDepth(parseFormula('□(p → ◇q) ∧ □r')), 2);
+  assert.equal(modalDepth(parseFormula('∀x (Fx → p)')), 0);
+  assert.equal(isModal([parseFormula('p'), parseFormula('◇q')]), true);
+  assert.equal(isModal([parseFormula('p → q')]), false);
+});

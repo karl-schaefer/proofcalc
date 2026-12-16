@@ -37,3 +37,4 @@
 - translation-05 done: The two-sorted evaluator agrees with the Kripke oracle on random propositional models
 - translation-06 done: The two-sorted evaluator agrees with the FOML oracle on random first-order modal models
 - translation-07 done: Translated formulas keep object quantifiers and terms unchanged
+- translation-08 done: Modal depth and modality detection are computed for arguments
