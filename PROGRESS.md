@@ -70,3 +70,4 @@
 - modal-17 done: The frame relation on a branch is the closure of the created arrows under the frame rules
 - modal-18 done: Serial successors are created only where a necessity needs one
 - modal-19 done: Witness rules are skipped when an accessible world already has the line
+- modal-20 done: Verdicts are monotone along the inclusions between the named logics

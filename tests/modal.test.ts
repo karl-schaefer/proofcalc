@@ -142,3 +142,14 @@ test('modal-19 witness rules are skipped when the line already holds', () => {
   assert.equal(worldsFor('◇(p ∧ q) ∧ ◇p', []), 2);
   assert.equal(worldsFor('◇(p ∧ q) ∧ ◇p', ['transitive', 'euclidean']), 2);
 });
+
+test('modal-20 validity is monotone along the inclusions of the logics', () => {
+  const inclusions: [LogicName, LogicName][] = [['K', 'D'], ['D', 'T'], ['T', 'B'], ['B', 'S5'], ['T', 'S4'], ['S4', 'S5'], ['K', 'K4'], ['K4', 'S4']];
+  const random = rng(2000);
+  for (let i = 0; i < 500; i++) {
+    const source = print(randomFormula(random, { depth: 5, modalDepth: 3, atoms: ['p', 'q'] }));
+    for (const [weak, strong] of inclusions) {
+      if (verdict(source, weak) === 'valid') assert.equal(verdict(source, strong), 'valid', `${weak} ${strong} ${source}`);
+    }
+  }
+});
