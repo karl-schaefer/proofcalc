@@ -72,7 +72,7 @@
   {"id":"model-05","area":"model","description":"Serial frames get loops on worlds without successors","passes":true},
   {"id":"model-06","area":"model","description":"Every countermodel for random modal formulas passes the checker and the oracle in all 32 frame combinations","passes":true},
   {"id":"model-07","area":"model","description":"Every countermodel for random global arguments passes the checker","passes":true},
-  {"id":"model-08","area":"model","description":"Simplification removes unreachable and redundant worlds","passes":false},
+  {"id":"model-08","area":"model","description":"Simplification removes unreachable and redundant worlds","passes":true},
   {"id":"model-09","area":"model","description":"Simplification removes unnecessary arrows and atoms while keeping the frame conditions","passes":false},
   {"id":"model-10","area":"model","description":"Simplified countermodels for □p ⊨ p in K have one world without arrows","passes":false},
   {"id":"model-11","area":"model","description":"A model that fails the check is never reported as invalid","passes":false},

@@ -78,3 +78,4 @@
 - model-05 done: Serial frames get loops on worlds without successors
 - model-06 done: Every countermodel for random modal formulas passes the checker and the oracle in all 32 frame combinations
 - model-07 done: Every countermodel for random global arguments passes the checker
+- model-08 done: Simplification removes unreachable and redundant worlds

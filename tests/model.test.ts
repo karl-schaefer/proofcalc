@@ -106,3 +106,10 @@ test('model-07 countermodels for global arguments', () => {
   }
   assert.ok(count > 200);
 });
+
+test('model-08 unreachable and redundant worlds are removed', () => {
+  const m: Model = { worlds: 4, access: [[0, 1], [0, 2], [3, 0]], domain: 3, preds: { p: [[1], [2], [3]] }, funcs: {} };
+  const s = simplify(m, query('◇p ⊨ p'));
+  assert.equal(s.worlds, 2);
+  assert.equal(s.domain, 1);
+});
