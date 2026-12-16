@@ -55,3 +55,11 @@ test('modal-08 S5 agrees with the Kripke oracle', () => compare('S5', 508));
 test('modal-09 all 32 combinations of frame conditions', () => {
   combinations.forEach((conditions, i) => agreesWithKripke({ seed: 900 + i, count: 200, conditions }));
 });
+
+test('modal-10 blocking ends infinite chains', () => {
+  for (const conditions of [['transitive'], ['reflexive', 'transitive'], ['serial', 'transitive']] as Condition[][]) {
+    for (const source of ['□◇p', '□◇p ∧ □◇¬p', '□◇◇p ∧ ◇□◇q']) assert.ok(worldsFor(source, conditions) <= 12);
+  }
+  assert.equal(verdict('□◇p, ◇⊤ ⊨ ◇p', 'K4'), 'valid');
+  assert.equal(verdict('⊨ □◇p → ◇□p', 'S4'), 'invalid');
+});

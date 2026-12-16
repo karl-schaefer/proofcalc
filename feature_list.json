@@ -54,7 +54,7 @@
   {"id":"modal-07","area":"modal","description":"S4: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates","passes":true},
   {"id":"modal-08","area":"modal","description":"S5: tableau agrees with brute-force Kripke oracle on 2000 random formulas up to modal depth 3 and always terminates","passes":true},
   {"id":"modal-09","area":"modal","description":"Every one of the 32 combinations of frame conditions agrees with the oracle on random formulas and terminates","passes":true},
-  {"id":"modal-10","area":"modal","description":"Blocking ends infinite chains such as □◇p and ◇p in transitive frames","passes":false},
+  {"id":"modal-10","area":"modal","description":"Blocking ends infinite chains such as □◇p and ◇p in transitive frames","passes":true},
   {"id":"modal-11","area":"modal","description":"Euclidean frames use a single cluster and stay small","passes":false},
   {"id":"modal-12","area":"modal","description":"Global consequence agrees with the Kripke oracle in all seven named logics","passes":false},
   {"id":"modal-13","area":"modal","description":"Global consequence agrees with the Kripke oracle for the other frame combinations","passes":false},
