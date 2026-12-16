@@ -132,3 +132,21 @@ test('model-11 a model that fails the check is not reported', () => {
   const v = countermodel({ status: 'open', branch }, query('p ⊨ q'));
   assert.equal(v!.status, 'unknown');
 });
+
+test('model-12 every line of an open branch is true in the extracted model', () => {
+  const random = rng(612);
+  let branches = 0;
+  for (let i = 0; i < 400; i++) {
+    const f = randomFormula(random, { depth: 5, modalDepth: 3, atoms: ['p', 'q'] });
+    const conditions = [LOGICS.K, LOGICS.T, LOGICS.B, LOGICS.S5][i % 4];
+    const result = prove([f], null, { conditions });
+    if (result.status !== 'open') continue;
+    branches++;
+    const m = extractModel(result.branch, conditions);
+    // Without blocking or dead ends, worlds keep their numbers.
+    result.branch.worlds.forEach((world, w) => {
+      for (const line of world.lines) assert.equal(holds(line.formula, m, w), line.sign);
+    });
+  }
+  assert.ok(branches > 200);
+});
