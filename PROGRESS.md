@@ -120,3 +120,4 @@
 - features-14 done: Premise independence says for each premise whether the others entail it
 - features-15 done: Conclusion alone reports a logically valid conclusion
 - features-16 done: Conclusion alone reports a contradictory conclusion
+- features-17 done: Comparison reports both verdicts and entailment between the conclusions

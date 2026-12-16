@@ -187,3 +187,8 @@ test('features-16 a contradictory conclusion', () => {
   assert.deepEqual(conclusionAlone(engine(), parseFormula('◇(p ∧ ¬p)')), { valid: 'no', contradictory: 'yes' });
   assert.deepEqual(conclusionAlone(engine(), parseFormula('p')), { valid: 'no', contradictory: 'no' });
 });
+
+test('features-17 comparison of conclusions', () => {
+  const c = compare(engine(), arg('p ⊨ p ∧ p'), arg('q ⊨ p ∨ q'));
+  assert.deepEqual([c.first, c.second, c.conclusionForward, c.conclusionBackward], ['valid', 'valid', 'yes', 'no']);
+});
