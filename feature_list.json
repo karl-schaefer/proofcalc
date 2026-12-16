@@ -133,7 +133,7 @@
   {"id":"ui-06","area":"ui","description":"Minimal logic is shown with a lattice of the seven logics marked in words","passes":true},
   {"id":"ui-07","area":"ui","description":"Countermodel world graph is drawn as inline SVG with black strokes and a title","passes":true},
   {"id":"ui-08","area":"ui","description":"Countermodel tables list worlds, arrows, domain, constants, functions and extensions","passes":true},
-  {"id":"ui-09","area":"ui","description":"Dropped premise and independence results are listed per premise with countermodels on demand","passes":false},
+  {"id":"ui-09","area":"ui","description":"Dropped premise and independence results are listed per premise with countermodels on demand","passes":true},
   {"id":"ui-10","area":"ui","description":"Conclusion alone result is shown","passes":false},
   {"id":"ui-11","area":"ui","description":"The second argument can be entered and the comparison is shown as a table","passes":false},
   {"id":"ui-12","area":"ui","description":"Tableau layout places branches side by side without overlapping text","passes":false},

@@ -139,3 +139,4 @@
 - ui-06 done: Minimal logic is shown with a lattice of the seven logics marked in words
 - ui-07 done: Countermodel world graph is drawn as inline SVG with black strokes and a title
 - ui-08 done: Countermodel tables list worlds, arrows, domain, constants, functions and extensions
+- ui-09 done: Dropped premise and independence results are listed per premise with countermodels on demand

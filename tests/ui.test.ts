@@ -106,3 +106,13 @@ test('ui-08 the model tables', () => {
   for (const cell of ['<td>a</td>', '<td>b</td>', '<td>f(0)</td>', '<td>R</td>', '<td>F</td>']) assert.ok(html.includes(cell), cell);
   assert.match(html, /⟨\d,\d⟩/);
 });
+
+test('ui-09 per-premise results', () => {
+  const views = shown('p → q, p, r ⊨ q');
+  const dropped = views.get('droppedPremises')!;
+  assert.equal(count(dropped, 'Needed: invalid without it.'), 2);
+  assert.equal(count(dropped, 'Not needed'), 1);
+  assert.equal(count(dropped, '<summary>Countermodel without it</summary>'), 2);
+  assert.match(dropped, /<td>3\. r<\/td>/);
+  assert.equal(count(views.get('independence')!, 'Independent of the others.'), 3);
+});
