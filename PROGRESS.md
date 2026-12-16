@@ -85,3 +85,4 @@
 - model-12 done: Countermodel extraction gives the same truth values for every line of the open branch
 - model-13 done: Models found for first-order arguments have constant domains and rigid function tables
 - fo-01 done: Universal formulas are instantiated with every ground term, and one constant is introduced if there is none
+- fo-02 done: Existential formulas get a new constant unless a term already witnesses them

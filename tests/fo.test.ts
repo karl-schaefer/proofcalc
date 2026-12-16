@@ -78,3 +78,9 @@ test('fo-01 universal instances and the nonempty domain', () => {
   assert.ok(lines('∀x Fx, ∀x ¬Fx ⊨ p').includes('Fc1'));
   assert.equal(status('∀x Fx ⊨ ∃x Fx'), 'valid');
 });
+
+test('fo-02 new constants only without a witness', () => {
+  assert.ok(lines('∃x Fx ⊨ p').includes('Fc1'));
+  assert.ok(!lines('Fa, ∃x Fx ⊨ p').includes('Fc1'));
+  assert.ok(lines('∃x Fx, ∃x ¬Fx ⊨ p').includes('¬Fc2'));
+});
