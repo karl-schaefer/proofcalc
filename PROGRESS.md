@@ -144,3 +144,4 @@
 - ui-11 done: The second argument can be entered and the comparison is shown as a table
 - ui-12 done: Tableau layout places branches side by side without overlapping text
 - ui-13 done: Tableau view draws lines and formulas in modal notation and marks closed and open branches
+- ui-14 done: Tableau view replays step by step with previous, next and show all

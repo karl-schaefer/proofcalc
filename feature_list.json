@@ -138,7 +138,7 @@
   {"id":"ui-11","area":"ui","description":"The second argument can be entered and the comparison is shown as a table","passes":true},
   {"id":"ui-12","area":"ui","description":"Tableau layout places branches side by side without overlapping text","passes":true},
   {"id":"ui-13","area":"ui","description":"Tableau view draws lines and formulas in modal notation and marks closed and open branches","passes":true},
-  {"id":"ui-14","area":"ui","description":"Tableau view replays step by step with previous, next and show all","passes":false},
+  {"id":"ui-14","area":"ui","description":"Tableau view replays step by step with previous, next and show all","passes":true},
   {"id":"ui-15","area":"ui","description":"Shareable URL encodes argument, comparison, logic and mode and restores them","passes":false},
   {"id":"ui-16","area":"ui","description":"Worked examples fill the form and all of them parse","passes":false},
   {"id":"ui-17","area":"ui","description":"A short help text explains the accepted notation","passes":false},

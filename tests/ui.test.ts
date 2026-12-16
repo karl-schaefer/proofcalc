@@ -163,3 +163,14 @@ test('ui-13 the tableau in modal notation', () => {
   assert.match(toHtml(tableauSvg(open.root)), />open</);
   assert.match(toHtml(tableauText(open)), /<li>1\. w0: p ∨ q {3}\(premise\)<\/li>/);
 });
+
+test('ui-14 step replay', () => {
+  const t = tableau(requestFor('p → q, p ⊨ q'));
+  const total = lastLine(t.root);
+  const linesAt = (step: number) => findAll(tableauSvg(t.root, step), 'text').filter((e) => /^\d+\. /.test(String(e.children[0]))).length;
+  for (let step = 1; step <= total; step++) assert.equal(linesAt(step), step);
+  assert.equal(tableauSvg(t.root, 1).attrs.viewBox, tableauSvg(t.root).attrs.viewBox);
+  assert.ok(!toHtml(tableauSvg(t.root, 1)).includes('closed'));
+  const main = read('src/ui/main.ts');
+  for (const label of ['First line', 'Previous', 'Next', 'Show all']) assert.ok(main.includes(`button('${label}'`), label);
+});
