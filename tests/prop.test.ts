@@ -58,3 +58,12 @@ test('prop-05 closed means valid, an open branch means invalid', () => {
   const open = prove([parseFormula('p ∨ q')], parseFormula('p'));
   assert.ok(open.status === 'open' && open.branch.atoms.map((a) => a.name).join() === 'q');
 });
+
+test('prop-06 100000 random formulas', () => {
+  const random = rng(406);
+  for (let i = 0; i < 100000; i++) {
+    const f = randomFormula(random, { depth: 2 + (i % 5) });
+    const status = decide([], f);
+    if (status !== expected([], f)) assert.fail(`${print(f)}: ${status}`);
+  }
+});
