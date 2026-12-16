@@ -221,3 +221,15 @@ test('ui-19 plain design', () => {
   assert.equal(count(page(), 'rel="stylesheet"'), 1);
   assert.ok(!page().includes('<style'));
 });
+
+test('ui-20 user text is escaped', () => {
+  const hostile = '<img src=x onerror="alert(1)">&';
+  assert.equal(toHtml(h('p', { title: '"<' }, hostile)),
+    '<p title="&quot;&lt;">&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&amp;</p>');
+  const result = readForm(form(hostile));
+  assert.ok(!result.ok);
+  assert.ok(!toHtml(errorView(result.source, result.message, result.pos)).includes('<img'));
+  for (const file of ['main.ts', 'vdom.ts', 'render.ts', 'graph.ts', 'tableau-view.ts']) {
+    assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(read(`src/ui/${file}`)), file);
+  }
+});

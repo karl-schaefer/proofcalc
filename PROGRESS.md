@@ -150,3 +150,4 @@
 - ui-17 done: A short help text explains the accepted notation
 - ui-18 done: The page is semantic, usable by keyboard and readable without the stylesheet
 - ui-19 done: The design uses one stylesheet under 50 lines without colours, shadows, rounded corners or animations
+- ui-20 done: All text from user input is escaped in the rendered page
