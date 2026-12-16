@@ -113,7 +113,7 @@
   {"id":"features-13","area":"features","description":"Dropped premise gives a checked countermodel for each premise that is needed","passes":true},
   {"id":"features-14","area":"features","description":"Premise independence says for each premise whether the others entail it","passes":true},
   {"id":"features-15","area":"features","description":"Conclusion alone reports a logically valid conclusion","passes":true},
-  {"id":"features-16","area":"features","description":"Conclusion alone reports a contradictory conclusion","passes":false},
+  {"id":"features-16","area":"features","description":"Conclusion alone reports a contradictory conclusion","passes":true},
   {"id":"features-17","area":"features","description":"Comparison reports both verdicts and entailment between the conclusions","passes":false},
   {"id":"features-18","area":"features","description":"Comparison reports whether each premise set entails the other","passes":false},
   {"id":"features-19","area":"features","description":"The full analysis runs features 1 to 8 and emits results one by one","passes":false},

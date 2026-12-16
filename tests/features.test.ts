@@ -182,3 +182,8 @@ test('features-14 independence of the premises', () => {
 test('features-15 a valid conclusion', () => {
   assert.deepEqual(conclusionAlone(engine(), parseFormula('p ∨ ¬p')), { valid: 'yes', contradictory: 'no' });
 });
+
+test('features-16 a contradictory conclusion', () => {
+  assert.deepEqual(conclusionAlone(engine(), parseFormula('◇(p ∧ ¬p)')), { valid: 'no', contradictory: 'yes' });
+  assert.deepEqual(conclusionAlone(engine(), parseFormula('p')), { valid: 'no', contradictory: 'no' });
+});
