@@ -164,3 +164,11 @@ test('features-12 no minimal logic without modal operators', () => {
   assert.equal(minimalLogic(engine(), arg('∀x Fx ⊨ Fa')), null);
   assert.equal(part(parts(request('p ⊨ p')), 'minimalLogic'), undefined);
 });
+
+test('features-13 countermodel for each needed premise', () => {
+  const a = arg('p → q, p, r ⊨ q');
+  const result = droppedPremises(engine(), a);
+  assert.deepEqual(result.map((r) => [r.premise, r.verdict.status]), [[0, 'invalid'], [1, 'invalid'], [2, 'valid']]);
+  const first = result[0].verdict;
+  assert.ok(first.status === 'invalid' && refutes(first.model, a.premises.slice(1), a.conclusion, []));
+});

@@ -110,7 +110,7 @@
   {"id":"features-10","area":"features","description":"Minimal logic matches checking all seven logics on random modal arguments","passes":true},
   {"id":"features-11","area":"features","description":"Minimal logic reports incomparable minima and arguments invalid even in S5","passes":true},
   {"id":"features-12","area":"features","description":"Minimal logic is skipped for arguments without modal operators","passes":true},
-  {"id":"features-13","area":"features","description":"Dropped premise gives a checked countermodel for each premise that is needed","passes":false},
+  {"id":"features-13","area":"features","description":"Dropped premise gives a checked countermodel for each premise that is needed","passes":true},
   {"id":"features-14","area":"features","description":"Premise independence says for each premise whether the others entail it","passes":false},
   {"id":"features-15","area":"features","description":"Conclusion alone reports a logically valid conclusion","passes":false},
   {"id":"features-16","area":"features","description":"Conclusion alone reports a contradictory conclusion","passes":false},
