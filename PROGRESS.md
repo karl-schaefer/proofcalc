@@ -21,3 +21,4 @@
 - syntax-14 done: Parser rejects a symbol used with two arities
 - syntax-15 done: Parser reports errors with the position in the source
 - syntax-16 done: Parser rejects pathologically deep input with an error instead of crashing
+- syntax-17 done: Arguments of the form P1, P2 ⊨ C parse, with every turnstile spelling and with no premises

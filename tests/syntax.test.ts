@@ -119,3 +119,10 @@ test('syntax-16 deep input is rejected, not a crash', () => {
   bad('p' + ' ∧ p'.repeat(100000), /too long/);
   bad('p' + ' → p'.repeat(100000), /too long|nested/);
 });
+
+test('syntax-17 one-line arguments', () => {
+  assert.equal(arg('p → q, p ⊨ q'), 'p → q, p ⊨ q');
+  for (const t of ['|=', '⊢', '|-', '∴', '\\models', '\\vdash', '\\therefore']) assert.equal(arg(`p ${t} p`), 'p ⊨ p');
+  assert.equal(arg('⊨ p ∨ ¬p'), '⊨ p ∨ ¬p');
+  assert.equal(arg('p ∨ ¬p'), '⊨ p ∨ ¬p');
+});
