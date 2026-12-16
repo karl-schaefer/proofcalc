@@ -142,3 +142,4 @@
 - ui-09 done: Dropped premise and independence results are listed per premise with countermodels on demand
 - ui-10 done: Conclusion alone result is shown
 - ui-11 done: The second argument can be entered and the comparison is shown as a table
+- ui-12 done: Tableau layout places branches side by side without overlapping text

@@ -131,3 +131,22 @@ test('ui-11 comparison', () => {
   assert.match(html, /Second argument: q ⊨ p ∨ q/);
   assert.equal(shown('p ⊨ p').has('comparison'), false);
 });
+
+test('ui-12 branches do not overlap', () => {
+  for (const source of ['(p ∨ q) ∧ (r ∨ s), (p → t) ∧ (q → t) ⊨ t ∧ r', 'p ↔ q, q ↔ r ⊨ p ↔ r', '□(p ∨ q) ⊨ □p ∨ □q']) {
+    const trace = tableau(requestFor(source)).root;
+    const check = (box: Box) => {
+      let edge = -Infinity;
+      for (const child of box.children) {
+        assert.ok(child.x - child.width / 2 >= edge, source);
+        edge = child.x + child.width / 2;
+        assert.ok(child.y >= box.y + box.height);
+        check(child);
+      }
+      for (const l of box.node.lines) assert.ok(lineText(l).length * CHAR <= box.width + 0.01);
+    };
+    const box = layout(trace);
+    assert.ok(box.children.length === 2);
+    check(box);
+  }
+});
