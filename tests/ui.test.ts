@@ -233,3 +233,23 @@ test('ui-20 user text is escaped', () => {
     assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(read(`src/ui/${file}`)), file);
   }
 });
+
+test('ui-21 every imported module is part of the build', () => {
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    assert.ok(file.startsWith('src/') && existsSync(`${root}/${file}`), file);
+    seen.add(file);
+    for (const [, path] of read(file).matchAll(/from '(\.[^']+)'/g)) {
+      assert.ok(path.endsWith('.ts'), `${file}: ${path}`);
+      visit(new URL(path, `file:///${file}`).pathname.slice(1));
+    }
+  };
+  visit('src/ui/main.ts');
+  visit('src/ui/worker.ts');
+  assert.ok(seen.has('src/tableau/prover.ts'));
+  assert.ok(read('src/ui/main.ts').includes("new URL('./worker.js', import.meta.url), { type: 'module' }"));
+  assert.match(page(), /<script type="module" src="ui\/main\.js">/);
+  assert.match(read('tsconfig.build.json'), /"include": \["src"\]/);
+  assert.match(read('scripts/copy-static.ts'), /'index\.html', 'style\.css'/);
+});
