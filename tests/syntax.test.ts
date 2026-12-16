@@ -40,3 +40,8 @@ test('syntax-04 juxtaposed letters, suffixes and keywords', () => {
   assert.equal(names('Rall'), 'R a l l');
   assert.equal(types('all x'), 'all name');
 });
+
+test('syntax-05 propositional letters and constants', () => {
+  assert.deepEqual(parseFormula('p'), { k: 'atom', name: 'p', args: [] });
+  assert.deepEqual(parseFormula('⊤ ∨ ⊥'), { k: 'or', a: { k: 'top' }, b: { k: 'bot' } });
+});

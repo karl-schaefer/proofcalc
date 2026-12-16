@@ -9,3 +9,4 @@
 - syntax-02 done: Lexer reads the ASCII spellings of every connective, quantifier and modal operator
 - syntax-03 done: Lexer reads the LaTeX commands, ignores $ and spacing commands, and rejects unknown commands
 - syntax-04 done: Lexer reads juxtaposed letters as separate names, keeps digits and primes, and finds keywords only at the start of a word
+- syntax-05 done: Parser builds propositional letters and ⊤ ⊥
