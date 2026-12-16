@@ -45,3 +45,4 @@
 - prop-05 done: A closed tableau yields valid and an open saturated branch yields invalid
 - prop-06 done: Tableau agrees with truth tables on 100000 random propositional formulas
 - prop-07 done: Tableau agrees with truth tables on 5000 random arguments with several premises
+- prop-08 done: Line and time limits give unknown

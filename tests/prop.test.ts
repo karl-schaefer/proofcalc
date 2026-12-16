@@ -76,3 +76,17 @@ test('prop-07 5000 random arguments', () => {
     assert.equal(decide(premises, conclusion), expected(premises, conclusion), printArgument(premises, conclusion));
   }
 });
+
+test('prop-08 limits give unknown', () => {
+  const f = [parseFormula('(p ↔ q) ∧ (q ↔ r) ∧ (r ↔ s)')];
+  for (const limits of [{ lines: 3 }, { totalLines: 3 }]) {
+    const result = prove(f, parseFormula('p ↔ s'), { limits });
+    assert.ok(result.status === 'unknown' && /limit/.test(result.reason));
+  }
+  const hard = parseFormula(Array.from({ length: 40 }, (_, i) => `p${i}`).join(' ↔ '));
+  const started = Date.now();
+  const reversed = parseFormula(Array.from({ length: 40 }, (_, i) => `p${39 - i}`).join(' ↔ '));
+  const result = prove([], { k: 'iff', a: hard, b: reversed }, { limits: { ms: 50, totalLines: 1e9, lines: 1e9 } });
+  assert.ok(result.status === 'unknown' && /time/.test(result.reason));
+  assert.ok(Date.now() - started < 2000);
+});
