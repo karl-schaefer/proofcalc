@@ -148,3 +148,4 @@
 - ui-15 done: Shareable URL encodes argument, comparison, logic and mode and restores them
 - ui-16 done: Worked examples fill the form and all of them parse
 - ui-17 done: A short help text explains the accepted notation
+- ui-18 done: The page is semantic, usable by keyboard and readable without the stylesheet

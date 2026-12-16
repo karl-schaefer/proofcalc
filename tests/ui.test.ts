@@ -199,3 +199,13 @@ test('ui-17 help on the notation', () => {
   // Every ASCII spelling offered in the table is accepted.
   assert.ok(readForm(form('- p, p ^ q, p /\\ q, p \\/ q, p => q, p <-> q, [] <> p |- not p or q and p implies q iff q')).ok);
 });
+
+test('ui-18 semantic and keyboard usable', () => {
+  const html = page();
+  assert.match(html, /<html lang="en">/);
+  for (const tag of ['main', 'h1', 'form', 'table']) assert.match(html, new RegExp(`<${tag}[ >]`));
+  assert.ok(!/tabindex|onclick|<div[^>]*role="button"|style="/.test(html));
+  assert.equal(count(html, '<main>'), 1);
+  const main = read('src/ui/main.ts');
+  assert.ok(!/h\('(div|span|p|li)'[^)]*\)[^\n]*addEventListener/.test(main));
+});
