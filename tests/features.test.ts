@@ -159,3 +159,8 @@ test('features-11 incomparable minima and no logic at all', () => {
   assert.deepEqual([never.minima, never.certain, e.solved], [[], true, 1]);
   assert.ok(Object.values(never.status).every((s) => s === 'invalid'));
 });
+
+test('features-12 no minimal logic without modal operators', () => {
+  assert.equal(minimalLogic(engine(), arg('∀x Fx ⊨ Fa')), null);
+  assert.equal(part(parts(request('p ⊨ p')), 'minimalLogic'), undefined);
+});
