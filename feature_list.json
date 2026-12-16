@@ -32,7 +32,7 @@
   {"id":"translation-06","area":"translation","description":"The two-sorted evaluator agrees with the FOML oracle on random first-order modal models","passes":true},
   {"id":"translation-07","area":"translation","description":"Translated formulas keep object quantifiers and terms unchanged","passes":true},
   {"id":"translation-08","area":"translation","description":"Modal depth and modality detection are computed for arguments","passes":true},
-  {"id":"prop-01","area":"prop","description":"Formula store shares identical subformulas and substitutes terms for variables","passes":false},
+  {"id":"prop-01","area":"prop","description":"Formula store shares identical subformulas and substitutes terms for variables","passes":true},
   {"id":"prop-02","area":"prop","description":"Tableau decides formulas with ¬ and ∧ as the truth tables do","passes":false},
   {"id":"prop-03","area":"prop","description":"Tableau decides formulas with ∨ and →","passes":false},
   {"id":"prop-04","area":"prop","description":"Tableau decides formulas with ↔, ⊤ and ⊥","passes":false},

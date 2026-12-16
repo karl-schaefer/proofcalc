@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { prove } from '../src/tableau/prover.ts';
+import type { TraceNode } from '../src/tableau/prover.ts';
+import { Store } from '../src/tableau/store.ts';
+import { solve } from '../src/features/solve.ts';
+import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
+import { print, printArgument } from '../src/syntax/print.ts';
+import type { Formula } from '../src/syntax/ast.ts';
+import { truthTableValid } from './oracles/truthtable.ts';
+import { randomFormula, rng } from './oracles/random.ts';
+
+const decide = (premises: Formula[], conclusion: Formula) =>
+  solve({ premises, conclusion, conditions: [], global: false }).status;
+const verdict = (s: string) => {
+  const a = parseArgument(s);
+  return decide(a.premises, a.conclusion);
+};
+const expected = (premises: Formula[], conclusion: Formula) => (truthTableValid(premises, conclusion) ? 'valid' : 'invalid');
+
+/** Compares with truth tables on random formulas that use only the given connectives. */
+function fragment(seed: number, connectives: string[], count: number): void {
+  const random = rng(seed);
+  const uses = (f: Formula): boolean => (f.k === 'atom' || connectives.includes(f.k))
+    && (!('a' in f) || (uses(f.a) && (!('b' in f) || uses(f.b))));
+  for (let done = 0; done < count;) {
+    const f = randomFormula(random, { depth: 4 });
+    if (!uses(f)) continue;
+    done++;
+    assert.equal(decide([], f), expected([], f), print(f));
+  }
+}
+
+test('prop-01 shared subformulas and substitution', () => {
+  const store = new Store();
+  assert.equal(store.intern(parseFormula('(p ∧ q) → (p ∧ q)')), store.intern(parseFormula('(p∧q)→(p∧q)')));
+  assert.equal(store.nodes.length, 4);
+  const open = store.intern(parseFormula('∀x (Rxy ∧ ∃y Fy)'));
+  const body = store.nodes[open].a;
+  const a = store.term(false, 'a');
+  assert.equal(print(store.toFormula(store.substitute(body, 'x', a))), 'Ray ∧ ∃y Fy');
+  assert.equal(store.substitute(open, 'x', a), open);
+});

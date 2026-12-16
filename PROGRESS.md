@@ -38,3 +38,4 @@
 - translation-06 done: The two-sorted evaluator agrees with the FOML oracle on random first-order modal models
 - translation-07 done: Translated formulas keep object quantifiers and terms unchanged
 - translation-08 done: Modal depth and modality detection are computed for arguments
+- prop-01 done: Formula store shares identical subformulas and substitutes terms for variables
