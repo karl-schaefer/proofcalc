@@ -17,7 +17,7 @@
   {"id":"syntax-16","area":"syntax","description":"Parser rejects pathologically deep input with an error instead of crashing","passes":true},
   {"id":"syntax-17","area":"syntax","description":"Arguments of the form P1, P2 ⊨ C parse, with every turnstile spelling and with no premises","passes":true},
   {"id":"syntax-18","area":"syntax","description":"Arguments given as numbered or labelled lines parse, with the conclusion marked or last","passes":true},
-  {"id":"syntax-19","area":"syntax","description":"Argument errors (no conclusion, two conclusions, two turnstiles) are reported","passes":false},
+  {"id":"syntax-19","area":"syntax","description":"Argument errors (no conclusion, two conclusions, two turnstiles) are reported","passes":true},
   {"id":"syntax-20","area":"syntax","description":"Printer writes formulas with minimal brackets","passes":false},
   {"id":"syntax-21","area":"syntax","description":"parse(print(f)) = f on 3000 random propositional modal formulas","passes":false},
   {"id":"syntax-22","area":"syntax","description":"parse(print(f)) = f on 3000 random first-order modal formulas with identity and functions","passes":false},

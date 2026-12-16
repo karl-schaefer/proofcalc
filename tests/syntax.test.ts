@@ -133,3 +133,10 @@ test('syntax-18 line arguments', () => {
   assert.equal(arg('(1) p\n∴ q'), 'p ⊨ q');
   assert.equal(arg('p, r\n⊨ q'), 'p, r ⊨ q');
 });
+
+test('syntax-19 argument errors', () => {
+  assert.throws(() => parseArgument('   \n '), /no conclusion/);
+  assert.throws(() => parseArgument('p ⊨'), /no conclusion/);
+  assert.throws(() => parseArgument('p ⊨ q, r'), /more than one conclusion/);
+  assert.throws(() => parseArgument('p ⊨ q ⊨ r'), /more than one turnstile/);
+});
