@@ -90,3 +90,23 @@ test('prop-08 limits give unknown', () => {
   assert.ok(result.status === 'unknown' && /time/.test(result.reason));
   assert.ok(Date.now() - started < 2000);
 });
+
+test('prop-09 trace', () => {
+  const result = prove([parseFormula('p ∨ q'), parseFormula('¬p')], parseFormula('q'), { trace: true });
+  const root = result.trace!;
+  assert.equal(result.status, 'closed');
+  assert.deepEqual(root.lines.slice(0, 3).map((l) => l.rule), ['premise', 'premise', 'negated conclusion']);
+  assert.equal(root.status, 'split');
+  assert.deepEqual(root.children.map((c) => c.status), ['closed', 'closed']);
+  const seen = new Set<number>();
+  const walk = (node: TraceNode) => {
+    for (const line of node.lines) {
+      assert.ok(line.from.every((id) => seen.has(id)), 'sources come first');
+      seen.add(line.id);
+    }
+    node.children.forEach(walk);
+  };
+  walk(root);
+  const open = prove([], parseFormula('p'), { trace: true });
+  assert.equal(open.trace!.status, 'open');
+});

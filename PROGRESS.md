@@ -46,3 +46,4 @@
 - prop-06 done: Tableau agrees with truth tables on 100000 random propositional formulas
 - prop-07 done: Tableau agrees with truth tables on 5000 random arguments with several premises
 - prop-08 done: Line and time limits give unknown
+- prop-09 done: The trace records every line with its rule and source lines, and every branch with its status
