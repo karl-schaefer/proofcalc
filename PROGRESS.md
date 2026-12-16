@@ -138,3 +138,4 @@
 - ui-05 done: Minimal premise sets are listed by premise number
 - ui-06 done: Minimal logic is shown with a lattice of the seven logics marked in words
 - ui-07 done: Countermodel world graph is drawn as inline SVG with black strokes and a title
+- ui-08 done: Countermodel tables list worlds, arrows, domain, constants, functions and extensions

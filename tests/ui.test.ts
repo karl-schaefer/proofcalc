@@ -96,3 +96,13 @@ test('ui-07 the world graph', () => {
   }
   assert.ok(toHtml(graph).includes('>w0<'));
 });
+
+test('ui-08 the model tables', () => {
+  const html = shown('◇Rab, Fa ⊨ □F(f(a))').get('validity')!;
+  for (const heading of ['World', 'Accesses', 'Term', 'Denotes', 'Symbol', 'at w0', 'at w1']) {
+    assert.ok(html.includes(`>${heading}</th>`), heading);
+  }
+  assert.match(html, /Individuals \(the same in every world\): 0/);
+  for (const cell of ['<td>a</td>', '<td>b</td>', '<td>f(0)</td>', '<td>R</td>', '<td>F</td>']) assert.ok(html.includes(cell), cell);
+  assert.match(html, /⟨\d,\d⟩/);
+});
