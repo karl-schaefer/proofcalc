@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { holdsAt, inFrameClass, isCountermodel } from '../src/model/check.ts';
+import type { Query } from '../src/model/check.ts';
+import { extractModel } from '../src/model/extract.ts';
+import { simplify } from '../src/model/simplify.ts';
+import type { Model } from '../src/model/model.ts';
+import { countermodel, solve } from '../src/features/solve.ts';
+import { prove } from '../src/tableau/prover.ts';
+import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
+import { CONDITIONS, LOGICS } from '../src/logics.ts';
+import type { Condition } from '../src/logics.ts';
+import { frameSatisfies, holds, refutes } from './oracles/evaluate.ts';
+import { randomFormula, randomModel, rng } from './oracles/random.ts';
+
+const combinations: Condition[][] = Array.from({ length: 32 }, (_, m) => CONDITIONS.filter((_, i) => (m >> i) & 1));
+const query = (s: string, conditions: Condition[] = [], global = false): Query => {
+  const a = parseArgument(s);
+  return { premises: a.premises, conclusion: a.conclusion, conditions, global };
+};
+const modelOf = (q: Query): Model => {
+  const v = solve(q);
+  assert.ok(v.status === 'invalid', v.status);
+  return v.model;
+};
+
+test('model-01 the checker agrees with the oracle evaluator', () => {
+  const random = rng(601);
+  const preds: [string, number][] = [['F', 1], ['R', 2], ['p', 0]];
+  const functions: [string, number][] = [['f', 1]];
+  for (let i = 0; i < 3000; i++) {
+    const f = randomFormula(random, { depth: 5, modalDepth: 2, preds, functions, identity: true });
+    const m = randomModel(random, { worlds: 1 + random(3), domain: 1 + random(3), preds, functions });
+    assert.equal(holdsAt(m, f), holds(f, m, 0));
+    const conditions = combinations[random(32)];
+    assert.equal(inFrameClass(m, conditions), frameSatisfies(m.worlds, m.access, conditions));
+  }
+});

@@ -71,3 +71,4 @@
 - modal-18 done: Serial successors are created only where a necessity needs one
 - modal-19 done: Witness rules are skipped when an accessible world already has the line
 - modal-20 done: Verdicts are monotone along the inclusions between the named logics
+- model-01 done: The checker evaluates connectives, modalities, quantifiers, identity and functions like the oracle on random models

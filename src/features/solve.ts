@@ -15,7 +15,8 @@ export type Verdict =
 
 export const MAX_FINITE_DOMAIN = 4;
 
-function countermodel(result: Result, query: Query): Verdict | null {
+/** The verdict an open branch justifies, after its model has passed the checker. */
+export function countermodel(result: Result, query: Query): Verdict | null {
   if (result.status !== 'open') return null;
   const model = extractModel(result.branch, query.conditions);
   if (!isCountermodel(model, query)) return { status: 'unknown', reason: 'a countermodel failed the check' };
