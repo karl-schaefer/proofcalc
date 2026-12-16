@@ -119,7 +119,7 @@
   {"id":"features-19","area":"features","description":"The full analysis runs features 1 to 8 and emits results one by one","passes":true},
   {"id":"features-20","area":"features","description":"The tableau is produced on demand for the validity query","passes":true},
   {"id":"features-21","area":"features","description":"Worker protocol returns analysis parts and tableau for a request","passes":true},
-  {"id":"features-22","area":"features","description":"The controller kills a silent worker after the watchdog time and reports unknown","passes":false},
+  {"id":"features-22","area":"features","description":"The controller kills a silent worker after the watchdog time and reports unknown","passes":true},
   {"id":"features-23","area":"features","description":"Deadlines make every query of an analysis finish with unknown instead of hanging","passes":false},
   {"id":"features-24","area":"features","description":"Global mode applies to all features","passes":false},
   {"id":"features-25","area":"features","description":"An analysis of a non-modal argument uses the same answers in every logic","passes":false},

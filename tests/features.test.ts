@@ -228,3 +228,18 @@ test('features-21 worker protocol', () => {
   assert.deepEqual(replies.map((r) => r.type), ['error']);
   assert.ok(structuredClone(tableau(request('∀x Fx ⊨ Fa'))));
 });
+
+test('features-22 the watchdog kills a silent worker', async () => {
+  let terminated = 0;
+  const silent = (): WorkerLike => ({
+    postMessage() {}, terminate() { terminated++; }, onmessage: null, onerror: null,
+  });
+  const controller = new Controller(silent);
+  controller.watchdog = () => 20;
+  const event = await new Promise<Event>((done) => controller.run('analyze', request('p ⊨ p'), done));
+  assert.deepEqual([event.type, terminated, controller.busy], ['timeout', 1, false]);
+  const events: string[] = [];
+  controller.run('analyze', request('p ⊨ p'), (e) => events.push(e.type));
+  controller.stop();
+  assert.deepEqual([events, terminated], [['stopped'], 2]);
+});

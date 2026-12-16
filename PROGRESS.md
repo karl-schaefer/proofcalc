@@ -125,3 +125,4 @@
 - features-19 done: The full analysis runs features 1 to 8 and emits results one by one
 - features-20 done: The tableau is produced on demand for the validity query
 - features-21 done: Worker protocol returns analysis parts and tableau for a request
+- features-22 done: The controller kills a silent worker after the watchdog time and reports unknown
