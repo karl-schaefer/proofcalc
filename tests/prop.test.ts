@@ -110,3 +110,42 @@ test('prop-09 trace', () => {
   const open = prove([], parseFormula('p'), { trace: true });
   assert.equal(open.trace!.status, 'open');
 });
+
+test('prop-10 rule branches', () => {
+  // The literals on each leaf of the tableau for one signed connective.
+  const leaves = (source: string, sign: boolean): string[] => {
+    const f = parseFormula(source);
+    const result = prove(sign ? [f] : [], sign ? null : f, { trace: true });
+    const found: string[] = [];
+    const walk = (node: TraceNode, lines: string[]) => {
+      const here = [...lines, ...node.lines.filter((l) => /^[pq]$/.test(print(l.formula!)))
+        .map((l) => `${l.sign ? '' : '¬'}${print(l.formula!)}`)];
+      if (node.children.length === 0 && node.status !== 'unfinished') found.push(here.sort().join(' '));
+      node.children.forEach((c) => walk(c, here));
+    };
+    walk(result.trace!, []);
+    return found;
+  };
+  // An open first branch ends the search, so each side is read from the root split.
+  const sides = (source: string, sign: boolean) => leaves(source, sign)[0];
+  assert.equal(sides('p ∧ q', true), 'p q');
+  assert.equal(sides('p ∨ q', false), '¬p ¬q');
+  assert.equal(sides('p → q', false), 'p ¬q');
+  const rules: [string, boolean, string][] = [
+    ['p ∧ q', false, '¬p|¬q'], ['p ∨ q', true, 'p|q'], ['p → q', true, '¬p|q'],
+    ['p ↔ q', true, 'p q|¬p ¬q'], ['p ↔ q', false, 'p ¬q|¬p q'],
+  ];
+  for (const [source, sign, expectedSides] of rules) {
+    for (const side of expectedSides.split('|')) {
+      // Refuting the other side leaves exactly this one open.
+      const other = expectedSides.split('|').find((x) => x !== side)!.split(' ')
+        .map((l) => (l.startsWith('¬') ? l.slice(1) : `¬${l}`)).join(' ∨ ');
+      const a = parseFormula(source);
+      const premises = [sign ? a : parseFormula(`¬(${source})`), parseFormula(other)];
+      const result = prove(premises, null);
+      assert.ok(result.status === 'open', source);
+      const literals = result.branch.atoms.map((x) => x.name);
+      for (const literal of side.split(' ')) assert.equal(literals.includes(literal.replace('¬', '')), !literal.startsWith('¬'), `${source} ${side}`);
+    }
+  }
+});

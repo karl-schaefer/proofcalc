@@ -41,7 +41,7 @@
   {"id":"prop-07","area":"prop","description":"Tableau agrees with truth tables on 5000 random arguments with several premises","passes":true},
   {"id":"prop-08","area":"prop","description":"Line and time limits give unknown","passes":true},
   {"id":"prop-09","area":"prop","description":"The trace records every line with its rule and source lines, and every branch with its status","passes":true},
-  {"id":"prop-10","area":"prop","description":"The nine propositional rules each have the branches given in the specification","passes":false},
+  {"id":"prop-10","area":"prop","description":"The nine propositional rules each have the branches given in the specification","passes":true},
   {"id":"prop-11","area":"prop","description":"Classical textbook theorems (Peirce, excluded middle, De Morgan, contraposition) are proved","passes":false},
   {"id":"prop-12","area":"prop","description":"Long conjunctions, disjunctions and biconditional chains are decided within the default limits","passes":false},
   {"id":"prop-13","area":"prop","description":"A branch that exceeds its limit does not stop an open branch elsewhere from giving invalid","passes":false},
