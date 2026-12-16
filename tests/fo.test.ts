@@ -140,3 +140,5 @@ test('fo-14 necessity of identity and distinctness', () => {
     assert.equal(status('⊨ ∀x ∀y(x ≠ y → □x ≠ y)', l), 'valid', l);
   }
 });
+
+test('fo-15 random first-order arguments never contradict the oracle', () => fuzz(615, 250, 0));

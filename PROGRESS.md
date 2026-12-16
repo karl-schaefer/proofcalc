@@ -98,3 +98,4 @@
 - fo-12 done: First-order modal arguments on the curated list marked invalid get a checked countermodel
 - fo-13 done: The Barcan formula and its converse are valid in all named logics
 - fo-14 done: Necessity of identity and distinctness holds for rigid terms
+- fo-15 done: No random first-order argument gets a verdict contradicted by the finite-model oracle
