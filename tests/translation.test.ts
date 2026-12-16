@@ -21,3 +21,9 @@ test('translation-02 modalities become guarded world quantifiers', () => {
   assert.equal(f.a.a.to, f.v);
   assert.ok(f.a.b.v !== f.v && f.a.b.a.k === 'and' && f.a.b.a.a.k === 'access');
 });
+
+test('translation-03 local consequence uses one designated world', () => {
+  const [p, c] = translateArgument([parseFormula('p')], parseFormula('q'));
+  assert.ok(p.k === 'atom' && p.world === DESIGNATED);
+  assert.ok(c.k === 'not' && c.a.k === 'atom' && c.a.world === DESIGNATED);
+});
