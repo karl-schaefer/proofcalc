@@ -156,3 +156,13 @@ test('syntax-21 parse(print(f)) = f, propositional modal', () => {
     assert.deepEqual(parseFormula(print(f)), f);
   }
 });
+
+test('syntax-22 parse(print(f)) = f, first-order modal', () => {
+  const random = rng(22);
+  for (let i = 0; i < 3000; i++) {
+    const f = randomFormula(random, {
+      depth: 7, modalDepth: 2, preds: [['F', 1], ['R', 2], ['p', 0]], functions: [['f', 1], ['g', 2]], identity: true,
+    });
+    assert.deepEqual(parseFormula(print(f)), f);
+  }
+});

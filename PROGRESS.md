@@ -26,3 +26,4 @@
 - syntax-19 done: Argument errors (no conclusion, two conclusions, two turnstiles) are reported
 - syntax-20 done: Printer writes formulas with minimal brackets
 - syntax-21 done: parse(print(f)) = f on 3000 random propositional modal formulas
+- syntax-22 done: parse(print(f)) = f on 3000 random first-order modal formulas with identity and functions
