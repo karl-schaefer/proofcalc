@@ -96,3 +96,9 @@ test('syntax-13 variables are the bound names', () => {
   assert.deepEqual(f.a.a.args.map((t) => t.k), ['var', 'fn']);
   assert.equal(f.b.args[0].k, 'fn');
 });
+
+test('syntax-14 one arity per symbol', () => {
+  bad('Fa ∧ Fab', /1 and 2 arguments/);
+  bad('f(a) = f(a,b)', /function f/);
+  assert.throws(() => parseArgument('Fa ⊨ Fab'), /predicate F/);
+});
