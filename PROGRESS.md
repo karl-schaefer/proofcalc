@@ -28,3 +28,4 @@
 - syntax-21 done: parse(print(f)) = f on 3000 random propositional modal formulas
 - syntax-22 done: parse(print(f)) = f on 3000 random first-order modal formulas with identity and functions
 - syntax-23 done: printArgument output parses back to the same argument
+- syntax-24 done: Negated identity prints as ≠ and negations of compound formulas are bracketed

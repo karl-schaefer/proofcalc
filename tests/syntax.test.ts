@@ -173,3 +173,9 @@ test('syntax-23 printed arguments parse back', () => {
     assert.deepEqual(parseArgument(printArgument(a.premises, a.conclusion)), a);
   }
 });
+
+test('syntax-24 printing negations', () => {
+  assert.equal(again('¬(a = b)'), 'a ≠ b');
+  assert.equal(again('¬¬(a = b)'), '¬a ≠ b');
+  assert.equal(again('¬(p ∧ q)'), '¬(p ∧ q)');
+});
