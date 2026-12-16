@@ -88,3 +88,11 @@ test('fo-02 new constants only without a witness', () => {
 test('fo-03 valid quantifier arguments', () => curated(QUANTIFIERS, 'valid'));
 
 test('fo-04 invalid quantifier arguments', () => curated(QUANTIFIERS, 'invalid'));
+
+test('fo-05 the finite-witness pass', () => {
+  for (const s of ['∀x ∃y Rxy ⊨ ∃x Rxx', '□∃x Fx ⊨ ∃x □Fx', '∀x ◇Fx ⊨ ◇∀x Fx']) {
+    const a = parseArgument(s);
+    assert.equal(prove(a.premises, a.conclusion, { limits: { ms: 500 } }).status, 'unknown', s);
+    assert.equal(status(s), 'invalid', s);
+  }
+});

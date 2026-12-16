@@ -88,3 +88,4 @@
 - fo-02 done: Existential formulas get a new constant unless a term already witnesses them
 - fo-03 done: Quantifier arguments on the curated list marked valid are proved
 - fo-04 done: Quantifier arguments on the curated list marked invalid get a checked countermodel
+- fo-05 done: The finite-witness pass finds countermodels where the plain tableau would not terminate
