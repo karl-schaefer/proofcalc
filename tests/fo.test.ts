@@ -109,3 +109,10 @@ test('fo-07 identity is a congruence', () => {
   for (const s of ['⊨ ∀x x = x', '∀x ∀y(x = y → y = x) ⊨ ⊤', 'a = b, c = b ⊨ a = c', 'a = b, c = d ⊨ h(a,c) = h(b,d)',
     'a = b ⊨ g(f(a)) = g(f(b))', 'f(a) = b, a = c, Rbc ⊨ R(f(c),a)']) assert.equal(status(s), 'valid', s);
 });
+
+test('fo-08 atoms that differ in identical terms close a branch', () => {
+  assert.equal(prove([parseFormula('Rab'), parseFormula('b = c'), parseFormula('¬Rac')], null).status, 'closed');
+  assert.equal(prove([parseFormula('¬Rac'), parseFormula('Rab'), parseFormula('b = c')], null).status, 'closed');
+  assert.equal(prove([parseFormula('□Fa'), parseFormula('◇¬Fb'), parseFormula('a = b')], null).status, 'closed');
+  assert.equal(prove([parseFormula('Fa'), parseFormula('◇¬Fa')], null).status, 'open');
+});

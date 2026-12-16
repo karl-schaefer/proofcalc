@@ -91,3 +91,4 @@
 - fo-05 done: The finite-witness pass finds countermodels where the plain tableau would not terminate
 - fo-06 done: Arguments that need infinitely many individuals or exceed limits give unknown, never valid
 - fo-07 done: Congruence closure makes identity reflexive, symmetric, transitive and congruent
+- fo-08 done: Atoms that differ only in identical terms close a branch
