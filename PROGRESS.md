@@ -25,3 +25,4 @@
 - syntax-18 done: Arguments given as numbered or labelled lines parse, with the conclusion marked or last
 - syntax-19 done: Argument errors (no conclusion, two conclusions, two turnstiles) are reported
 - syntax-20 done: Printer writes formulas with minimal brackets
+- syntax-21 done: parse(print(f)) = f on 3000 random propositional modal formulas

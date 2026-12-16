@@ -148,3 +148,11 @@ test('syntax-20 minimal brackets', () => {
   assert.equal(again('□(p ∧ q) ∨ ¬(◇r)'), '□(p ∧ q) ∨ ¬◇r');
   assert.equal(again('∀x (Fx → Gx)'), '∀x (Fx → Gx)');
 });
+
+test('syntax-21 parse(print(f)) = f, propositional modal', () => {
+  const random = rng(21);
+  for (let i = 0; i < 3000; i++) {
+    const f = randomFormula(random, { depth: 6, modalDepth: 3 });
+    assert.deepEqual(parseFormula(print(f)), f);
+  }
+});
