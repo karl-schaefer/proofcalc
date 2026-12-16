@@ -151,3 +151,9 @@ test('fo-17 the time limit is respected', () => {
   run('∀x □◇∃y R(x,f(y)), ∀x ∀y (R(x,y) → ◇R(y,g(x,y))) ⊨ ⊥', 'S4', true, 400);
   assert.ok(Date.now() - started < 3000);
 });
+
+test('fo-18 function terms are generated fairly', () => {
+  assert.equal(status('∀x (Fx → F(f(x))), Fa ⊨ F(f(f(f(a))))'), 'valid');
+  assert.equal(status('∀x R(x,f(x)), ∀x R(x,g(x)), ∀y ¬R(f(g(a)),y) ⊨ p'), 'valid');
+  assert.equal(status('∀x F(f(x)), ∀x (Fx → Gx), ¬G(f(a)) ⊨ p'), 'valid');
+});

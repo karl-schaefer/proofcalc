@@ -101,3 +101,4 @@
 - fo-15 done: No random first-order argument gets a verdict contradicted by the finite-model oracle
 - fo-16 done: No random first-order modal argument gets a verdict contradicted by the finite-model oracle
 - fo-17 done: The time limit is respected on hard first-order input
+- fo-18 done: Function symbols generate new terms fairly, so that later instances are still reached
