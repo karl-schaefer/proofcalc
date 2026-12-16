@@ -149,3 +149,10 @@ test('prop-10 rule branches', () => {
     }
   }
 });
+
+test('prop-11 textbook theorems', () => {
+  for (const s of ['((p → q) → p) → p', 'p ∨ ¬p', '¬(p ∧ q) ↔ ¬p ∨ ¬q', '¬(p ∨ q) ↔ ¬p ∧ ¬q',
+    '(p → q) ↔ (¬q → ¬p)', '¬(p ∧ ¬p)', '(p → (q → r)) → ((p → q) → (p → r))', 'p → q → p']) {
+    assert.equal(verdict(`⊨ ${s}`), 'valid', s);
+  }
+});

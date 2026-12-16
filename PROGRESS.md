@@ -48,3 +48,4 @@
 - prop-08 done: Line and time limits give unknown
 - prop-09 done: The trace records every line with its rule and source lines, and every branch with its status
 - prop-10 done: The nine propositional rules each have the branches given in the specification
+- prop-11 done: Classical textbook theorems (Peirce, excluded middle, De Morgan, contraposition) are proved
