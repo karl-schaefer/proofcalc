@@ -141,7 +141,7 @@
   {"id":"ui-14","area":"ui","description":"Tableau view replays step by step with previous, next and show all","passes":true},
   {"id":"ui-15","area":"ui","description":"Shareable URL encodes argument, comparison, logic and mode and restores them","passes":true},
   {"id":"ui-16","area":"ui","description":"Worked examples fill the form and all of them parse","passes":true},
-  {"id":"ui-17","area":"ui","description":"A short help text explains the accepted notation","passes":false},
+  {"id":"ui-17","area":"ui","description":"A short help text explains the accepted notation","passes":true},
   {"id":"ui-18","area":"ui","description":"The page is semantic, usable by keyboard and readable without the stylesheet","passes":false},
   {"id":"ui-19","area":"ui","description":"The design uses one stylesheet under 50 lines without colours, shadows, rounded corners or animations","passes":false},
   {"id":"ui-20","area":"ui","description":"All text from user input is escaped in the rendered page","passes":false},

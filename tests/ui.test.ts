@@ -192,3 +192,10 @@ test('ui-16 worked examples', () => {
   assert.match(read('src/ui/main.ts'), /for \(const \{ title, values: v \} of EXAMPLES\)[\s\S]*fill\(v\);\s*run\(\);/);
   assert.match(page(), /<ul id="examples">/);
 });
+
+test('ui-17 help on the notation', () => {
+  const help = page().split('<summary>Notation</summary>')[1].split('</details>')[0];
+  for (const symbol of ['¬', '∧', '∨', '→', '↔', '□', '◇', '∀', '∃', '≠', '⊨', 'global']) assert.ok(help.includes(symbol), symbol);
+  // Every ASCII spelling offered in the table is accepted.
+  assert.ok(readForm(form('- p, p ^ q, p /\\ q, p \\/ q, p => q, p <-> q, [] <> p |- not p or q and p implies q iff q')).ok);
+});
