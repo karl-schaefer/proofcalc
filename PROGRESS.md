@@ -12,3 +12,4 @@
 - syntax-05 done: Parser builds propositional letters and ⊤ ⊥
 - syntax-06 done: Parser follows the precedence ¬□◇∀∃ over ∧ over ∨ over → over ↔
 - syntax-07 done: Parser associates → to the right and ∧ ∨ ↔ to the left
+- syntax-08 done: Parser accepts round, square and curly brackets without confusing [] with a bracket

@@ -58,3 +58,10 @@ test('syntax-07 associativity', () => {
   same('p ∨ q ∨ r', '(p ∨ q) ∨ r');
   same('p ↔ q ↔ r', '(p ↔ q) ↔ r');
 });
+
+test('syntax-08 kinds of brackets', () => {
+  same('[p ∧ q] → {r}', '(p ∧ q) → r');
+  same('[]p', '□p');
+  same('[[]p]', '□p');
+  bad('(p ∧ q', /expected “\)”/);
+});
