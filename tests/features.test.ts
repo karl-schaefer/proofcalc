@@ -91,3 +91,10 @@ test('features-03 consistent premises come with a model', () => {
   const s = satisfiability(engine(), premises);
   assert.ok(s.satisfiable === 'yes' && refutes(s.model, premises, { k: 'bot' }, []));
 });
+
+test('features-04 inconsistent premises are reported first', () => {
+  const all = parts(request('p, p → q, ¬q ⊨ r'));
+  assert.equal(all[0].part, 'satisfiability');
+  assert.equal(part(all, 'satisfiability').satisfiable, 'no');
+  assert.equal(part(all, 'validity').status, 'valid');
+});
