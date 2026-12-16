@@ -54,3 +54,4 @@
 - modal-01 done: K: box and diamond rules decide K-theorems and non-theorems
 - modal-02 done: K: tableau agrees with brute-force Kripke oracle on 3000 random formulas up to modal depth 3
 - modal-03 done: D: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates
+- modal-04 done: T: tableau agrees with brute-force Kripke oracle on 2000 random formulas and always terminates
