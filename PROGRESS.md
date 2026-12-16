@@ -153,3 +153,4 @@
 - ui-20 done: All text from user input is escaped in the rendered page
 - ui-21 done: The build output contains every module the page and worker import
 - ui-22 done: The worker runs the prover so that the page stays responsive, with a stop button
+- ui-23 done: Tables of minimal premise sets and comparison use thin rules and header cells

@@ -147,7 +147,7 @@
   {"id":"ui-20","area":"ui","description":"All text from user input is escaped in the rendered page","passes":true},
   {"id":"ui-21","area":"ui","description":"The build output contains every module the page and worker import","passes":true},
   {"id":"ui-22","area":"ui","description":"The worker runs the prover so that the page stays responsive, with a stop button","passes":true},
-  {"id":"ui-23","area":"ui","description":"Tables of minimal premise sets and comparison use thin rules and header cells","passes":false},
+  {"id":"ui-23","area":"ui","description":"Tables of minimal premise sets and comparison use thin rules and header cells","passes":true},
   {"id":"ui-24","area":"ui","description":"Logic lattice is drawn as inline SVG with plain lines","passes":false},
   {"id":"ui-25","area":"ui","description":"World graphs show reflexive loops and two-way arrows legibly","passes":false},
   {"id":"ui-26","area":"ui","description":"Tableau is computed only when the reader asks for it","passes":false},

@@ -262,3 +262,11 @@ test('ui-22 the prover runs in a worker and can be stopped', () => {
   assert.match(page(), /<button type="button" id="stop" disabled>Stop<\/button>/);
   assert.match(read('src/ui/worker.ts'), /handle\(data/);
 });
+
+test('ui-23 tables have header cells and thin rules', () => {
+  const views = shown('p, p → q ⊨ q', { second: 'p ⊨ q' });
+  for (const name of ['minimalSets', 'comparison'] as const) {
+    assert.match(views.get(name)!, /<table><thead><tr><th scope="col">/);
+  }
+  assert.match(read('style.css'), /th, td \{ border: 1px solid #000;/);
+});
