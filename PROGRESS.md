@@ -141,3 +141,4 @@
 - ui-08 done: Countermodel tables list worlds, arrows, domain, constants, functions and extensions
 - ui-09 done: Dropped premise and independence results are listed per premise with countermodels on demand
 - ui-10 done: Conclusion alone result is shown
+- ui-11 done: The second argument can be entered and the comparison is shown as a table

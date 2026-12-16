@@ -122,3 +122,12 @@ test('ui-10 the conclusion alone', () => {
   assert.match(shown('p ⊨ q ∧ ¬q').get('conclusionAlone')!, /contradictory: it cannot be true/);
   assert.match(shown('p ⊨ q').get('conclusionAlone')!, /contingent/);
 });
+
+test('ui-11 comparison', () => {
+  assert.match(page(), /<textarea id="second"/);
+  const html = shown('p ⊨ p ∧ p', { second: 'q ⊨ p ∨ q' }).get('comparison')!;
+  assert.match(html, /<table>.*<td>Does the first conclusion entail the second\?<\/td><td>yes<\/td>/);
+  assert.match(html, /<td>Does the second conclusion entail the first\?<\/td><td>no<\/td>/);
+  assert.match(html, /Second argument: q ⊨ p ∨ q/);
+  assert.equal(shown('p ⊨ p').has('comparison'), false);
+});
