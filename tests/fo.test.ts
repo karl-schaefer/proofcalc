@@ -86,3 +86,5 @@ test('fo-02 new constants only without a witness', () => {
 });
 
 test('fo-03 valid quantifier arguments', () => curated(QUANTIFIERS, 'valid'));
+
+test('fo-04 invalid quantifier arguments', () => curated(QUANTIFIERS, 'invalid'));
