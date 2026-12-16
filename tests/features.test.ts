@@ -269,3 +269,10 @@ test('features-25 non-modal answers do not depend on the logic', () => {
     .map((p) => JSON.stringify(p.data, (key, value) => (key === 'model' ? undefined : value))).join());
   assert.equal(new Set(answers).size, 1);
 });
+
+test('features-26 duplicate premises', () => {
+  const all = parts(request('p, p → q, p ⊨ q'));
+  assert.deepEqual(part(all, 'duplicates'), [[2, 0]]);
+  assert.deepEqual(part(all, 'minimalSets').sets.map((s) => s.premises), [[0, 1]]);
+  assert.deepEqual(part(all, 'droppedPremises').map((d) => d.premise), [0, 1]);
+});
