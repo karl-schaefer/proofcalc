@@ -69,3 +69,10 @@ test('ui-04 the inconsistency warning comes first', () => {
   assert.match(views.get('satisfiability')!, /<strong>Warning:<\/strong> the premises cannot all be true together/);
   assert.match(shown('p ⊨ q').get('satisfiability')!, /can all be true together.*<details>/);
 });
+
+test('ui-05 minimal premise sets by number', () => {
+  assert.match(shown('p, r, p → q ⊨ q').get('minimalSets')!, /<td>1, 3<\/td><td>minimal<\/td>/);
+  assert.match(shown('p ⊨ q ∨ ¬q').get('minimalSets')!, /none \(the conclusion is valid by itself\)/);
+  assert.match(shown('p ⊨ q').get('minimalSets')!, /No set of premises entails/);
+  assert.match(toHtml(argumentView(requestFor('p, r ⊨ q').argument)), /<ol><li>p<\/li><li>r<\/li><\/ol>/);
+});

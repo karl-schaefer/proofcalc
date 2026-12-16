@@ -135,3 +135,4 @@
 - ui-02 done: Input errors are shown with the line and a marker at the position
 - ui-03 done: Validity result states Valid, Invalid or Unknown in words and explains unknown
 - ui-04 done: The premise satisfiability warning is shown before the verdict
+- ui-05 done: Minimal premise sets are listed by premise number
