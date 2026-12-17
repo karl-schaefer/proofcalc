@@ -1,8 +1,10 @@
 # proofcalc
 Browser-only logic calculator for philosophers. Spec: docs/spec/ (read the file for the area you touch).
+Map of the code, invariants and how to change things: docs/ARCHITECTURE.md. Reasons: docs/DECISIONS.md.
 
 ## Commands
 - npm test (node --test), npm run check (tsc --noEmit), npm run build (tsc -> dist/)
+- npm start (build and serve), npm run audit -- <seed> <seconds> (random arguments, after any change to src/tableau, src/model or solve.ts), npm run bench (times)
 
 ## Rules
 - Only erasable TypeScript; imports end in .ts. No runtime dependencies.

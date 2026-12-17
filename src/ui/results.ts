@@ -2,7 +2,7 @@
 import type { Results, Tableau } from '../features/run.ts';
 import type { MinimalLogic } from '../features/analysis.ts';
 import { DOMAIN_NAMES, LOGIC_NAMES } from '../logics.ts';
-import { TIME_UP } from '../tableau/limits.ts';
+import { TIME_UP } from '../tableau/types.ts';
 import { TIME_LIMITS } from './input.ts';
 import { showOutline } from './outline.ts';
 import { analysisView, answerView, countermodelView, tableauSummary } from './render.ts';

@@ -7,7 +7,7 @@
 import { EXISTS } from '../syntax/ast.ts';
 import { Memo } from './lines.ts';
 import type { Prover } from './prover.ts';
-import { alternatives, keyOf } from './state.ts';
+import { alternatives, idOf, keyOf, signOf } from './state.ts';
 import type { State, Task } from './state.ts';
 
 /**
@@ -68,7 +68,7 @@ export class Guide {
       this.fits = false;
       let branches = 0;
       for (const side of sides) branches += side.reduce((n, [x, sign]) => n * this.#branches(w, x, sign), 1);
-      this.#offer(this.#rank(w, key >> 1, branches), { t: 'split', beta: i });
+      this.#offer(this.#rank(w, idOf(key), branches), { t: 'split', beta: i });
     });
   }
 
@@ -78,9 +78,9 @@ export class Guide {
     const blocked = p.blockers(s);
     for (const { w, key, done } of s.gamma) {
       if (blocked[w] !== null) continue;
-      const seen = new Set(done.map((t) => p.classOf(s, t)));
+      const seen = new Set(done.map((t) => s.classOf(t)));
       for (const t of this.#individualsAt(w)) {
-        if (!seen.has(p.classOf(s, t))) this.#instance(w, key, p.store.instance(key >> 1, t), [t]);
+        if (!seen.has(s.classOf(t))) this.#instance(w, key, p.store.instance(idOf(key), t), [t]);
         if (this.#best === 0) return;
       }
     }
@@ -89,7 +89,7 @@ export class Guide {
   /** Offers the instance of line `key` that the terms yield, or all of its own if it is universal itself. */
   #instance(w: number, key: number, id: number, terms: number[]): void {
     const { store, functions, lines } = this.#p;
-    const sign = (key & 1) === 1;
+    const sign = signOf(key);
     if (lines.has(w, keyOf(id, sign))) return;
     const n = store.nodes[id];
     if (n.k === (sign ? 'all' : 'ex')) {
@@ -114,15 +114,15 @@ export class Guide {
       if (blocked[w] !== null) return;
       for (const key of world.delta) {
         if (p.termWitnessed(s, w, key)) continue;
-        const found = this.#individualsAt(w).some((t) => this.#holds(w, p.store.instance(key >> 1, t)) === ((key & 1) === 1));
-        offer(found, p.store.age(key >> 1) + w, { t: 'exists', w, key });
+        const found = this.#individualsAt(w).some((t) => this.#holds(w, p.store.instance(idOf(key), t)) === signOf(key));
+        offer(found, p.store.age(idOf(key)) + w, { t: 'exists', w, key });
       }
       for (const key of world.pi) {
         if (p.worldWitnessed(s, blocked, w, key)) continue;
-        const { a } = p.store.nodes[key >> 1];
-        const sign = (key & 1) === 1;
+        const { a } = p.store.nodes[idOf(key)];
+        const sign = signOf(key);
         const found = [...s.relation.succ[w]].some((v) => blocked[v] !== 'indirect' && this.#holds(v, a) === sign);
-        offer(found, this.#ahead(world.nu, a, sign) === 0 ? 0 : p.store.age(key >> 1) + w, { t: 'world', w, key });
+        offer(found, this.#ahead(world.nu, a, sign) === 0 ? 0 : p.store.age(idOf(key)) + w, { t: 'world', w, key });
       }
     });
   }
@@ -143,7 +143,7 @@ export class Guide {
 
   /** One term for each individual over which quantifiers range at w. */
   #individualsAt(w: number): number[] {
-    return (this.#individuals[w] ??= this.#p.distinct(this.#s, this.#p.range(this.#s, w)));
+    return (this.#individuals[w] ??= this.#s.distinct(this.#p.range(this.#s, w)));
   }
 
   /** A literal of this sign that says the same as the atom, its terms being equal. */
@@ -153,7 +153,7 @@ export class Guide {
     const { nodes } = this.#p.store;
     const { name, args } = nodes[id];
     return s.literals.some((l) => l.w === w && l.sign === sign && nodes[l.id].name === name
-      && this.#p.sameArgs(s, args, nodes[l.id].args));
+      && s.sameAll(args, nodes[l.id].args));
   }
 
   #holds(w: number, id: number): boolean {
@@ -176,9 +176,9 @@ export class Guide {
       case 'top': return true;
       case 'bot': return false;
       case 'atom': return n.name === EXISTS
-        ? s.worlds[w].here.some((t) => p.classOf(s, t) === p.classOf(s, n.args[0]))
+        ? s.worlds[w].here.some((t) => s.classOf(t) === s.classOf(n.args[0]))
         : this.#written(w, id, true);
-      case 'eq': return p.classOf(s, n.args[0]) === p.classOf(s, n.args[1]);
+      case 'eq': return s.classOf(n.args[0]) === s.classOf(n.args[1]);
       case 'not': return !this.#holds(w, n.a);
       case 'and': return this.#holds(w, n.a) && this.#holds(w, n.b);
       case 'or': return this.#holds(w, n.a) || this.#holds(w, n.b);
@@ -209,10 +209,10 @@ export class Guide {
     switch (n.k) {
       case 'atom': return (sign ? this.#written(w, id, false) : this.#holds(w, id)) ? 0 : 1;
       case 'eq': {
-        const [a, b] = n.args.map((t) => p.classOf(s, t));
+        const [a, b] = n.args.map((t) => s.classOf(t));
         if (!sign) return a === b ? 0 : 1;
         return s.differ.some((d) => {
-          const [x, y] = [p.classOf(s, d.s), p.classOf(s, d.t)];
+          const [x, y] = [s.classOf(d.s), s.classOf(d.t)];
           return (x === a && y === b) || (x === b && y === a);
         }) ? 0 : 1;
       }
@@ -229,7 +229,7 @@ export class Guide {
   /** The same for a line of a new world, of which only the necessities are known. */
   #ahead(nu: number[], id: number, sign: boolean): number {
     const { nodes } = this.#p.store;
-    for (const key of nu) if (nodes[key >> 1].a === id) return ((key & 1) === 1) === sign ? 1 : 0;
+    for (const key of nu) if (nodes[idOf(key)].a === id) return signOf(key) === sign ? 1 : 0;
     return ['atom', 'eq', 'box', 'dia', 'all', 'ex'].includes(nodes[id].k) ? 1
       : this.#combine(id, sign, (x, xSign) => this.#ahead(nu, x, xSign));
   }

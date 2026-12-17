@@ -169,3 +169,6 @@
 
 Second redesign of the page (results.ts and outline.ts are new): examples and notation fill the place of the answer until there is one,
 the analysis is no longer buried under long proofs, and these are lists of cases that unfold. The verdict's own search now provides the proof.
+
+Verification and clean-up: the prover split into rules, branch state and backtracking (same searches, line by line); minimal sets in their own file with fewer queries.
+New: `npm run audit` and `npm run bench`, Pelletier's problems as tests, docs/ARCHITECTURE.md. Fixed: old results no longer look like the answer while a new search runs or after Stop.

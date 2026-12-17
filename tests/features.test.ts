@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { Engine } from '../src/features/engine.ts';
 import type { Settings } from '../src/features/engine.ts';
 import {
-  compare, conclusionAlone, droppedPremises, independence, minimalLogic, minimalSets, satisfiability, validity,
+  compare, conclusionAlone, droppedPremises, independence, minimalLogic, satisfiability, validity,
 } from '../src/features/analysis.ts';
+import { minimalSets } from '../src/features/minimal-sets.ts';
 import { analyze, tableau } from '../src/features/run.ts';
 import type { Request, Results } from '../src/features/run.ts';
 import { handle } from '../src/features/protocol.ts';
@@ -81,7 +82,7 @@ test('features-02 queries are cached', () => {
   e.ask(p.premises, p.conclusion);
   e.ask([...p.premises].reverse().concat(p.premises), p.conclusion);
   assert.equal(e.solved, 1);
-  e.ask(p.premises, p.conclusion, LOGICS.S5);
+  e.ask(p.premises, p.conclusion, { conditions: LOGICS.S5 });
   e.ask(p.premises, null);
   assert.equal(e.solved, 3);
 });
@@ -107,7 +108,9 @@ test('features-07 subset search prunes', () => {
   const e = engine();
   const result = minimalSets(e, arg('p0, p1, p2, p3, p4, p5, p6, p7 ⊨ p0 ∨ p1'));
   assert.deepEqual(result.sets.map((s) => s.premises), [[0], [1]]);
-  assert.ok(e.solved < 12, `${e.solved} queries for 256 subsets`);
+  // Together with the question about each premise, which the search asks as well.
+  droppedPremises(e, arg('p0, p1, p2, p3, p4, p5, p6, p7 ⊨ p0 ∨ p1'));
+  assert.ok(e.solved < 20, `${e.solved} queries for 256 subsets`);
   const none = engine();
   assert.deepEqual(minimalSets(none, arg('p, q, r ⊨ s')), { sets: [], complete: true });
   assert.equal(none.solved, 1);

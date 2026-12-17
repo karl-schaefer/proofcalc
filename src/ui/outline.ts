@@ -1,5 +1,5 @@
 /** A long proof as a list of lines and cases, like an argument in prose: cases unfold when they are opened. */
-import type { TraceLine, TraceNode } from '../tableau/state.ts';
+import type { TraceLine, TraceNode } from '../tableau/types.ts';
 import { formulaText, hasWorlds, justification, linesOf } from './tableau-view.ts';
 import { math, worldName } from './math.ts';
 import { h, toDom } from './vdom.ts';

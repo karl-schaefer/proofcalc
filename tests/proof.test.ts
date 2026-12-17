@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tableau } from '../src/features/run.ts';
 import { prove } from '../src/tableau/prover.ts';
-import type { TraceNode } from '../src/tableau/state.ts';
+import type { TraceNode } from '../src/tableau/types.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
 import { show, showArgument } from '../src/syntax/print.ts';
 import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';

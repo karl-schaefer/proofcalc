@@ -1,9 +1,10 @@
-/** Answers queries under one consequence mode and remembers them. */
+/** Answers the queries of an analysis and remembers them, since its questions overlap. */
 import type { Formula } from '../syntax/ast.ts';
 import { print } from '../syntax/print.ts';
 import type { Condition, Domains } from '../logics.ts';
 import type { Query } from '../model/check.ts';
-import type { Limits } from '../tableau/limits.ts';
+import { DEFAULT_LIMITS } from '../tableau/types.ts';
+import type { Limits } from '../tableau/types.ts';
 import { solve } from './solve.ts';
 import type { Verdict } from './solve.ts';
 
@@ -11,40 +12,46 @@ export interface Settings {
   conditions: Condition[];
   global: boolean;
   domains?: Domains;
+  /** For each query. */
   limits?: Partial<Limits>;
   /** Replaceable for tests. */
   solver?: (query: Query, limits: Partial<Limits>) => Verdict;
 }
 
+/** What one query does differently; `share` is the part of the usual time it gets. */
+interface Exception { conditions?: Condition[]; domains?: Domains; share?: number }
+
 export class Engine {
   settings: Settings;
-  cache = new Map<string, Verdict>();
-  /** Number of queries that were not answered from the cache. */
+  /** Number of queries that were not answered from memory. */
   solved = 0;
+  #known = new Map<string, Verdict>();
 
   constructor(settings: Settings) {
     this.settings = settings;
   }
 
-  ask(premises: Formula[], conclusion: Formula | null, conditions = this.settings.conditions, domains = this.settings.domains ?? 'constant'): Verdict {
-    const { global, limits = {}, solver = solve } = this.settings;
-    const key = this.#key(premises, conclusion, conditions, domains);
-    let verdict = this.cache.get(key);
+  ask(premises: Formula[], conclusion: Formula | null, { share = 1, ...other }: Exception = {}): Verdict {
+    const { limits, solver = solve, ...usual } = this.settings;
+    const query: Query = { premises, conclusion, ...usual, ...other };
+    const key = keyOf(query);
+    let verdict = this.#known.get(key);
     if (!verdict) {
       this.solved++;
-      verdict = solver({ premises, conclusion, conditions, global, domains }, limits);
-      this.cache.set(key, verdict);
+      verdict = solver(query, { ...limits, ms: (limits?.ms ?? DEFAULT_LIMITS.ms) * share });
+      this.#known.set(key, verdict);
     }
     return verdict;
   }
 
   /** Takes over a verdict found elsewhere under the same settings. */
   remember(premises: Formula[], conclusion: Formula | null, verdict: Verdict): void {
-    this.cache.set(this.#key(premises, conclusion, this.settings.conditions, this.settings.domains ?? 'constant'), verdict);
+    const { conditions, global, domains } = this.settings;
+    this.#known.set(keyOf({ premises, conclusion, conditions, global, domains }), verdict);
   }
+}
 
-  #key(premises: Formula[], conclusion: Formula | null, conditions: Condition[], domains: Domains): string {
-    const set = [...new Set(premises.map((p) => print(p)))].sort();
-    return JSON.stringify([set, conclusion && print(conclusion), conditions.join(), domains]);
-  }
+/** The order of the premises and repetitions make no difference. */
+function keyOf({ premises, conclusion, conditions, domains = 'constant' }: Query): string {
+  return JSON.stringify([[...new Set(premises.map((p) => print(p)))].sort(), conclusion && print(conclusion), conditions, domains]);
 }

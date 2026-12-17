@@ -8,10 +8,12 @@
     "node": ">=24.12"
   },
   "scripts": {
-    "test": "node --test --test-reporter=dot",
     "check": "tsc --noEmit",
+    "test": "node --test --test-reporter=dot",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-static.ts",
-    "serve": "npx serve dist"
+    "start": "npm run build && node scripts/serve.ts",
+    "audit": "node scripts/audit.ts",
+    "bench": "node scripts/bench.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

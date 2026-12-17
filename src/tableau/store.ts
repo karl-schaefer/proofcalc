@@ -18,7 +18,8 @@ export interface Node {
 export class Store {
   nodes: Node[] = [];
   terms: TermNode[] = [];
-  #nodeIds = new Map<string, number>();
+  #atomIds = new Map<number | string, number>();
+  #nodeIds: Record<string, Map<number | string, number>> = {}; // by operator and variable, then by parts
   #termIds = new Map<string, number>();
   #instances: number[][] = [];
   #ages: number[] = [];
@@ -38,11 +39,13 @@ export class Store {
   }
 
   node(k: Formula['k'], name = '', args: number[] = [], a = -1, b = -1): number {
-    const key = `${k} ${name} ${args.join()} ${a} ${b}`;
-    let id = this.#nodeIds.get(key);
+    // Formulas without terms are by far the most frequent; numbers make faster keys than strings.
+    const ids = args.length > 0 ? this.#atomIds : (this.#nodeIds[k + name] ??= new Map<number | string, number>());
+    const key = args.length > 0 ? `${k} ${name} ${args.join()}` : (a + 1) * 2 ** 26 + b + 1;
+    let id = ids.get(key);
     if (id === undefined) {
       id = this.nodes.push({ k, name, args, a, b }) - 1;
-      this.#nodeIds.set(key, id);
+      ids.set(key, id);
     }
     return id;
   }

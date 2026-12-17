@@ -1,0 +1,105 @@
+# How it is built
+
+Text becomes formulas, formulas go to the prover, and what the prover finds is checked
+before it is shown. Everything is plain TypeScript without runtime dependencies.
+
+```
+text ─ syntax/ ─▶ Argument ─ features/ ─▶ parts of an analysis ─ ui/ ─▶ page
+                                │
+                 tableau/ ◀─────┴─────▶ model/
+             searches for a           checks and shrinks
+               countermodel            what was found
+```
+
+Folders only use those to their left: `syntax` → `model`, `tableau` → `features` → `ui`.
+`logics.ts` (logics and domains) is used everywhere. One exception: `model/extract.ts`
+reads a model off a branch of the tableau. `model/check.ts` shares no code with the prover.
+
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| **syntax/** `lexer` `parser` | Text to `Formula` and `Argument`; `SyntaxProblem` with a position |
+| `print` | `print` for comparing formulas, `show` for readers |
+| `inspect` | Questions about formulas: modal? quantified? which symbols? |
+| **tableau/** `prover` | The rules and the loop that applies them |
+| `state` | One branch: its worlds, terms, identities, and what is still to be done |
+| `lines` | The lines of the current branch, with fast lookup |
+| `points` | Branch points and backtracking |
+| `guide` | Which step is the most promising next; never whether one is correct |
+| `store` | Formulas and terms as numbers, so that equal ones are the same number |
+| `frame` `congruence` | Accessibility closed under its conditions; which terms are equal |
+| `types` | Options, limits, results and the trace |
+| **model/** `check` | Is this a countermodel? The last word on every “invalid” |
+| `extract` `simplify` | A model from an open branch; the same made as small as possible |
+| **features/** `solve` | One query: a schedule of searches, then valid, invalid or unknown |
+| `engine` | Queries of one analysis, remembered |
+| `analysis` `minimal-sets` | The questions of docs/spec/features.md |
+| `proof` | The prover's trace as a tree for readers |
+| `run` | All parts of an analysis in the order in which they are shown |
+| `protocol` `controller` | The worker's side and the page's side of the messages |
+| **ui/** `main` | The form, the address, and asking the worker |
+| `results` `render` | Puts parts on the page; turns them into sentences and tables |
+| `tableau-view` `tree` `outline` | Trees: layout, the drawn tree, long proofs as cases |
+| `model-view` `graph` `math` | Models, drawings, formulas in print |
+| `editor` `input` `examples` | Typing symbols; form values and addresses; the examples |
+| `vdom` | Elements as plain objects: the DOM in the page, text in tests |
+
+## What must stay true
+
+1. **Valid** only if every branch closed; **invalid** only with a model that passes
+   `model/check.ts`; everything else is **unknown**. A limit never yields an answer.
+2. The search with a bound on individuals (`maxDomain`) can only refute.
+3. The guide decides the order of steps and nothing else.
+4. Every line carries `dep`, the branch points it depends on. A rule that forgets one makes
+   backjumping skip branches that are still open, and a wrong “valid” follows.
+5. The proof on the page is the one behind the verdict, and `tests/proof-check.ts` can
+   verify it line by line.
+6. Text from the reader enters the page only as text (`vdom.ts`).
+
+## How a query is answered
+
+`solve.ts` first runs the ordinary search with small limits, then looks for models with 1,
+2, 3 individuals, then runs the guided search with most of the time, and last looks for
+larger models. Without quantifiers the first search always ends by itself.
+
+Inside, `Prover.#expand` takes one branch: write the lines that are due (`#write` also
+applies the rules that need no choice), then ask `#next` what to do, then `#perform` it.
+When the branch closes, `Points.backjump` finds the next one the contradiction leaves open.
+
+## Changing things
+
+- **A logic**: add its conditions to `LOGICS` and `FRAMES` in `logics.ts`, its place among
+  the others to `STRONGER` (`analysis.ts`) and `PLACES`, `LATTICE_EDGES` (`graph.ts`).
+  A new frame condition also needs `frame.ts`, `check.ts` and a thought about blocking.
+- **A connective**: let the compiler lead. Add it to `Formula` in `ast.ts` and mend every
+  `switch` that no longer covers all cases.
+- **A rule of the prover**: `#write` if it needs no choice, else a `Task`. Teach
+  `tests/proof-check.ts` the rule independently.
+- **A question about an argument**: a function on `Engine` in `analysis.ts`, a field in
+  `Results` and a line in `analyze` (`run.ts`), a view in `render.ts`.
+- **An example**: `examples.ts`; its claims are checked by the tests.
+
+## Checking
+
+| Command | When |
+| --- | --- |
+| `npm run check`, `npm test` | always; under a minute |
+| `npm run audit -- <seed> <seconds>` | after changes to `tableau/`, `model/` or `solve.ts` |
+| `npm run bench` | before and after changes for speed |
+
+The audit solves random arguments under all settings and checks each answer in up to five
+ways that share little or nothing with the prover: the model checker of the oracles, brute
+force over small models, the proof checker, the same question in other words, and its
+translation into first-order logic without any modal rules. `tests/oracles/` and
+`docs/spec/` are frozen by hashes (`tests/hashes.json`); they are what the code is measured by.
+
+Not covered by tests: `main.ts`, `results.ts`, `tree.ts`, `outline.ts` and `editor.ts` need
+a browser. After changing them, try the page with `npm start`.
+
+## Limits that are known
+
+- Equations are only used to compare terms, not to rewrite them: the axioms of a group
+  overwhelm the prover.
+- Countermodels are finite with at most four individuals or what an open branch happens to
+  describe; an argument whose countermodels are all infinite stays “unknown”.

@@ -1,0 +1,76 @@
+/** What goes into the prover and what comes out of it. */
+import type { Formula } from '../syntax/ast.ts';
+import type { Condition, Domains } from '../logics.ts';
+
+/** When a search gives up. */
+export interface Limits {
+  lines: number; // per branch
+  totalLines: number;
+  worlds: number;
+  terms: number;
+  ms: number;
+}
+
+export const DEFAULT_LIMITS: Limits = { lines: 3000, totalLines: 400000, worlds: 150, terms: 120, ms: 5000 };
+
+/** The reason given when only more time could help. */
+export const TIME_UP = 'time limit reached';
+
+export interface Options {
+  conditions?: Condition[];
+  global?: boolean;
+  domains?: Domains;
+  limits?: Partial<Limits>;
+  trace?: boolean;
+  /** Finite pass: at most this many individuals, and every term stands for one of them. */
+  maxDomain?: number;
+  /**
+   * Picks each step by what the model the branch describes is at odds with, instead of
+   * going round all lines in turn. Slower for each step, but finds deeper proofs.
+   */
+  guided?: boolean;
+  /** Guided search: asked whether a branch that is not complete, but seems to have a model, has one. */
+  accept?: (branch: Branch) => boolean;
+}
+
+export type Result =
+  | { status: 'closed'; trace?: TraceNode }
+  | { status: 'open'; branch: Branch; trace?: TraceNode }
+  | { status: 'unknown'; reason: string; trace?: TraceNode };
+
+/** An open branch, from which src/model/extract.ts reads a model. */
+export interface Branch {
+  worlds: { lines: { sign: boolean; formula: Formula }[]; blockedBy: Blocked; here?: number[] }[];
+  access: [number, number][];
+  /** Ground terms with the numbers of the congruence classes. */
+  terms: { name: string; args: number[]; cls: number }[];
+  classes: number;
+  /** Atomic lines that are true, as [world, ...classes]. */
+  atoms: { name: string; tuple: number[] }[];
+}
+
+/** The older world that blocks a world, or that it lies behind a blocked one, or null. */
+export type Blocked = number | 'indirect' | null;
+
+/** The set of branch points something depends on, as a bit mask of their levels. */
+export type Deps = bigint;
+
+/** The search as a tree. */
+export interface TraceNode {
+  lines: TraceLine[];
+  children: TraceNode[];
+  status: 'closed' | 'open' | 'unfinished' | 'split';
+}
+
+export interface TraceLine {
+  id: number;
+  world: number;
+  /** A formula line, or for an access line the world reached. */
+  sign?: boolean;
+  formula?: Formula;
+  to?: number;
+  rule: string;
+  from: number[];
+  /** Only for the prover. */
+  dep?: Deps;
+}

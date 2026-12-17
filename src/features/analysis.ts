@@ -4,8 +4,7 @@ import { print } from '../syntax/print.ts';
 import { hasQuantifier, isModal, signature } from '../syntax/inspect.ts';
 import { DOMAIN_NAMES, LOGIC_NAMES, LOGICS } from '../logics.ts';
 import type { Domains, LogicName } from '../logics.ts';
-import { holdsAt, inDomainClass, inFrameClass } from '../model/check.ts';
-import { DEFAULT_LIMITS } from '../tableau/limits.ts';
+import { inDomainClass, inFrameClass } from '../model/check.ts';
 import type { Model } from '../model/model.ts';
 import type { Engine } from './engine.ts';
 import type { Verdict } from './solve.ts';
@@ -46,85 +45,6 @@ export function satisfiability(engine: Engine, premises: Formula[]): Satisfiabil
   if (v.status === 'valid') return { satisfiable: 'no' };
   if (v.status === 'invalid') return { satisfiable: 'yes', model: v.model };
   return { satisfiable: 'unknown', reason: v.reason };
-}
-
-export interface MinimalSets {
-  /** Premise indices; `certain` if every smaller set has a countermodel. */
-  sets: { premises: number[]; certain: boolean }[];
-  /** False if some set might be missing. */
-  complete: boolean;
-}
-
-export const MAX_SUBSET_PREMISES = 14;
-
-export function minimalSets(
-  engine: Engine, { premises, conclusion }: Argument, deadline = Infinity,
-): MinimalSets {
-  const { kept } = distinctPremises(premises);
-  const n = kept.length;
-  const full = engine.ask(kept.map((i) => premises[i]), conclusion);
-  // Without the full set entailing the conclusion, no subset does.
-  if (full.status === 'invalid') return { sets: [], complete: true };
-  if (n > MAX_SUBSET_PREMISES) return { sets: [], complete: false };
-
-  const within = (a: number, b: number) => (a & b) === a;
-  const size = (mask: number) => mask.toString(2).replaceAll('0', '').length;
-  const members = (mask: number) => kept.filter((_, i) => (mask >> i) & 1);
-  const masks = Array.from({ length: 2 ** n }, (_, m) => m).sort((a, b) => size(a) - size(b) || a - b);
-  const minimal: { mask: number; certain: boolean }[] = [];
-  const refuted: number[] = []; // sets with a countermodel, as large as possible
-  const unknown: number[] = [];
-
-  /**
-   * Enlarges a set with a countermodel as far as possible: all its subsets are
-   * then refuted too, which spares their queries.
-   */
-  const grow = (mask: number, model: Model): number => {
-    let larger = mask;
-    for (let i = 0; i < n && Date.now() <= deadline; i++) {
-      if ((larger >> i) & 1) continue;
-      const worlds = engine.settings.global ? Array.from({ length: model.worlds }, (_, w) => w) : [0];
-      if (worlds.every((w) => holdsAt(model, premises[kept[i]], w))) {
-        larger |= 1 << i;
-        continue;
-      }
-      const v = engine.ask(members(larger | (1 << i)).map((j) => premises[j]), conclusion);
-      if (v.status === 'invalid') {
-        larger |= 1 << i;
-        model = v.model;
-      }
-    }
-    return larger;
-  };
-
-  const { limits } = engine.settings;
-  let hopeless: number[] | null = null;
-  /** If a search finds nothing with all premises but one, it seldom does with fewer: those get little time. */
-  const ask = (mask: number): Verdict => {
-    if (hopeless?.some((h) => h !== mask && within(mask, h))) engine.settings.limits = { ...limits, ms: (limits?.ms ?? DEFAULT_LIMITS.ms) / 40 };
-    const v = engine.ask(members(mask).map((i) => premises[i]), conclusion);
-    engine.settings.limits = limits;
-    if (v.status === 'unknown' && !hopeless) {
-      hopeless = [];
-      hopeless.push(...kept.map((_, i) => 2 ** n - 1 - (1 << i)).filter((m) => ask(m).status === 'unknown'));
-    }
-    return v;
-  };
-
-  for (const mask of masks) {
-    if (minimal.some((m) => within(m.mask, mask))) continue;
-    if (refuted.some((r) => within(mask, r))) continue;
-    if (Date.now() > deadline) return { sets: minimal.map((m) => ({ premises: members(m.mask), certain: m.certain })), complete: false };
-    const v = ask(mask);
-    if (v.status === 'valid') {
-      const certain = !unknown.some((u) => within(u, mask));
-      minimal.push({ mask, certain });
-    } else if (v.status === 'invalid') {
-      refuted.push(grow(mask, v.model));
-    } else unknown.push(mask);
-  }
-  const complete = unknown.every((u) => refuted.some((r) => within(u, r)) || minimal.some((m) => within(m.mask, u)));
-  return { sets: minimal.map((m) => ({ premises: members(m.mask), certain: m.certain })), complete };
 }
 
 /** The named logics that contain each logic. */
@@ -172,7 +92,7 @@ export function minimalLogic(engine: Engine, { premises, conclusion }: Argument)
   const [first, last] = [(x: Setting) => x.logic === 'S5' && x.domains === 'constant', (x: Setting) => x.logic === 'K' && x.domains === rows.at(-1)];
   for (const x of [...settings.filter(first), ...settings.filter(last), ...settings]) {
     if (known.has(x)) continue;
-    const v = engine.ask(premises, conclusion, LOGICS[x.logic], x.domains);
+    const v = engine.ask(premises, conclusion, { conditions: LOGICS[x.logic], domains: x.domains });
     known.set(x, v.status);
     for (const y of settings) {
       if (v.status === 'valid' && covers(x, y)) known.set(y, 'valid');
@@ -194,22 +114,19 @@ export interface PerPremise {
   verdict: Verdict;
 }
 
+/** The premises but one; the order does not matter to the engine. */
+const others = (premises: Formula[], kept: number[], i: number) => kept.filter((j) => j !== i).map((j) => premises[j]);
+
 /** Feature 5: is the argument still valid without each premise? */
 export function droppedPremises(engine: Engine, { premises, conclusion }: Argument): PerPremise[] {
   const { kept } = distinctPremises(premises);
-  return kept.map((i) => ({
-    premise: i,
-    verdict: engine.ask(kept.filter((j) => j !== i).map((j) => premises[j]), conclusion),
-  }));
+  return kept.map((i) => ({ premise: i, verdict: engine.ask(others(premises, kept, i), conclusion) }));
 }
 
 /** Feature 6: 'valid' means the other premises already entail this one. */
 export function independence(engine: Engine, premises: Formula[]): PerPremise[] {
   const { kept } = distinctPremises(premises);
-  return kept.map((i) => ({
-    premise: i,
-    verdict: engine.ask(kept.filter((j) => j !== i).map((j) => premises[j]), premises[i]),
-  }));
+  return kept.map((i) => ({ premise: i, verdict: engine.ask(others(premises, kept, i), premises[i]) }));
 }
 
 export interface ConclusionAlone {

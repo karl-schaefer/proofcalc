@@ -1,4 +1,4 @@
-// Minimal declarations for the Node built-ins the tests use, so that
+// Minimal declarations for the Node built-ins that tests and scripts use, so that
 // TypeScript stays the only dependency.
 declare module 'node:test' {
   export function test(name: string, fn: () => void | Promise<void>): void;
@@ -31,4 +31,11 @@ declare module 'node:crypto' {
     update(data: string): { digest(encoding: 'hex'): string };
   };
 }
+declare module 'node:http' {
+  interface Answer { writeHead(status: number, headers?: Record<string, string>): Answer; end(body?: string): void }
+  export function createServer(answer: (request: { url: string }, response: Answer) => void): {
+    listen(port: number, host: string, ready: () => void): void;
+  };
+}
 interface ImportMeta { dirname: string }
+declare const process: { argv: string[]; exit(code: number): never };

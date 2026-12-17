@@ -1,12 +1,13 @@
 /** Tables by world and line key, made for speed: the prover looks things up far more often than anything else. */
-import type { Deps } from './state.ts';
+import type { Deps } from './types.ts';
 
 /** Integers by world and key; 0 where nothing was set. */
 class Cells {
   #rows: Int32Array[] = [];
 
   get(w: number, key: number): number {
-    return this.#rows[w]?.[key] ?? 0;
+    const row = this.#rows[w];
+    return row !== undefined && key < row.length ? row[key] : 0;
   }
 
   set(w: number, key: number, value: number): void {

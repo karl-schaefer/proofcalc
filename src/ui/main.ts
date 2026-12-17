@@ -143,15 +143,19 @@ function run(typing = false): void {
   }
   const context: Context = { ...read.request, href: (setting) => encodeHash({ ...now, ...setting }) };
   document.title = `${showArgument(context.argument)} – proofcalc`;
+  const found: Results = {};
+  /** What is on the page must not pass for the answer to another question. */
+  const fadeOld = () => results.classList.toggle('stale', !found.validity);
   patience = setTimeout(() => {
     stop.hidden = false;
     status.textContent = 'Working…';
+    fadeOld();
   }, BUSY_AFTER);
 
-  const found: Results = {};
   prover.run(read.request, (reply) => {
     if (reply.type !== 'part') {
       finished(reply);
+      fadeOld();
       return;
     }
     Object.assign(found, reply.part);
@@ -199,8 +203,7 @@ compare.addEventListener('click', () => {
 stop.addEventListener('click', () => prover.stop());
 guide.addEventListener('click', () => showHelp(Boolean(help.hidden)));
 copy.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(location.href);
-  copy.textContent = 'Copied';
+  copy.textContent = await navigator.clipboard.writeText(location.href).then(() => 'Copied', () => 'The link is in the address bar');
   setTimeout(() => { copy.textContent = 'Copy link'; }, 1500);
 });
 clear.addEventListener('click', () => {

@@ -13,17 +13,8 @@ import { solve } from '../src/features/solve.ts';
 import { randomFormula, rng } from './oracles/random.ts';
 import { findFiniteCountermodel } from './oracles/finite.ts';
 import { checkProof } from './proof-check.ts';
+import { COSMOLOGICAL, PELLETIER } from './problems.ts';
 import { printArgument } from './support.ts';
-
-/** There is exactly one necessary being, and it causes everything else. */
-const COSMOLOGICAL = `∃x(x = x),
-∀x ¬E(x, x),
-∀x∀y∀z((E(x, y) ∧ E(y, z)) → E(x, z)),
-∀x(¬□∃w(w = x) → ∃y E(y, x)),
-∀x(∃z(¬□∃w(w = z) ∧ E(z, x)) → ∃y∀z((¬□∃w(w = z) ∧ E(z, x)) → E(y, z))),
-∀x∀y((x ≠ y ∧ □(∃w(w = x) ↔ ∃w(w = y))) → (E(x, y) ∨ E(y, x) ∨ ∃z(E(z, x) ∧ E(z, y)))),
-∀x∀y(E(x, y) → ¬□∃w(w = y))
-⊨ ∃y(□∃w(w = y) ∧ ∀x(¬E(x, y) ∧ (x ≠ y → (¬□∃w(w = x) ∧ E(y, x)))))`;
 
 test('a cosmological argument is proved in every logic with every kind of domains', () => {
   const argument = parseArgument(COSMOLOGICAL);
@@ -36,6 +27,21 @@ test('a cosmological argument is proved in every logic with every kind of domain
     const drawn = tableau({ argument, logic: 'K', global: false, domains, ms: 20000 });
     assert.equal(drawn.status, 'closed');
     checkProof(drawn.root, { ...argument, conditions: [], global: false, universal: drawn.universal, domains });
+  }
+});
+
+/** Associativity and the axioms of a group: these need reasoning with equations the prover does not have. */
+const OUT_OF_REACH = [61, 64];
+
+test('Pelletier’s problems are proved quickly', () => {
+  for (const [number, source] of Object.entries(PELLETIER)) {
+    const argument = parseArgument(source);
+    const hopeless = OUT_OF_REACH.includes(Number(number));
+    const { status } = solve({ ...argument, conditions: [], global: false }, { ms: hopeless ? 100 : 5000 });
+    assert.equal(status, hopeless ? 'unknown' : 'valid', number);
+    if (hopeless) continue;
+    const drawn = tableau({ argument, logic: 'K', global: false, ms: 5000 });
+    checkProof(drawn.root, { ...argument, conditions: [], global: false, universal: drawn.universal });
   }
 });
 

@@ -1,9 +1,8 @@
 /** One query: valid, invalid with a checked countermodel, or unknown. */
 import { hasQuantifier } from '../syntax/inspect.ts';
 import { prove } from '../tableau/prover.ts';
-import { DEFAULT_LIMITS, TIME_UP } from '../tableau/limits.ts';
-import type { Limits } from '../tableau/limits.ts';
-import type { Branch, Options, Result, TraceNode } from '../tableau/state.ts';
+import { DEFAULT_LIMITS } from '../tableau/types.ts';
+import type { Branch, Limits, Options, Result, TraceNode } from '../tableau/types.ts';
 import { isCountermodel } from '../model/check.ts';
 import type { Query } from '../model/check.ts';
 import { extractModel } from '../model/extract.ts';
@@ -35,7 +34,7 @@ export const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12
  *
  * With quantifiers the ordinary search may go on for ever although a small model
  * exists. Both searches therefore first stay small, and then get the time there is; the
- * ordinary one is then guided by what still stands against a model (see Prover.repair).
+ * ordinary one is then guided by what still stands against a model (see guide.ts).
  */
 export function solve(query: Query, limits: Partial<Limits> = {}, trace = false): Verdict {
   const { premises, conclusion, conditions, global, domains } = query;

@@ -2,13 +2,12 @@ name: pages
 on:
   push:
     branches: [main]
+  pull_request: # checked, but not published
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -22,12 +21,17 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: node scripts/audit.ts ${{ github.run_number }} 60
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

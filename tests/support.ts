@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Formula } from '../src/syntax/ast.ts';
 import type { Condition } from '../src/logics.ts';
 import { showArgument } from '../src/syntax/print.ts';
-import type { TraceNode } from '../src/tableau/state.ts';
+import type { TraceNode } from '../src/tableau/types.ts';
 import { solve } from '../src/features/solve.ts';
 import { findKripkeCountermodel } from './oracles/kripke.ts';
 import { refutes } from './oracles/evaluate.ts';

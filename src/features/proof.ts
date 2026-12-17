@@ -5,7 +5,7 @@
  */
 import type { Formula, Term } from '../syntax/ast.ts';
 import type { Condition } from '../logics.ts';
-import type { TraceLine, TraceNode } from '../tableau/state.ts';
+import type { TraceLine, TraceNode } from '../tableau/types.ts';
 import { signature } from '../syntax/inspect.ts';
 import { print, printTerm } from '../syntax/print.ts';
 

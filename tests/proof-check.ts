@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import type { Formula, Term } from '../src/syntax/ast.ts';
 import type { Condition, Domains } from '../src/logics.ts';
-import type { TraceLine, TraceNode } from '../src/tableau/state.ts';
+import type { TraceLine, TraceNode } from '../src/tableau/types.ts';
 
 const not = (a: Formula): Formula => ({ k: 'not', a });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

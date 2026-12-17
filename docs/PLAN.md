@@ -1,5 +1,7 @@
 # Build plan: logic calculator for philosophers
 
+> Historical: the plan the first version was built from. For the present state see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 16 Dec 2026 · @Lars
 
 ## Decisions

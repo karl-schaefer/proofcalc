@@ -3,16 +3,14 @@ import type { Argument } from '../syntax/ast.ts';
 import { LOGICS } from '../logics.ts';
 import type { Domains, LogicName } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
-import type { Limits } from '../tableau/limits.ts';
-import type { TraceNode } from '../tableau/state.ts';
+import type { Limits, TraceNode } from '../tableau/types.ts';
 import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
 import {
-  compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, minimalSets,
-  satisfiability,
+  compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, satisfiability,
 } from './analysis.ts';
-import type {
-  Comparison, ConclusionAlone, MinimalLogic, MinimalSets, PerPremise, Satisfiability,
-} from './analysis.ts';
+import type { Comparison, ConclusionAlone, MinimalLogic, PerPremise, Satisfiability } from './analysis.ts';
+import { minimalSets } from './minimal-sets.ts';
+import type { MinimalSets } from './minimal-sets.ts';
 import type { Query } from '../model/check.ts';
 import { Engine } from './engine.ts';
 import { present, universal } from './proof.ts';
@@ -49,12 +47,11 @@ export function analyze(given: Request, emit: (part: Results) => void): void {
   const { argument, second, logic, global, ms } = given;
   const request = { ...given, domains: domainsMatter(argument, second) ? given.domains : 'constant' as const };
   const { premises, conclusion } = argument;
-  const engine = new Engine({ conditions: LOGICS[logic], global, domains: request.domains, limits: { ms } });
   const { trace, ...verdict } = solveWithProof(request);
-  engine.remember(premises, conclusion, verdict);
   emit({ validity: verdict });
   // The answer gets the time there is; the many further questions a share each.
-  engine.settings.limits = { ms: ms / 4 };
+  const engine = new Engine({ conditions: LOGICS[logic], global, domains: request.domains, limits: { ms: ms / 4 } });
+  engine.remember(premises, conclusion, verdict);
   if (trace) emit({ tableau: proof(request, trace) });
   const { duplicates } = distinctPremises(premises);
   if (duplicates.length > 0) emit({ duplicates });
