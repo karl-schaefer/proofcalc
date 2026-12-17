@@ -1,4 +1,4 @@
-/** Runs commands in a worker and kills it if it stays silent too long. */
+/** Runs analyses in a worker and kills it if it stays silent too long. */
 import type { Command, Reply } from './protocol.ts';
 
 export interface WorkerLike {
@@ -23,7 +23,12 @@ export class Controller {
     this.#make = make;
   }
 
-  run(type: Command['type'], request: Command['request'], listen: (event: Event) => void): void {
+  /** Loads the worker before it is needed. */
+  warm(): void {
+    this.#worker ??= this.#make();
+  }
+
+  run(request: Command['request'], listen: (event: Event) => void): void {
     this.stop();
     const id = ++this.#ids;
     this.#current = { id, listen };
@@ -44,7 +49,7 @@ export class Controller {
       listen({ type: 'error', id, message: 'the prover stopped unexpectedly' });
     };
     arm();
-    worker.postMessage({ type, id, request });
+    worker.postMessage({ id, request });
   }
 
   stop(): void {

@@ -1,6 +1,6 @@
 /** Standard translation of modal formulas into two-sorted first-order logic. */
-import type { Formula, Term } from '../syntax/ast.ts';
-import type { Model } from '../model/model.ts';
+import type { Formula, Term } from '../src/syntax/ast.ts';
+import type { Model } from '../src/model/model.ts';
 
 export type Sorted =
   | { k: 'atom'; name: string; world: string; args: Term[] }

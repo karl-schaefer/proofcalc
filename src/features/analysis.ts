@@ -180,10 +180,8 @@ export interface ConclusionAlone {
 }
 
 export function conclusionAlone(engine: Engine, conclusion: Formula): ConclusionAlone {
-  return {
-    valid: answer(engine.ask([], conclusion)),
-    contradictory: answer(engine.ask([], { k: 'not', a: conclusion })),
-  };
+  const valid = answer(engine.ask([], conclusion));
+  return { valid, contradictory: valid === 'yes' ? 'no' : answer(engine.ask([], { k: 'not', a: conclusion })) };
 }
 
 export interface Comparison {

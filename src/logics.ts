@@ -14,4 +14,15 @@ export const LOGICS: Record<LogicName, Condition[]> = {
   S5: ['reflexive', 'euclidean'],
 };
 
+/** The accessibility relation of each logic, for readers. */
+export const FRAMES: Record<LogicName, string> = {
+  K: 'any accessibility relation',
+  D: 'serial: every world sees some world',
+  T: 'reflexive: every world sees itself',
+  B: 'reflexive and symmetric',
+  K4: 'transitive',
+  S4: 'reflexive and transitive',
+  S5: 'every world sees every world',
+};
+
 export const LOGIC_NAMES = Object.keys(LOGICS) as LogicName[];

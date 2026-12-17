@@ -212,20 +212,21 @@ function stripLabel(tokens: Token[]): Line {
 /** Parses “P1, P2 ⊨ C” or one formula per line. */
 export function parseArgument(source: string, arity = new Map<string, number>()): Argument {
   const tokens = tokenize(source);
-  const end = tokens[tokens.length - 1];
-  const lines: Token[][] = [[]];
+  const end = tokens.at(-1)!;
+  const rows: Token[][] = [[]];
   for (const token of tokens.slice(0, -1)) {
-    if (token.type === 'newline') lines.push([]);
-    else lines[lines.length - 1].push(token);
+    if (token.type === 'newline') rows.push([]);
+    else rows.at(-1)!.push(token);
   }
-  const nonEmpty = lines.filter((l) => l.length > 0).map(stripLabel);
-  if (nonEmpty.every((l) => l.tokens.length === 0)) throw new SyntaxProblem('there is no conclusion', end.pos);
+  const lines = rows.filter((row) => row.length > 0).map(stripLabel);
+  if (lines.every((l) => l.tokens.length === 0)) throw new SyntaxProblem('there is no conclusion', end.pos);
 
+  /** Formulas separated by commas. */
   const list = (part: Token[]): Formula[] => {
     if (part.length === 0) return [];
     // Errors at the end of a part point to what follows it, not to the end of the input.
-    const following = tokens[tokens.indexOf(part[part.length - 1]) + 1] ?? end;
-    const parser = new Parser([...part, { type: 'end', text: '', pos: following.pos }], arity);
+    const { pos } = tokens[tokens.indexOf(part.at(-1)!) + 1] ?? end;
+    const parser = new Parser([...part, { type: 'end', text: '', pos }], arity);
     const formulas = [parser.formula()];
     while (parser.peek().type === ',') {
       parser.next();
@@ -235,37 +236,28 @@ export function parseArgument(source: string, arity = new Map<string, number>())
     return formulas;
   };
 
-  const all = nonEmpty.flatMap((l) => l.tokens);
-  const turnstiles = all.filter((t) => t.type === 'turnstile');
+  const isTurnstile = (t: Token) => t.type === 'turnstile';
+  const turnstiles = lines.flatMap((l) => l.tokens).filter(isTurnstile);
   if (turnstiles.length > 1) throw new SyntaxProblem('more than one turnstile', turnstiles[1].pos);
 
   let premises: Formula[];
   let conclusions: Formula[];
   if (turnstiles.length === 1) {
-    const at = all.indexOf(turnstiles[0]);
-    // Lines before an inline turnstile are separate premises.
-    const before: Formula[] = [];
-    const after: Token[] = [];
-    let seen = false;
-    for (const line of nonEmpty) {
-      const k = line.tokens.indexOf(all[at]);
-      if (seen) after.push(...line.tokens);
-      else if (k >= 0) {
-        seen = true;
-        before.push(...list(line.tokens.slice(0, k)));
-        after.push(...line.tokens.slice(k + 1));
-      } else before.push(...list(line.tokens));
-    }
-    premises = before;
-    conclusions = list(after);
+    // Whatever stands before it is a premise, over several lines if need be.
+    const at = lines.findIndex((l) => l.tokens.some(isTurnstile));
+    const row = lines[at].tokens;
+    const k = row.findIndex(isTurnstile);
+    premises = [...lines.slice(0, at).map((l) => l.tokens), row.slice(0, k)].flatMap(list);
+    conclusions = list([...row.slice(k + 1), ...lines.slice(at + 1).flatMap((l) => l.tokens)]);
   } else {
-    let index = nonEmpty.findIndex((l) => l.conclusion);
-    if (index < 0) index = nonEmpty.length - 1;
-    premises = nonEmpty.filter((_, i) => i !== index).flatMap((l) => list(l.tokens));
-    conclusions = list(nonEmpty[index].tokens);
+    const marked = lines.findIndex((l) => l.conclusion);
+    const at = marked < 0 ? lines.length - 1 : marked;
+    premises = lines.filter((_, i) => i !== at).flatMap((l) => list(l.tokens));
+    conclusions = list(lines[at].tokens);
   }
-  if (conclusions.length !== 1) {
-    throw new SyntaxProblem(conclusions.length === 0 ? 'there is no conclusion' : 'there is more than one conclusion', end.pos);
+  if (conclusions.length === 0) throw new SyntaxProblem('there is no conclusion', end.pos);
+  if (conclusions.length > 1) {
+    throw new SyntaxProblem(turnstiles.length > 0 ? 'there is more than one conclusion' : 'put ⊨ before the conclusion', end.pos);
   }
   return { premises, conclusion: conclusions[0] };
 }

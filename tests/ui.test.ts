@@ -1,39 +1,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DEFAULTS, decodeHash, encodeHash, mentionsModality, prettify, readForm } from '../src/ui/input.ts';
 import type { FormValues } from '../src/ui/input.ts';
 import { EXAMPLES } from '../src/ui/examples.ts';
-import { answerView, errorView, furtherView, premiseTable, tableauSummary, tableauText } from '../src/ui/render.ts';
-import type { Context, Results } from '../src/ui/render.ts';
+import { analysisView, answerView, countermodelView, errorView, premiseTable, tableauSummary } from '../src/ui/render.ts';
+import type { Context } from '../src/ui/render.ts';
 import { lattice, worldGraph, worldPositions } from '../src/ui/graph.ts';
-import { estimate, formulaText, lastLine, layout, tableauSvg } from '../src/ui/tableau-view.ts';
+import { estimate, formulaText, lastLine, layout, tableauList, tableauSvg } from '../src/ui/tableau-view.ts';
 import type { Box } from '../src/ui/tableau-view.ts';
 import { worldName } from '../src/ui/math.ts';
 import { findAll, h, textOf, toHtml } from '../src/ui/vdom.ts';
 import type { Element } from '../src/ui/vdom.ts';
-import { analyze, answer, drawnTableau as tableau } from '../src/features/run.ts';
-import type { Part, Request } from '../src/features/run.ts';
+import { analyze, drawnTableau as tableau } from '../src/features/run.ts';
+import type { Request, Results } from '../src/features/run.ts';
 import type { Verdict } from '../src/features/solve.ts';
 import type { Model } from '../src/model/model.ts';
 
 const root = `${import.meta.dirname}/..`;
 const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
 const page = () => read('index.html');
+const main = () => read('src/ui/main.ts');
 const form = (argument: string, extra: Partial<FormValues> = {}): FormValues => ({ ...DEFAULTS, argument, ...extra });
 const requestFor = (argument: string, extra: Partial<FormValues> = {}): Request => {
   const result = readForm(form(argument, extra));
   assert.ok(result.ok);
   return result.request;
 };
-/** What the page shows for an argument: the answer and the further analysis, as HTML and as plain text. */
+/** What the page shows for an argument: the answer with its model, and the analysis, as HTML and as plain text. */
 function shown(argument: string, extra: Partial<FormValues> = {}, href?: Context['href']) {
   const context: Context = { ...requestFor(argument, extra), href };
   const results: Results = {};
-  analyze(context, (part) => Object.assign(results, { [part.part]: part.data }));
+  analyze(context, (part) => Object.assign(results, part));
   const verdict = results.validity as Verdict;
-  const first = answerView(verdict, context, results.satisfiability?.satisfiable === 'no');
-  const further = h('div', {}, furtherView(results, verdict, context));
+  const first = h('div', {}, answerView(verdict, context, results.satisfiability?.satisfiable === 'no'), countermodelView(verdict, context));
+  const further = analysisView(results, verdict, context) ?? '';
   return { verdict, context, results, answer: textOf(first), answerHtml: toHtml(first), further: textOf(further), furtherHtml: toHtml(further) };
 }
 const count = (s: string, what: string | RegExp) => s.split(what).length - 1;
@@ -41,11 +42,10 @@ const model: Model = { worlds: 2, access: [[0, 0], [0, 1], [1, 0]], domain: 2, p
 
 test('ui-01 the form', () => {
   const html = page();
-  for (const id of ['argument', 'logic', 'mode', 'time']) {
-    assert.match(html, new RegExp(`<label for="${id}">[^<]+</label>`));
-    assert.match(html, new RegExp(`id="${id}"`));
-  }
-  assert.match(html, /<button type="submit">[^<]+<\/button>/);
+  for (const id of ['argument', 'second']) assert.match(html, new RegExp(`<label for="${id}">[^<]+</label>\\s*<textarea id="${id}"`));
+  assert.match(html, /<legend>Logic<\/legend><div id="logics"/);
+  for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}">`));
+  assert.match(main(), /for \(const name of LOGIC_NAMES\)[\s\S]*type: 'radio', name: 'logic'/);
   assert.deepEqual(requestFor('p ⊨ q', { logic: 'S4', mode: 'global', seconds: 2 }),
     { ...requestFor('p ⊨ q'), logic: 'S4', global: true, ms: 2000 });
 });
@@ -54,10 +54,11 @@ test('ui-02 input errors point at the position', () => {
   const result = readForm(form('p → q,\np ∧ ⊨ q'));
   assert.ok(!result.ok);
   const view = errorView(result.source, result.message, result.pos);
-  assert.equal(view.attrs.role, 'alert');
   assert.match(textOf(view), /Line 2, column 5: formula ends too early/);
   assert.match(toHtml(view), /<p class="math">p ∧ <u>⊨<\/u> q<\/p>/);
   assert.match(toHtml(errorView('p ∧', 'x', 3)), /p ∧<u>\u00a0+<\/u>/); // at the end there is nothing to underline
+  // While the reader is typing one line is enough.
+  assert.equal(textOf(errorView('p ∧', 'x', 3, '', true)), 'Line 1, column 4: x.');
   const second = readForm(form('Fa ⊨ Fa', { second: 'Fab ⊨ p' }));
   assert.ok(!second.ok && second.source === 'Fab ⊨ p' && /1 and 2 arguments/.test(second.message));
 });
@@ -73,20 +74,22 @@ test('ui-03 verdicts in words', () => {
 
 test('ui-04 the answer itself warns of contradictory premises', () => {
   assert.match(shown('p, ¬p ⊨ q').answer, /^Valid\. But only because the premises contradict each other/);
-  assert.match(shown('p, p → q ⊨ q').further, /A model in which the premises are all true/);
-  assert.match(read('src/ui/main.ts'), /answerView\(verdict, request, results\.satisfiability\?\.satisfiable === 'no'\)/);
+  assert.match(shown('p, p → q ⊨ q').further, /The premises can all be true together\.A model of the premises/);
+  assert.match(main(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
 });
 
 test('ui-05 minimal premise sets by number', () => {
   assert.match(shown('p, r, p → q ⊨ q').further, /Premises 1\u00a0\(p\) and 3\u00a0\(p → q\) suffice; premise 2\u00a0\(r\) is not needed\./);
   assert.match(shown('p ⊨ q ∨ ¬q').further, /The conclusion is a logical truth, so it needs no premises/);
   assert.match(shown('p, p → q ⊨ q').further, /Both premises are needed/);
+  const doubtful = analysisView({ minimalSets: { sets: [{ premises: [0, 1], certain: false }], complete: false } }, { status: 'valid' }, requestFor('p, q ⊨ p'));
+  assert.ok(!/are needed/.test(textOf(doubtful!)));
   assert.match(shown('p, r, p → q, r → q ⊨ q').further, /There are 2 minimal sets of premises/);
 });
 
 test('ui-06 the minimal logic and the lattice', () => {
   const { further, furtherHtml } = shown('□p ⊨ p', {}, (l) => `#${l}`);
-  assert.match(further, /The weakest logic that makes it valid is T, where every world sees itself\./);
+  assert.match(further, /The weakest logic that makes it valid is T \(reflexive: every world sees itself\)\./);
   assert.ok(furtherHtml.includes('<a href="#T">T</a>'));
   for (const label of ['K: invalid', 'D: invalid', 'T: valid (weakest)', 'B: valid', 'K4: invalid', 'S4: valid', 'S5: valid']) {
     assert.ok(furtherHtml.includes(`>${label}<`), label);
@@ -154,7 +157,7 @@ test('ui-11 comparison', () => {
   assert.match(furtherHtml, /<td>Does the first conclusion entail the second\?<\/td><td>yes<\/td>/);
   assert.match(furtherHtml, /<td>Does the second conclusion entail the first\?<\/td><td>no<\/td>/);
   assert.match(further, /q ⊨ p ∨ qValid\. The conclusion of the first argument entails the conclusion of the second, but not conversely/);
-  assert.ok(!shown('p ⊨ p').further.includes('second argument'));
+  assert.ok(!shown('p ⊨ p').further.includes('Second argument'));
 });
 
 test('ui-12 branches do not overlap', () => {
@@ -192,11 +195,11 @@ test('ui-13 the tableau in modal notation', () => {
   assert.deepEqual(rows(svg).slice(0, 4), [['1.', '□p', 'w', ''], ['2.', '◇q', 'w', ''], ['3.', '¬◇(p ∧ q)', 'w', ''], ['4.', 'wRv', '(2)']]);
   assert.ok(findAll(svg, 'text').some((e) => textOf(e) === '×') && findAll(svg, 'line').length === 2);
   assert.ok(rows(tableauSvg(closed.root, { rules: true })).some((r) => r[3] === '(□ 1, 4)'));
-  assert.match(tableauSummary(closed), /Every branch closes/);
+  assert.equal(tableauSummary(closed), '');
   const open = tableau(requestFor('p ∨ q ⊨ p'));
   const texts = findAll(tableauSvg(open.root), 'text').map(textOf);
   assert.ok(texts.includes('open') && !texts.includes('w')); // no worlds without modal operators
-  assert.match(textOf(tableauText(open)), /1\. p ∨ q \(premise\)/);
+  assert.match(textOf(tableauList(open.root)), /1\. p ∨ q \(premise\)/);
   assert.deepEqual([0, 1, 2, 6].map(worldName), ['w', 'v', 'u', 'w1']);
 });
 
@@ -215,8 +218,9 @@ test('ui-14 step replay', () => {
   for (let step = 1; step <= total; step++) assert.equal(linesAt(step), step);
   assert.equal(tableauSvg(t.root, { step: 1 }).attrs.viewBox, tableauSvg(t.root).attrs.viewBox);
   assert.ok(!toHtml(tableauSvg(t.root, { step: 1 })).includes('×'));
-  const main = read('src/ui/main.ts');
-  for (const label of ['First line', 'Previous', 'Next', 'Show all']) assert.ok(main.includes(`button('${label}'`), label);
+  const tree = read('src/ui/tree.ts');
+  assert.match(tree, /\['Previous', 'Next', 'Show all'\]\.map\(button\)/);
+  assert.match(tree, /type: 'range', min: 1, max: total/);
 });
 
 test('ui-15 shareable URL', () => {
@@ -228,12 +232,14 @@ test('ui-15 shareable URL', () => {
 });
 
 test('ui-16 worked examples', () => {
-  for (const { title, note, values } of EXAMPLES) {
-    assert.ok(title && note && readForm(values).ok, title);
+  for (const { title, shows, note, values } of EXAMPLES) {
+    assert.ok(title && shows && note && readForm(values).ok, title);
     assert.deepEqual(decodeHash(encodeHash(values)), values);
   }
-  assert.match(read('src/ui/main.ts'), /for \(const \{ topic, examples \} of GROUPS\)[\s\S]*fill\(v\);\s*run\(\);/);
-  assert.match(page(), /<div id="examples">/);
+  // Examples are links, and an address fills the form.
+  assert.match(main(), /h\('a', \{ href: encodeHash\(v\) \}, title\)/);
+  assert.match(main(), /fill\(decodeHash\(location\.hash\) \?\? DEFAULTS\);\s*run\(\);/);
+  assert.match(page(), /<ul id="examples">/);
 });
 
 test('ui-17 help on the notation', () => {
@@ -249,8 +255,9 @@ test('ui-18 semantic and keyboard usable', () => {
   for (const tag of ['main', 'h1', 'form', 'table']) assert.match(html, new RegExp(`<${tag}[ >]`));
   assert.ok(!/tabindex|onclick|<div[^>]*role="button"|style="/.test(html));
   assert.equal(count(html, '<main>'), 1);
-  const main = read('src/ui/main.ts');
-  assert.ok(!/h\('(div|span|p|li)'[^)]*\)[^\n]*addEventListener/.test(main));
+  for (const file of ['main', 'editor', 'tree']) {
+    assert.ok(!/h\('(div|span|p|li)'[^)]*\)[^\n]*addEventListener/.test(read(`src/ui/${file}.ts`)), file);
+  }
 });
 
 test('ui-19 plain design', () => {
@@ -273,7 +280,7 @@ test('ui-20 user text is escaped', () => {
   const result = readForm(form(hostile));
   assert.ok(!result.ok);
   assert.ok(!toHtml(errorView(result.source, result.message, result.pos)).includes('<img'));
-  for (const file of ['main.ts', 'vdom.ts', 'render.ts', 'graph.ts', 'tableau-view.ts']) {
+  for (const file of readdirSync(`${root}/src/ui`)) {
     assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(read(`src/ui/${file}`)), file);
   }
 });
@@ -292,17 +299,20 @@ test('ui-21 every imported module is part of the build', () => {
   visit('src/ui/main.ts');
   visit('src/ui/worker.ts');
   assert.ok(seen.has('src/tableau/prover.ts'));
-  assert.ok(read('src/ui/main.ts').includes("new URL('./worker.js', import.meta.url), { type: 'module' }"));
+  assert.ok(main().includes("new URL('./worker.js', import.meta.url), { type: 'module' }"));
   assert.match(page(), /<script type="module" src="ui\/main\.js">/);
   assert.match(read('tsconfig.build.json'), /"include": \["src"\]/);
-  assert.match(read('scripts/copy-static.ts'), /'index\.html', 'style\.css'/);
+  for (const part of ["visit('ui/main.js')", "visit('ui/worker.js')", "'dist/index.html'", "'dist/style.css'"]) {
+    assert.ok(read('scripts/copy-static.ts').includes(part), part);
+  }
 });
 
 test('ui-22 the prover runs in a worker and can be stopped', () => {
-  const main = read('src/ui/main.ts');
-  assert.ok(!/from '\.\.\/(tableau\/prover|features\/(run|solve|engine|analysis|protocol))\.ts'/
-    .test(main.replace(/^import type .*$/gm, '')), 'the page must not import the prover');
-  assert.match(main, /stop\.addEventListener\('click', \(\) => \{\s*analysis\.stop\(\);\s*prover\.stop\(\);/);
+  for (const file of ['main', 'editor', 'tree', 'render', 'tableau-view']) {
+    assert.ok(!/from '\.\.\/(tableau\/prover|features\/(run|solve|engine|analysis|protocol))\.ts'/
+      .test(read(`src/ui/${file}.ts`).replace(/^import type .*$/gm, '')), `${file} must not import the prover`);
+  }
+  assert.match(main(), /stop\.addEventListener\('click', \(\) => prover\.stop\(\)\);/);
   assert.match(page(), /<button type="button" id="stop" hidden>Stop<\/button>/);
   assert.match(read('src/ui/worker.ts'), /handle\(data/);
 });
@@ -339,20 +349,18 @@ test('ui-25 loops and two-way arrows', () => {
   assert.match(loop.attrs.d, /^M .* C /);
 });
 
-test('ui-26 the proof comes with the answer, an open tree only on request', () => {
-  const parts: Part[] = [];
-  assert.equal(answer(requestFor('p ⊨ p'), (x) => parts.push(x))?.status, 'closed');
-  assert.deepEqual(parts.map((x) => x.part), ['validity']);
-  assert.equal(answer(requestFor('p ⊨ q'), () => {}), null);
-  const main = read('src/ui/main.ts');
-  assert.equal(count(main, "prover.run('tableau'"), 1);
-  assert.match(main, /button\.addEventListener\('click', \(\) => \{\s*announceWork\(\);\s*prover\.run\('tableau'/);
+test('ui-26 the proof comes with the answer, an open tree is drawn only on request', () => {
+  const { results } = shown('p ⊨ p');
+  assert.equal(results.tableau!.status, 'closed');
+  assert.match(main(), /addEventListener\('toggle', \(\) => showTree\(box, tableau\), \{ once: true \}\)/);
 });
 
-test('ui-27 keyboard submission and announced progress', () => {
-  assert.match(read('src/ui/main.ts'), /event\.key !== 'Enter' \|\| event\.shiftKey[\s\S]*requestSubmit\(\)/);
-  assert.match(page(), /<p id="status" role="status" aria-live="polite">/);
-  assert.match(read('src/ui/main.ts'), /status\.textContent = 'Working…'/);
+test('ui-27 arguments are checked while typing or with Enter, and progress is announced', () => {
+  assert.match(main(), /setTimeout\(\(\) => run\(true\), TYPING_PAUSE\)/);
+  assert.match(read('src/ui/editor.ts'), /event\.key !== 'Enter' \|\| event\.shiftKey[\s\S]*entered\(\)/);
+  assert.match(main(), /\(\) => form\.requestSubmit\(\)/);
+  assert.match(page(), /<span id="status" role="status" aria-live="polite">/);
+  assert.match(main(), /status\.textContent = 'Working…'/);
 });
 
 test('symbols replace what is typed as soon as it is unambiguous', () => {
@@ -377,8 +385,7 @@ test('modal settings appear with modal operators', () => {
   assert.equal(mentionsModality('[]p |= p'), true);
   assert.equal(mentionsModality('∀x Fx ⊨ Fa'), false);
   assert.equal(mentionsModality('p <'), null); // cannot be read yet: leave things as they are
-  assert.match(page(), /<span id="modal" hidden>/);
-  for (const logic of ['K', 'D', 'T', 'B', 'K4', 'S4', 'S5']) assert.match(page(), new RegExp(`<option value="${logic}">${logic}: \\w+`));
+  assert.match(page(), /<div id="modal" hidden>/);
 });
 
 test('an unfinished tree beside a countermodel is explained', () => {

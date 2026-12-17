@@ -5,7 +5,7 @@ import { countLines } from '../src/features/proof.ts';
 import { prove } from '../src/tableau/prover.ts';
 import type { TraceNode } from '../src/tableau/prover.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
-import { show, showArgument } from '../src/syntax/display.ts';
+import { show, showArgument } from '../src/syntax/print.ts';
 import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
 import type { LogicName } from '../src/logics.ts';
 import type { Formula } from '../src/syntax/ast.ts';

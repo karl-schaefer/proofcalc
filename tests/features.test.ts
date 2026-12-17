@@ -6,7 +6,7 @@ import {
   compare, conclusionAlone, droppedPremises, independence, minimalLogic, minimalSets, satisfiability, validity,
 } from '../src/features/analysis.ts';
 import { analyze, tableau } from '../src/features/run.ts';
-import type { Part, Request } from '../src/features/run.ts';
+import type { Request, Results } from '../src/features/run.ts';
 import { handle } from '../src/features/protocol.ts';
 import type { Reply } from '../src/features/protocol.ts';
 import { Controller } from '../src/features/controller.ts';
@@ -27,13 +27,13 @@ const engine = (logic: LogicName = 'K', extra: Partial<Settings> = {}) =>
 const arg = parseArgument;
 const request = (source: string, extra: Partial<Request> = {}): Request =>
   ({ argument: arg(source), logic: 'K', global: false, ms: 2000, ...extra });
-const parts = (r: Request): Part[] => {
-  const found: Part[] = [];
-  analyze(r, (p) => found.push(p));
+/** The parts of an analysis in the order in which they arrive. */
+const parts = (r: Request): Results => {
+  const found: Results = {};
+  analyze(r, (p) => Object.assign(found, p));
   return found;
 };
-const part = <K extends Part['part']>(all: Part[], name: K) =>
-  all.find((p) => p.part === name)?.data as Extract<Part, { part: K }>['data'];
+const part = <K extends keyof Results>(all: Results, name: K) => all[name] as NonNullable<Results[K]>;
 
 /** All minimal entailing subsets, by trying every subset with the given oracle. */
 function bruteMinimal(premises: Formula[], valid: (subset: Formula[]) => boolean): number[][] {
@@ -92,9 +92,8 @@ test('features-03 consistent premises come with a model', () => {
   assert.ok(s.satisfiable === 'yes' && refutes(s.model, premises, { k: 'bot' }, []));
 });
 
-test('features-04 inconsistent premises are reported first', () => {
+test('features-04 inconsistent premises are reported', () => {
   const all = parts(request('p, p → q, ¬q ⊨ r'));
-  assert.equal(all[0].part, 'satisfiability');
   assert.equal(part(all, 'satisfiability').satisfiable, 'no');
   assert.equal(part(all, 'validity').status, 'valid');
 });
@@ -202,13 +201,14 @@ test('features-18 comparison of premises', () => {
 
 test('features-19 the analysis emits its parts in order', () => {
   const all = parts(request('□p, □(p → q) ⊨ □q', { second: arg('p ⊨ q') }));
-  assert.equal(all.map((p) => p.part).join(' '),
-    'satisfiability validity conclusionAlone minimalSets minimalLogic droppedPremises independence comparison');
+  // The answer and its proof first; an open tree, which nobody waits for, last.
+  assert.equal(Object.keys(all).join(' '),
+    'validity tableau satisfiability conclusionAlone minimalLogic minimalSets droppedPremises independence comparison');
+  assert.equal(Object.keys(parts(request('p ⊨ q'))).at(-1), 'tableau');
   assert.equal(part(all, 'validity').status, 'valid');
 });
 
-test('features-20 tableau on demand', () => {
-  assert.equal(parts(request('p ⊨ p')).some((p) => 'root' in p.data), false);
+test('features-20 the tableau', () => {
   const t = tableau(request('p → q, p ⊨ q'));
   assert.ok(t.status === 'closed' && t.root.lines.length >= 3);
   assert.equal(tableau(request('□◇p ⊨ p', { logic: 'S4' })).status, 'open');
@@ -217,14 +217,11 @@ test('features-20 tableau on demand', () => {
 
 test('features-21 worker protocol', () => {
   const replies: Reply[] = [];
-  handle({ type: 'analyze', id: 7, request: request('p ⊨ p') }, (r) => replies.push(r));
+  handle({ id: 7, request: request('p ⊨ p') }, (r) => replies.push(r));
   assert.ok(replies.length > 3 && replies.every((r) => r.id === 7));
   assert.equal(replies.at(-1)!.type, 'done');
   replies.length = 0;
-  handle({ type: 'tableau', id: 8, request: request('p ⊨ p') }, (r) => replies.push(r));
-  assert.deepEqual(replies.map((r) => r.type), ['tableau', 'done']);
-  replies.length = 0;
-  handle({ type: 'analyze', id: 9, request: {} as Request }, (r) => replies.push(r));
+  handle({ id: 9, request: {} as Request }, (r) => replies.push(r));
   assert.deepEqual(replies.map((r) => r.type), ['error']);
   assert.ok(structuredClone(tableau(request('∀x Fx ⊨ Fa'))));
 });
@@ -236,10 +233,10 @@ test('features-22 the watchdog kills a silent worker', async () => {
   });
   const controller = new Controller(silent);
   controller.watchdog = () => 20;
-  const event = await new Promise<Event>((done) => controller.run('analyze', request('p ⊨ p'), done));
+  const event = await new Promise<Event>((done) => controller.run(request('p ⊨ p'), done));
   assert.deepEqual([event.type, terminated, controller.busy], ['timeout', 1, false]);
   const events: string[] = [];
-  controller.run('analyze', request('p ⊨ p'), (e) => events.push(e.type));
+  controller.run(request('p ⊨ p'), (e) => events.push(e.type));
   controller.stop();
   assert.deepEqual([events, terminated], [['stopped'], 2]);
 });
@@ -265,8 +262,8 @@ test('features-24 global mode applies to every feature', () => {
 });
 
 test('features-25 non-modal answers do not depend on the logic', () => {
-  const answers = LOGIC_NAMES.map((logic) => parts(request('∀x (Fx → Gx), Fa, p ⊨ Ga', { logic }))
-    .map((p) => JSON.stringify(p.data, (key, value) => (key === 'model' ? undefined : value))).join());
+  const answers = LOGIC_NAMES.map((logic) => JSON.stringify(parts(request('∀x (Fx → Gx), Fa, p ⊨ Ga', { logic })),
+    (key, value) => (key === 'model' || key === 'tableau' ? undefined : value)));
   assert.equal(new Set(answers).size, 1);
 });
 
@@ -278,5 +275,21 @@ test('features-26 duplicate premises', () => {
 });
 
 test('features-27 no premises', () => {
-  assert.equal(parts(request('⊨ p → p')).map((p) => p.part).join(' '), 'validity conclusionAlone');
+  assert.equal(Object.keys(parts(request('⊨ p → p'))).join(' '), 'validity tableau conclusionAlone');
+});
+
+test('models with a single individual are found whatever the functions', () => {
+  const monoid = arg('∀x∀y∀z m(x,m(y,z)) = m(m(x,y),z), ∀x m(e,x) = x, ∀x m(x,e) = x, ◇Fe ⊨ ∃x ¬x = x');
+  const result = satisfiability(engine('T'), monoid.premises);
+  assert.ok(result.satisfiable === 'yes' && result.model.domain === 1);
+  assert.ok(refutes(result.model, monoid.premises, monoid.conclusion, LOGICS.T));
+});
+
+test('small countermodels do not wait for an endless search', () => {
+  // The ordinary rules never finish these; the search through small domains does at once.
+  for (const source of ['⊨ ∃y∀x(Exy ↔ ¬Exx)', '∀x∃y Rxy, ∀x∀y(Rxy → ¬Ryx) ⊨ p']) {
+    const started = Date.now();
+    assert.equal(solve({ ...arg(source), conditions: [], global: false }, { ms: 20000 }).status, 'invalid');
+    assert.ok(Date.now() - started < 2000, source);
+  }
 });

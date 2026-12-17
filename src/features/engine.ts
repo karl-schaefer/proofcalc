@@ -3,7 +3,7 @@ import type { Formula } from '../syntax/ast.ts';
 import { print } from '../syntax/print.ts';
 import type { Condition } from '../logics.ts';
 import type { Query } from '../model/check.ts';
-import type { Limits } from '../tableau/prover.ts';
+import type { Limits } from '../tableau/limits.ts';
 import { solve } from './solve.ts';
 import type { Verdict } from './solve.ts';
 

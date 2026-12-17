@@ -160,3 +160,5 @@
 - ui-27 done: Submitting with Ctrl+Enter runs the analysis and progress is announced
 - Redesign: proof trees laid out in columns and pruned, answer first, further analysis in sentences, typing of symbols, 37 new examples.
   Design rules are in docs/spec/design.md (rewritten on request), decisions and conflicts with frozen features in docs/DECISIONS.md.
+- Second redesign and refactoring: checking while typing, logic keys with verdicts, tree slider, 8 examples instead of 37, faster search.
+  One worker stream instead of three commands; main.ts split into editor, tree and model views. Decisions in docs/DECISIONS.md.

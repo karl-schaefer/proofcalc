@@ -20,7 +20,7 @@ export class Store {
   terms: TermNode[] = [];
   #nodeIds = new Map<string, number>();
   #termIds = new Map<string, number>();
-  #substituted = new Map<string, number>();
+  #substituted = new Map<string, Map<number, number>>(); // by variable, then by formula and term
 
   term(isVar: boolean, name: string, args: number[] = []): number {
     const key = `${isVar ? '?' : ''}${name}(${args.join()})`;
@@ -66,8 +66,10 @@ export class Store {
 
   /** Replaces the free occurrences of variable v by the ground term `by`. */
   substitute(id: number, v: string, by: number): number {
-    const key = `${id} ${v} ${by}`;
-    const known = this.#substituted.get(key);
+    let memo = this.#substituted.get(v);
+    if (!memo) this.#substituted.set(v, (memo = new Map()));
+    const key = id * 2 ** 26 + by;
+    const known = memo.get(key);
     if (known !== undefined) return known;
     const n = this.nodes[id];
     let result = id;
@@ -77,7 +79,7 @@ export class Store {
       const b = n.b < 0 ? -1 : this.substitute(n.b, v, by);
       result = this.node(n.k, n.name, args, a, b);
     }
-    this.#substituted.set(key, result);
+    memo.set(key, result);
     return result;
   }
 

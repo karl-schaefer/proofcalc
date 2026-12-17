@@ -1,0 +1,75 @@
+/** The proof tree on the page: drawn to fit, gone through line by line, with its lines explained. */
+import type { Tableau } from '../features/run.ts';
+import { estimate, justification, lastLine, linesOf, tableauList, tableauSvg } from './tableau-view.ts';
+import type { Measure } from './tableau-view.ts';
+import { details, h, toDom } from './vdom.ts';
+import type { Element as Markup } from './vdom.ts';
+
+/** Trees shrink this far before they scroll. */
+const MIN_SCALE = 0.75;
+
+const pen = document.createElement('canvas').getContext('2d');
+let family = '';
+const measure: Measure = (text, italic) => {
+  if (!pen) return estimate(text, italic);
+  family ||= getComputedStyle(document.documentElement).getPropertyValue('--math');
+  pen.font = `${italic ? 'italic ' : ''}17px ${family}`;
+  return pen.measureText(text).width;
+};
+
+const make = <T extends Element>(markup: Markup) => toDom(markup, document) as unknown as T;
+
+/** Fills the area, which must already be visible so that its width is known. */
+export function showTree(area: HTMLElement, { root }: Tableau): void {
+  const total = lastLine(root);
+  const lines = new Map(linesOf(root).map((l) => [String(l.id), l]));
+  const view = make<HTMLElement>(h('div', { class: 'tree scroll', tabindex: 0, role: 'group', 'aria-label': 'Proof tree' }));
+  const button = (label: string) => make<HTMLButtonElement>(h('button', { type: 'button' }, label));
+  const [previous, next, all] = ['Previous', 'Next', 'Show all'].map(button);
+  const slider = make<HTMLInputElement>(h('input', { type: 'range', min: 1, max: total, value: total, 'aria-label': 'Lines shown' }));
+  const naming = make<HTMLLabelElement>(h('label', {}, h('input', { type: 'checkbox' }), ' Rule names'));
+  const rules = naming.querySelector('input')!;
+  const note = document.createElement('output');
+  const controls = make<HTMLElement>(h('div', { class: 'steps' }));
+  controls.append(previous, slider, next, all, naming, note);
+  area.append(view, controls, toDom(details('As text', tableauList(root)), document));
+
+  const draw = () => {
+    const step = Number(slider.value);
+    const tree = make<SVGSVGElement>(tableauSvg(root, { step, rules: rules.checked, measure }));
+    const [width, height] = [Number(tree.getAttribute('width')), Number(tree.getAttribute('height'))];
+    const scale = Math.min(1, Math.max(MIN_SCALE, area.clientWidth / width));
+    tree.setAttribute('width', String(width * scale));
+    tree.setAttribute('height', String(height * scale));
+    const before = view.childElementCount > 0 ? view.scrollLeft : null;
+    view.replaceChildren(tree);
+    // At first the root is in the middle.
+    view.scrollLeft = before ?? Number(tree.querySelector('.formula')?.getAttribute('x')) * scale - view.clientWidth / 2;
+    previous.disabled = step === 1;
+    next.disabled = all.hidden = step === total;
+    explain(step < total ? String(step) : undefined);
+  };
+  /** Says where a line comes from and marks the lines it cites. */
+  const explain = (id?: string) => {
+    const line = id === undefined ? undefined : lines.get(id);
+    note.textContent = line ? `Line ${line.id}: ${justification(line)}` : `${total} lines`;
+    for (const g of view.querySelectorAll('g[data-line]')) {
+      g.classList.toggle('cited', line?.from.includes(Number(g.getAttribute('data-line'))) ?? false);
+    }
+  };
+  const go = (step: number) => {
+    slider.value = String(step);
+    draw();
+  };
+  previous.addEventListener('click', () => go(Number(slider.value) - 1));
+  next.addEventListener('click', () => go(Number(slider.value) + 1));
+  all.addEventListener('click', () => go(total));
+  slider.addEventListener('input', draw);
+  rules.addEventListener('change', draw);
+  view.addEventListener('mouseover', (event) => {
+    const id = (event.target as Element).closest('g[data-line]')?.getAttribute('data-line');
+    if (id) explain(id);
+  });
+  view.addEventListener('mouseleave', () => explain(Number(slider.value) < total ? slider.value : undefined));
+  draw();
+}

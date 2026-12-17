@@ -42,3 +42,19 @@ export function toDom(node: Child, doc: Document, svg = false): Node {
 
 /** All text below a node, without markup. */
 export const textOf = (node: Child): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
+
+// ----- common pieces -----
+
+/** A wide element that scrolls by itself instead of widening the page. */
+export const scroll = (content: Element): Element => h('div', { class: 'scroll' }, content);
+
+export const details = (summary: string, ...content: (Element | null)[]): Element =>
+  h('details', {}, h('summary', {}, summary), content.filter((c) => c !== null));
+
+export const table = (head: Child[], rows: (Child | Child[])[][]): Element => scroll(h('table', {},
+  h('thead', {}, h('tr', {}, head.map((c) => h('th', { scope: 'col' }, c)))),
+  h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, c)))))));
+
+/** "a", "a and b", "a, b and c" */
+export const listed = (items: Child[][]): Child[] =>
+  items.flatMap((item, i) => [...(i === 0 ? [] : [i === items.length - 1 ? ' and ' : ', ']), ...item]);

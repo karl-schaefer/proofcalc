@@ -3,7 +3,7 @@
  * formula centred on the axis of its branch, its world, and the lines it comes from.
  */
 import type { TraceLine, TraceNode } from '../tableau/prover.ts';
-import { show } from '../syntax/display.ts';
+import { show } from '../syntax/print.ts';
 import { isModal } from '../syntax/inspect.ts';
 import { h } from './vdom.ts';
 import type { Element } from './vdom.ts';
@@ -48,11 +48,11 @@ export function justification(l: TraceLine): string {
 }
 
 const nodes = (n: TraceNode): TraceNode[] => [n, ...n.children.flatMap(nodes)];
-const allLines = (root: TraceNode): TraceLine[] => nodes(root).flatMap((n) => n.lines);
+export const linesOf = (root: TraceNode): TraceLine[] => nodes(root).flatMap((n) => n.lines);
 /** World labels would only be noise in arguments without modal operators. */
 export const hasWorlds = (root: TraceNode): boolean =>
-  allLines(root).some((l) => l.to !== undefined || l.world > 0 || isModal([l.formula!]));
-export const lastLine = (root: TraceNode): number => Math.max(0, ...allLines(root).map((l) => l.id));
+  linesOf(root).some((l) => l.to !== undefined || l.world > 0 || isModal([l.formula!]));
+export const lastLine = (root: TraceNode): number => Math.max(0, ...linesOf(root).map((l) => l.id));
 
 /** A rectangle that must stay clear, relative to the axis and top of its subtree. */
 interface Area { left: number; right: number; top: number; bottom: number }

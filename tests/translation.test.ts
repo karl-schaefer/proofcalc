@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateSorted, translate, translateArgument, DESIGNATED } from '../src/translate/translate.ts';
+import { evaluateSorted, translate, translateArgument, DESIGNATED } from './translate.ts';
 import { isModal, modalDepth } from '../src/syntax/inspect.ts';
 import { parseFormula } from '../src/syntax/parser.ts';
 import { holds } from './oracles/evaluate.ts';

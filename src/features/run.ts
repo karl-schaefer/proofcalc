@@ -1,9 +1,10 @@
-/** A whole analysis, emitted part by part, and the tableau on demand. */
+/** Everything there is to say about an argument, part by part. */
 import type { Argument } from '../syntax/ast.ts';
 import { LOGICS } from '../logics.ts';
 import type { LogicName } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
-import type { Limits, TraceNode } from '../tableau/prover.ts';
+import type { Limits } from '../tableau/limits.ts';
+import type { TraceNode } from '../tableau/prover.ts';
 import { hasQuantifier } from '../syntax/inspect.ts';
 import {
   compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, minimalSets,
@@ -26,41 +27,42 @@ export interface Request {
   ms: number;
 }
 
-export type Part =
-  | { part: 'duplicates'; data: [number, number][] }
-  | { part: 'satisfiability'; data: Satisfiability }
-  | { part: 'validity'; data: Verdict }
-  | { part: 'conclusionAlone'; data: ConclusionAlone }
-  | { part: 'minimalSets'; data: MinimalSets }
-  | { part: 'minimalLogic'; data: MinimalLogic }
-  | { part: 'droppedPremises'; data: PerPremise[] }
-  | { part: 'independence'; data: PerPremise[] }
-  | { part: 'comparison'; data: Comparison };
-
-function engineFor({ logic, global, ms }: Request): Engine {
-  return new Engine({ conditions: LOGICS[logic], global, limits: { ms } });
+/** The parts of an analysis; those that do not apply are missing. */
+export interface Results {
+  validity?: Verdict;
+  tableau?: Tableau;
+  duplicates?: [number, number][];
+  satisfiability?: Satisfiability;
+  conclusionAlone?: ConclusionAlone;
+  minimalLogic?: MinimalLogic;
+  minimalSets?: MinimalSets;
+  droppedPremises?: PerPremise[];
+  independence?: PerPremise[];
+  comparison?: Comparison;
 }
 
-export function analyze(request: Request, emit: (part: Part) => void): void {
-  const engine = engineFor(request);
-  const { argument, second } = request;
+/** Computes the parts in the order in which a reader wants them: first the answer, then its proof. */
+export function analyze(request: Request, emit: (part: Results) => void): void {
+  const { argument, second, logic, global, ms } = request;
   const { premises, conclusion } = argument;
+  const engine = new Engine({ conditions: LOGICS[logic], global, limits: { ms } });
+  const verdict = validity(engine, argument);
+  emit({ validity: verdict });
+  if (verdict.status === 'valid') emit({ tableau: tableau(request) });
   const { duplicates } = distinctPremises(premises);
-  if (duplicates.length > 0) emit({ part: 'duplicates', data: duplicates });
-  if (premises.length > 0) emit({ part: 'satisfiability', data: satisfiability(engine, premises) });
-  emit({ part: 'validity', data: validity(engine, argument) });
-  emit({ part: 'conclusionAlone', data: conclusionAlone(engine, conclusion) });
+  if (duplicates.length > 0) emit({ duplicates });
+  if (premises.length > 0) emit({ satisfiability: satisfiability(engine, premises) });
+  emit({ conclusionAlone: conclusionAlone(engine, conclusion) });
+  const weakest = minimalLogic(engine, argument);
+  if (weakest) emit({ minimalLogic: weakest });
   if (premises.length > 0) {
     // The subset search as a whole gets ten times the time of one query.
-    emit({ part: 'minimalSets', data: minimalSets(engine, argument, Date.now() + 10 * request.ms) });
+    emit({ minimalSets: minimalSets(engine, argument, Date.now() + 10 * ms) });
+    emit({ droppedPremises: droppedPremises(engine, argument) });
+    emit({ independence: independence(engine, premises) });
   }
-  const logic = minimalLogic(engine, argument);
-  if (logic) emit({ part: 'minimalLogic', data: logic });
-  if (premises.length > 0) {
-    emit({ part: 'droppedPremises', data: droppedPremises(engine, argument) });
-    emit({ part: 'independence', data: independence(engine, premises) });
-  }
-  if (second) emit({ part: 'comparison', data: compare(engine, argument, second) });
+  if (second) emit({ comparison: compare(engine, argument, second) });
+  if (verdict.status !== 'valid') emit({ tableau: drawnTableau(request) });
 }
 
 export interface Tableau {
@@ -111,11 +113,4 @@ export function drawnTableau(request: Request): Tableau {
     if (countermodel(result, { premises, conclusion, conditions: LOGICS[logic], global })?.status === 'invalid') return shown();
   }
   return ordinary;
-}
-
-/** The answer alone: the verdict, and the proof if there is one. */
-export function answer(request: Request, emit: (part: Part) => void): Tableau | null {
-  const verdict = validity(engineFor(request), request.argument);
-  emit({ part: 'validity', data: verdict });
-  return verdict.status === 'valid' ? tableau(request) : null;
 }
