@@ -4,8 +4,8 @@ A logic calculator for philosophers that runs entirely in the browser:
 propositional, first-order (identity, functions) and normal modal logic with
 constant domains. <https://karl-schaefer.github.io/proofcalc/>
 
-Every answer is *valid* (closed tableau), *invalid* (a checked countermodel) or
-*unknown*.
+Every answer is *valid* (with a proof tree), *invalid* (with a checked
+countermodel) or *unknown*.
 
     npm ci
     npm run check   # typecheck

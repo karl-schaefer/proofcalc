@@ -158,3 +158,5 @@
 - ui-25 done: World graphs show reflexive loops and two-way arrows legibly
 - ui-26 done: Tableau is computed only when the reader asks for it
 - ui-27 done: Submitting with Ctrl+Enter runs the analysis and progress is announced
+- Redesign: proof trees laid out in columns and pruned, answer first, further analysis in sentences, typing of symbols, 37 new examples.
+  Design rules are in docs/spec/design.md (rewritten on request), decisions and conflicts with frozen features in docs/DECISIONS.md.
