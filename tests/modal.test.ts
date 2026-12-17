@@ -6,9 +6,9 @@ import { Relation } from '../src/tableau/frame.ts';
 import { solve } from '../src/features/solve.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
 import { print } from '../src/syntax/print.ts';
-import { CONDITIONS, LOGICS, LOGIC_NAMES } from '../src/logics.ts';
+import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
 import type { Condition, LogicName } from '../src/logics.ts';
-import { agreesWithKripke } from './support.ts';
+import { agreesWithKripke, CONDITIONS } from './support.ts';
 import { randomFormula, rng } from './oracles/random.ts';
 
 const verdict = (s: string, logic: LogicName = 'K', global = false) => {

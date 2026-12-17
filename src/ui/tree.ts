@@ -12,7 +12,7 @@ const pen = document.createElement('canvas').getContext('2d');
 let family = '';
 const measure: Measure = (text, italic) => {
   if (!pen) return estimate(text, italic);
-  family ||= getComputedStyle(document.documentElement).getPropertyValue('--math');
+  family ||= getComputedStyle(document.body).getPropertyValue('--math');
   pen.font = `${italic ? 'italic ' : ''}17px ${family}`;
   return pen.measureText(text).width;
 };

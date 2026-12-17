@@ -99,8 +99,9 @@ function annotate(node: TraceNode, conditions: Condition[], hideAccess: boolean,
       continue;
     }
     const line: Line = { ...raw, from, needs: [] };
-    if (/^(□|¬◇)/.test(line.rule) && source) {
-      const arrow = arrows.find((r) => r.world === source.world && r.to === line.world);
+    if (/^(□|¬◇)|domains$/.test(line.rule) && source) {
+      const back = line.rule === 'shrinking domains';
+      const arrow = arrows.find((r) => r.world === (back ? line : source).world && r.to === (back ? source : line).world);
       if (arrow) line.from = [from[0], arrow.id];
     }
     put(line);
@@ -318,5 +319,3 @@ export function present(root: TraceNode, closed: boolean, conditions: Condition[
   if (hideAccess) tree = withoutAccess(tree);
   return tidy(tree, argument);
 }
-
-export const countLines = (t: TraceNode): number => t.lines.length + t.children.reduce((n, c) => n + countLines(c), 0);

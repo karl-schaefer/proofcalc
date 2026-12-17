@@ -1,10 +1,10 @@
 /** Features 1–8 of docs/spec/features.md, each a set of queries to the engine. */
 import type { Argument, Formula } from '../syntax/ast.ts';
 import { print } from '../syntax/print.ts';
-import { isModal } from '../syntax/inspect.ts';
-import { LOGICS } from '../logics.ts';
-import type { LogicName } from '../logics.ts';
-import { holdsAt, inFrameClass } from '../model/check.ts';
+import { hasQuantifier, isModal, signature } from '../syntax/inspect.ts';
+import { DOMAIN_NAMES, LOGIC_NAMES, LOGICS } from '../logics.ts';
+import type { Domains, LogicName } from '../logics.ts';
+import { holdsAt, inDomainClass, inFrameClass } from '../model/check.ts';
 import type { Model } from '../model/model.ts';
 import type { Engine } from './engine.ts';
 import type { Verdict } from './solve.ts';
@@ -123,32 +123,55 @@ export const STRONGER: Record<LogicName, LogicName[]> = {
   S5: [],
 };
 
+export interface Setting { logic: LogicName; domains: Domains }
+
 export interface MinimalLogic {
-  status: Record<LogicName, Status>;
-  minima: LogicName[];
-  /** False if an unknown verdict leaves open that a weaker logic suffices. */
+  /** Only the row for constant domains if there are no quantifiers. */
+  status: Partial<Record<Domains, Record<LogicName, Status>>>;
+  minima: Setting[];
+  /** False if an unknown verdict leaves open that a weaker setting suffices. */
   certain: boolean;
 }
 
+/** With a symmetric relation, domains that grow also shrink. */
+const symmetric = (l: LogicName) => l === 'B' || l === 'S5';
+
+/** Is every model of b a model of a? Then what is valid in a is valid in b. */
+const covers = (a: Setting, b: Setting): boolean =>
+  (a.logic === b.logic || STRONGER[a.logic].includes(b.logic))
+  && (a.domains === b.domains || a.domains === 'varying' || b.domains === 'constant'
+    || (symmetric(b.logic) && a.domains !== 'constant' && b.domains !== 'varying'));
+
 export function minimalLogic(engine: Engine, { premises, conclusion }: Argument): MinimalLogic | null {
-  if (!isModal([...premises, conclusion])) return null;
-  const names = Object.keys(LOGICS) as LogicName[];
-  const status: Partial<Record<LogicName, Status>> = {};
-  // S5 first: if it fails there, its countermodel refutes every weaker logic.
-  for (const logic of ['S5', ...names.filter((l) => l !== 'S5')] as LogicName[]) {
-    if (status[logic]) continue;
-    const v = engine.ask(premises, conclusion, LOGICS[logic]);
-    status[logic] = v.status;
-    if (v.status === 'valid') for (const l of STRONGER[logic]) status[l] = 'valid';
-    if (v.status === 'invalid') {
-      for (const l of names) if (inFrameClass(v.model, LOGICS[l])) status[l] = 'invalid';
+  const formulas = [...premises, conclusion];
+  if (!isModal(formulas)) return null;
+  const named = signature(formulas).funcs.size > 0;
+  /** Of settings that come to the same, the one to speak of. */
+  const usual = ({ logic, domains }: Setting): Setting => (!symmetric(logic) || domains === 'constant' || domains === 'varying'
+    ? { logic, domains } : { logic, domains: named ? 'growing' : 'constant' });
+  const rows = formulas.some(hasQuantifier) ? DOMAIN_NAMES : DOMAIN_NAMES.slice(0, 1);
+  const table = rows.flatMap((domains) => LOGIC_NAMES.map((logic) => ({ logic, domains })));
+  const settings = table.filter((x) => usual(x).domains === x.domains);
+  const known = new Map<Setting, Status>();
+  // First the strongest: if the argument fails there, the countermodel refutes the others too. Then the weakest.
+  const [first, last] = [(x: Setting) => x.logic === 'S5' && x.domains === 'constant', (x: Setting) => x.logic === 'K' && x.domains === rows.at(-1)];
+  for (const x of [...settings.filter(first), ...settings.filter(last), ...settings]) {
+    if (known.has(x)) continue;
+    const v = engine.ask(premises, conclusion, LOGICS[x.logic], x.domains);
+    known.set(x, v.status);
+    for (const y of settings) {
+      if (v.status === 'valid' && covers(x, y)) known.set(y, 'valid');
+      if (v.status === 'invalid' && inFrameClass(v.model, LOGICS[y.logic]) && inDomainClass(v.model, y.domains)) known.set(y, 'invalid');
     }
   }
-  const all = status as Record<LogicName, Status>;
-  const weaker = (l: LogicName) => names.filter((w) => STRONGER[w].includes(l));
-  const minima = names.filter((l) => all[l] === 'valid' && weaker(l).every((w) => all[w] !== 'valid'));
-  const certain = names.every((l) => all[l] !== 'unknown' || minima.some((m) => STRONGER[m].includes(l)));
-  return { status: all, minima, certain };
+  const valid = settings.filter((x) => known.get(x) === 'valid');
+  const minima = valid.filter((x) => !valid.some((y) => y !== x && covers(y, x)));
+  const status: MinimalLogic['status'] = {};
+  for (const x of table) {
+    const { domains } = usual(x);
+    (status[x.domains] ??= {} as Record<LogicName, Status>)[x.logic] = known.get(settings.find((y) => y.logic === x.logic && y.domains === domains)!)!;
+  }
+  return { status, minima, certain: settings.every((x) => known.get(x) !== 'unknown' || minima.some((m) => covers(m, x))) };
 }
 
 export interface PerPremise {

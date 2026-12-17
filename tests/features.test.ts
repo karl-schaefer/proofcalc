@@ -13,7 +13,6 @@ import { Controller } from '../src/features/controller.ts';
 import type { Event, WorkerLike } from '../src/features/controller.ts';
 import { solve } from '../src/features/solve.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
-import { printArgument } from '../src/syntax/print.ts';
 import type { Argument, Formula } from '../src/syntax/ast.ts';
 import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
 import type { LogicName } from '../src/logics.ts';
@@ -21,6 +20,7 @@ import { refutes } from './oracles/evaluate.ts';
 import { truthTableValid } from './oracles/truthtable.ts';
 import { findKripkeCountermodel } from './oracles/kripke.ts';
 import { randomFormula, rng } from './oracles/random.ts';
+import { printArgument } from './support.ts';
 
 const engine = (logic: LogicName = 'K', extra: Partial<Settings> = {}) =>
   new Engine({ conditions: LOGICS[logic], global: false, ...extra });
@@ -124,7 +124,7 @@ test('features-08 unknown subqueries are marked', () => {
 });
 
 test('features-09 weakest logics', () => {
-  const minima = (s: string) => minimalLogic(engine(), arg(s))!.minima;
+  const minima = (s: string) => minimalLogic(engine(), arg(s))!.minima.map((m) => m.logic);
   assert.deepEqual(minima('□p ⊨ ◇p'), ['D']);
   assert.deepEqual(minima('□p ⊨ p'), ['T']);
   assert.deepEqual(minima('p ⊨ □◇p'), ['B']);
@@ -144,19 +144,19 @@ test('features-10 minimal logic agrees with asking all seven', () => {
     const result = minimalLogic(engine(), argument)!;
     for (const l of LOGIC_NAMES) {
       const direct = solve({ ...argument, conditions: LOGICS[l], global: false }).status;
-      assert.equal(result.status[l], direct, `${l}: ${printArgument(argument.premises, argument.conclusion)}`);
+      assert.equal(result.status.constant![l], direct, `${l}: ${printArgument(argument.premises, argument.conclusion)}`);
     }
   }
 });
 
 test('features-11 incomparable minima and no logic at all', () => {
   const two = minimalLogic(engine(), arg('⊨ (p → □◇p) ∨ (□q → □□q)'))!;
-  assert.deepEqual(two.minima, ['B', 'K4']);
+  assert.deepEqual(two.minima, [{ logic: 'B', domains: 'constant' }, { logic: 'K4', domains: 'constant' }]);
   assert.ok(two.certain);
   const e = engine();
   const never = minimalLogic(e, arg('◇p ⊨ □p'))!;
   assert.deepEqual([never.minima, never.certain, e.solved], [[], true, 1]);
-  assert.ok(Object.values(never.status).every((s) => s === 'invalid'));
+  assert.ok(Object.values(never.status.constant!).every((s) => s === 'invalid'));
 });
 
 test('features-12 no minimal logic without modal operators', () => {
@@ -255,7 +255,7 @@ test('features-24 global mode applies to every feature', () => {
   const all = parts(request('p, q ⊨ □p', { global: true, second: arg('p ⊨ □□p') }));
   assert.equal(part(all, 'validity').status, 'valid');
   assert.deepEqual(part(all, 'minimalSets').sets.map((s) => s.premises), [[0]]);
-  assert.deepEqual(part(all, 'minimalLogic').minima, ['K']);
+  assert.deepEqual(part(all, 'minimalLogic').minima.map((m) => m.logic), ['K']);
   assert.deepEqual(part(all, 'droppedPremises').map((d) => d.verdict.status), ['invalid', 'valid']);
   assert.equal(part(all, 'comparison').second, 'valid');
   assert.equal(part(parts(request('p ⊨ □p')), 'validity').status, 'invalid');

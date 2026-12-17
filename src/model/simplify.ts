@@ -9,6 +9,7 @@ function restrictWorlds(m: Model, keep: number[]): Model {
   return {
     ...m,
     worlds: keep.length,
+    exists: m.exists && keep.map((w) => m.exists![w]),
     access: m.access.filter(([a, b]) => index.has(a) && index.has(b)).map(([a, b]) => [index.get(a)!, index.get(b)!]),
     preds: Object.fromEntries(Object.entries(m.preds).map(([name, rows]) =>
       [name, rows.filter((r) => index.has(r[0])).map(([w, ...rest]) => [index.get(w)!, ...rest])])),
@@ -20,6 +21,7 @@ function removeElement(m: Model, gone: number): Model {
   return {
     ...m,
     domain: m.domain - 1,
+    exists: m.exists?.map((here) => here.filter((d) => d !== gone).map(down)),
     preds: Object.fromEntries(Object.entries(m.preds).map(([name, rows]) =>
       [name, rows.filter((r) => !r.slice(1).includes(gone)).map(([w, ...rest]) => [w, ...rest.map(down)])])),
     funcs: Object.fromEntries(Object.entries(m.funcs).map(([name, rows]) =>

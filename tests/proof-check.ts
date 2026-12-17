@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import type { Formula, Term } from '../src/syntax/ast.ts';
-import type { Condition } from '../src/logics.ts';
+import type { Condition, Domains } from '../src/logics.ts';
 import type { TraceLine, TraceNode } from '../src/tableau/prover.ts';
 
 const not = (a: Formula): Formula => ({ k: 'not', a });
@@ -95,10 +95,11 @@ function contradictory(path: TraceLine[]): boolean {
   });
 }
 
-export interface Given { premises: Formula[]; conclusion: Formula; conditions: Condition[]; global: boolean; universal: boolean }
+export interface Given { premises: Formula[]; conclusion: Formula; conditions: Condition[]; global: boolean; universal: boolean; domains?: Domains }
 
 export function checkProof(root: TraceNode, given: Given, closed = true): void {
-  const { premises, conclusion, conditions, global, universal } = given;
+  const { premises, conclusion, conditions, global, universal, domains = 'constant' } = given;
+  const existing = (f: Formula): Term | null => (f.k === 'atom' && f.name === 'E!' ? f.args[0] : null);
   const constantsIn = (x: unknown) => new Set([...JSON.stringify(x).matchAll(/"k":"fn","name":"([^"]+)"/g)].map((m) => m[1]));
   const line = (l: TraceLine, path: TraceLine[]): void => {
     const about = `line ${l.id}: ${JSON.stringify(l)}`;
@@ -120,6 +121,16 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       return;
     }
     const f = read(l);
+    const thing = existing(f);
+    if (thing && l.rule === 'nonempty domain') {
+      assert.ok(thing.k === 'fn' && !constantsIn([premises, conclusion, path]).has(thing.name), about);
+      return;
+    }
+    if (thing && l.rule.endsWith('domains')) {
+      const [x, y] = domains === 'growing' ? [a.world, l.world] : [l.world, a.world];
+      assert.ok(domains !== 'varying' && same(read(a), f) && (universal || (b?.world === x && b.to === y)), about);
+      return;
+    }
     if (l.from.length === 0) {
       const start = l.world === 0 || global;
       assert.ok((start && premises.some((p) => same(p, f))) || (l.world === 0 && same(f, not(conclusion))), about);
@@ -128,6 +139,11 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
     const g = read(a);
     const inner = g.k === 'not' ? g.a : g;
     const positive = g.k !== 'not';
+    if (thing) { // the first of the two lines a witness rule writes
+      assert.ok(l.world === a.world && (inner.k === 'ex') === positive && (inner.k === 'ex' || inner.k === 'all'), about);
+      assert.ok(thing.k === 'fn' && !constantsIn([premises, conclusion, path]).has(thing.name), about);
+      return;
+    }
     const signed = (h: Formula) => (positive ? h : not(h));
     if (l.world === a.world && inner.k !== 'box' && inner.k !== 'dia') {
       if (parts(g).some((h) => same(h, f))) return;
@@ -138,7 +154,10 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       if ((inner.k === 'ex') === positive && found.term) {
         assert.equal(found.term.k, 'fn');
         const name = (found.term as { name: string }).name;
-        assert.ok(!constantsIn([premises, conclusion, path]).has(name), `${about}: ${name} is not new`);
+        const before = path.filter((p) => domains === 'constant' || !(p.from[0] === a.id && same(existing(read(p)), found.term)));
+        assert.ok(!constantsIn([premises, conclusion, before]).has(name), `${about}: ${name} is not new`);
+      } else if (domains !== 'constant' && found.term) {
+        assert.ok(b?.world === l.world && same(existing(read(b)), found.term), `${about}: nothing says that the individual exists`);
       }
       return;
     }

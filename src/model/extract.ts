@@ -37,5 +37,10 @@ export function extractModel(branch: Branch, conditions: Condition[]): Model {
     seen.add(key);
     (funcs[name] ??= []).push([...args, cls]);
   }
-  return { worlds: kept.length, access: relation.arrows(), domain: Math.max(1, branch.classes), preds, funcs };
+  const domain = Math.max(1, branch.classes);
+  const model: Model = { worlds: kept.length, access: relation.arrows(), domain, preds, funcs };
+  // Where nothing is said to exist, nothing is said about everything either.
+  const exists = kept.map((w) => branch.worlds[w].here).map((here) => (here && here.length === 0 ? [0] : here));
+  if (exists.every((here) => here !== undefined) && exists.some((here) => here.length < domain)) model.exists = exists;
+  return model;
 }

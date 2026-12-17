@@ -125,13 +125,14 @@ export const LATTICE_EDGES: [LogicName, LogicName][] = [
   ['K', 'D'], ['K', 'K4'], ['D', 'T'], ['T', 'B'], ['T', 'S4'], ['K4', 'S4'], ['B', 'S5'], ['S4', 'S5'],
 ];
 
-export function lattice({ status, minima }: MinimalLogic): Element {
+/** The seven logics; for arguments to which domains do not matter. */
+export function lattice({ status: { constant: status }, minima }: MinimalLogic): Element {
   const shapes = LATTICE_EDGES.map(([a, b]) =>
     line([PLACES[a][0], PLACES[a][1] - 14], [PLACES[b][0], PLACES[b][1] + 10]));
   for (const [name, [x, y]] of Object.entries(PLACES) as [LogicName, Point][]) {
-    const weakest = minima.includes(name);
+    const weakest = minima.some((m) => m.logic === name);
     if (weakest) shapes.push(h('rect', { x: x - 75, y: y - 16, width: 150, height: 26, fill: 'none', stroke: '#000' }));
-    shapes.push(h('text', { x, y: y + 2, 'text-anchor': 'middle' }, `${name}: ${status[name]}${weakest ? ' (weakest)' : ''}`));
+    shapes.push(h('text', { x, y: y + 2, 'text-anchor': 'middle' }, `${name}: ${status![name]}${weakest ? ' (weakest)' : ''}`));
   }
   return svg(380, 280, 'Lattice of the logics K, D, T, B, K4, S4, S5; stronger logics are higher', ...shapes);
 }

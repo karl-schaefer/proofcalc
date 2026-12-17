@@ -4,7 +4,7 @@ import { prove } from '../src/tableau/prover.ts';
 import type { TraceNode } from '../src/tableau/prover.ts';
 import { solve } from '../src/features/solve.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
-import { print, printArgument } from '../src/syntax/print.ts';
+import { print } from '../src/syntax/print.ts';
 import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
 import type { LogicName } from '../src/logics.ts';
 import { IDENTITY, MODAL, QUANTIFIERS } from './oracles/curated.ts';
@@ -12,6 +12,7 @@ import type { Case } from './oracles/curated.ts';
 import { refutes } from './oracles/evaluate.ts';
 import { findFiniteCountermodel } from './oracles/finite.ts';
 import { randomFormula, rng } from './oracles/random.ts';
+import { printArgument } from './support.ts';
 
 const run = (s: string, logic: LogicName = 'K', global = false, ms = 5000) => {
   const a = parseArgument(s);

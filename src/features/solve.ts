@@ -7,7 +7,6 @@ import type { Options, Result } from '../tableau/prover.ts';
 import { isCountermodel } from '../model/check.ts';
 import type { Query } from '../model/check.ts';
 import { extractModel } from '../model/extract.ts';
-import { collapse, expand } from '../model/single.ts';
 import { simplify } from '../model/simplify.ts';
 import type { Model } from '../model/model.ts';
 
@@ -26,8 +25,8 @@ export function countermodel(result: Result, query: Query): Verdict | null {
   return { status: 'invalid', model: simplify(model, query) };
 }
 
-/** Time for the first, quick look at a quantified argument. */
-const QUICK_MS = 50;
+/** Enough for most arguments; what takes more is usually a search without end. */
+const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12, terms: 14 };
 
 /**
  * Decides whether the premises entail the conclusion; with a null conclusion,
@@ -35,28 +34,28 @@ const QUICK_MS = 50;
  * model of them.
  *
  * With quantifiers the ordinary search may go on for ever although a small model
- * exists. Both searches therefore first get a moment each, and then the time there is.
+ * exists. Both searches therefore first stay small, and then get the time there is.
  */
 export function solve(query: Query, limits: Partial<Limits> = {}): Verdict {
-  const { premises, conclusion, conditions, global } = query;
+  const { premises, conclusion, conditions, global, domains } = query;
   const ms = limits.ms ?? DEFAULT_LIMITS.ms;
   const deadline = Date.now() + ms;
-  const options: Options = { conditions, global };
+  const options: Options = { conditions, global, domains };
   let reason = 'no verdict';
 
-  const ordinary = (time: number): Verdict | null => {
-    const result = prove(premises, conclusion, { ...options, limits: { ...limits, ms: time } });
+  const ordinary = (time: number, effort: Partial<Limits> = {}): Verdict | null => {
+    const result = prove(premises, conclusion, { ...options, limits: { ...effort, ...limits, ms: time } });
     if (result.status === 'closed') return { status: 'valid' };
     if (result.status === 'unknown') reason = result.reason;
     return countermodel(result, query);
   };
-  /** Looks for a model with at most 1, 2, … new individuals. */
-  const finite = (until: number): Verdict | null => {
+  /** Looks for a model with at most 1, 2, … individuals. */
+  const finite = (until: number, effort: Partial<Limits> = {}): Verdict | null => {
     for (let n = 1; n <= MAX_FINITE_DOMAIN; n++) {
       const left = until - Date.now();
       if (left <= 0) break;
       const result = prove(premises, conclusion, {
-        ...options, maxDomain: n, limits: { ...limits, ms: left, lines: 800, worlds: 30, terms: 3 * n + 6 },
+        ...options, maxDomain: n, limits: { ...limits, ms: left, lines: 800, worlds: 30, ...effort, terms: 60 },
       });
       const found = countermodel(result, query);
       if (found?.status === 'invalid') return found;
@@ -64,18 +63,10 @@ export function solve(query: Query, limits: Partial<Limits> = {}): Verdict {
     return null;
   };
 
-  const formulas = [...premises, ...(conclusion ? [conclusion] : [])];
-  const single = (): Verdict | null => {
-    const result = prove(premises.map(collapse), conclusion && collapse(conclusion), { ...options, limits: { ...limits, ms: QUICK_MS } });
-    if (result.status !== 'open') return null;
-    const model = expand(extractModel(result.branch, conditions), formulas);
-    return isCountermodel(model, query) ? { status: 'invalid', model: simplify(model, query) } : null;
-  };
-
-  const quantified = formulas.some(hasQuantifier);
+  const quantified = [...premises, ...(conclusion ? [conclusion] : [])].some(hasQuantifier);
   const verdict = quantified
-    ? ordinary(Math.min(QUICK_MS, ms / 4)) ?? single() ?? finite(Date.now() + Math.min(QUICK_MS, ms / 4))
-      ?? (reason === TIME_UP ? ordinary((deadline - Date.now()) / 2) : null) ?? finite(deadline)
+    ? ordinary(ms / 4, QUICK) ?? finite(Date.now() + ms / 4, QUICK)
+      ?? ordinary((deadline - Date.now()) / 2) ?? finite(deadline)
     : ordinary(ms);
   return verdict ?? { status: 'unknown', reason };
 }

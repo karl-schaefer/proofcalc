@@ -1,8 +1,10 @@
-/** A Kripke model with a constant domain {0, …, domain-1}. World 0 is designated. */
+/** A Kripke model with the individuals {0, …, domain-1}. World 0 is designated. */
 export interface Model {
   worlds: number;
   access: [number, number][];
   domain: number;
+  /** The individuals that exist at each world; all of them if missing. */
+  exists?: number[][];
   /** Predicate extensions as tuples [world, ...elements]. */
   preds: Record<string, number[][]>;
   /** Function tables as tuples [...arguments, value]; missing entries are 0. */

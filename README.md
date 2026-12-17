@@ -2,7 +2,7 @@
 
 A logic calculator for philosophers that runs entirely in the browser:
 propositional, first-order (identity, functions) and normal modal logic with
-constant domains. <https://karl-schaefer.github.io/proofcalc/>
+constant, growing, shrinking or varying domains. <https://karl-schaefer.github.io/proofcalc/>
 
 Every answer is *valid* (with a proof tree), *invalid* (with a checked
 countermodel) or *unknown*.

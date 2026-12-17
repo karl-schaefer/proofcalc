@@ -1,26 +1,29 @@
 /** Turns results into sentences and tables. */
 import type { Formula } from '../syntax/ast.ts';
 import { show, showArgument } from '../syntax/print.ts';
-import { isModal } from '../syntax/inspect.ts';
-import { FRAMES } from '../logics.ts';
-import type { LogicName } from '../logics.ts';
+import { domainsMatter, isModal } from '../syntax/inspect.ts';
+import { DOMAIN_NAMES, DOMAINS, FRAMES, LOGIC_NAMES } from '../logics.ts';
+import type { Domains } from '../logics.ts';
 import type { Request, Results, Tableau } from '../features/run.ts';
 import type { Verdict } from '../features/solve.ts';
-import type { MinimalLogic, MinimalSets, PerPremise, Comparison } from '../features/analysis.ts';
+import type { Comparison, ConclusionAlone, MinimalLogic, MinimalSets, PerPremise, Satisfiability, Setting } from '../features/analysis.ts';
+import { EXISTS } from '../syntax/ast.ts';
 import { lattice } from './graph.ts';
+import { linesOf } from './tableau-view.ts';
 import { math } from './math.ts';
 import { isPropositional, modelView, valuation } from './model-view.ts';
 import { details, h, listed, scroll, table } from './vdom.ts';
 import type { Child, Element } from './vdom.ts';
 
 export interface Context extends Request {
-  /** The address of the same argument in another logic. */
-  href?: (logic: LogicName) => string;
+  /** The address of the same argument with other settings. */
+  href?: (setting: Setting) => string;
 }
 
 const p = (...content: (Child | Child[] | null)[]) => h('p', {}, ...content);
 const formulasOf = ({ argument: { premises, conclusion } }: Context): Formula[] => [...premises, conclusion];
-const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}` : '');
+const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}${domainsMatter(c.argument, c.second) ? withDomains(c.domains) : ''}` : '');
+const withDomains = (d?: Domains) => (d && d !== 'constant' ? ` with ${d} domains` : '');
 const WORD = { valid: 'Valid', invalid: 'Invalid', unknown: 'Unknown' };
 
 /**
@@ -71,14 +74,16 @@ export const countermodelView = (v: Verdict, c: Context): Element | null =>
 
 /** What the drawn tree shows, if that needs saying. */
 export function tableauSummary(t: Tableau, v?: Verdict): string {
-  const access = t.universal ? ' In S5 all worlds see each other, so the tree does not mention accessibility.' : '';
+  const exists = linesOf(t.root).some((l) => l.formula?.k === 'atom' && l.formula.name === EXISTS);
+  const access = (exists ? ' E!a says that a exists at the world.' : '')
+    + (t.universal ? ' In S5 all worlds see each other, so the tree does not mention accessibility.' : '');
   if (t.status === 'closed') return access.trim();
   if (t.status === 'open') {
     const rest = 'A branch stays open although every rule has been applied, and so describes a countermodel; the model above is this one '
       + `made as small as possible. Branches after it were not continued.${access}`;
     return t.bound === undefined ? rest
-      : 'With the usual rules this tree would never end, because they ask for ever new individuals. Here the rules for '
-        + `∃ and ¬∀ also branch over the individuals already named. ${rest}`;
+      : 'With the usual rules this tree would never end, because they ask for ever new individuals. Here only '
+        + `${t.bound} individual${t.bound === 1 ? ' is' : 's are'} allowed, and new terms may stand for old ones. ${rest}`;
   }
   if (v?.status === 'invalid') {
     return `The usual rules do not finish this tree (${t.reason}); this is its beginning. The countermodel above comes from `
@@ -99,103 +104,91 @@ function named(c: Context, i: number): Child[] {
 const premisesNamed = (c: Context, indices: number[], word = 'premise'): Child[] =>
   [indices.length > 1 ? `${word}s ` : `${word} `, ...listed(indices.map((i) => named(c, i)))];
 
+function consistencyView(s: Satisfiability, c: Context): Element[] {
+  const one = c.argument.premises.length === 1;
+  if (s.satisfiable === 'unknown') return [p(`Whether the premises can be true together is unknown (${s.reason}).`)];
+  if (s.satisfiable === 'no') return [p(one ? 'The premise is contradictory.' : 'The premises contradict each other.')];
+  return [p(one ? 'The premise can be true.' : 'The premises can all be true together.'),
+    details('Model', modelView(s.model, c.argument.premises))];
+}
+
 function minimalSetsView({ sets, complete }: MinimalSets, c: Context, kept: number): Element[] {
-  const result: Element[] = [];
   const certain = sets.every((s) => s.certain);
-  const unsure = certain ? '' : ' Perhaps even fewer would do: some searches ended without an answer.';
-  if (sets.length === 1) {
-    const used = sets[0].premises;
-    const idle = c.argument.premises.map((_, i) => i).filter((i) => !used.includes(i));
-    if (used.length === 0) result.push(p('The conclusion is a logical truth, so it needs no premises.'));
-    else if (used.length < kept) {
-      result.push(p(...premisesNamed(c, used, 'Premise'), used.length > 1 ? ' suffice; ' : ' suffices; ',
-        ...premisesNamed(c, idle), idle.length > 1 ? ' are not needed.' : ' is not needed.', unsure));
-    } else if (kept > 1) {
-      return [p(certain ? `${kept === 2 ? 'Both' : `All ${kept}`} premises are needed.`
-        : 'No smaller set of premises was shown to suffice, but some searches ended without an answer.')];
-    }
-  } else if (sets.length > 1) {
-    result.push(p(`There are ${sets.length} minimal sets of premises, each enough for the conclusion.${unsure}`),
-      table(['Premises that suffice'], sets.map((s) => [listed(s.premises.map((i) => named(c, i)))])));
+  const doubt = certain ? '' : ' Perhaps even fewer would do: some searches ended without an answer.';
+  const missing = complete ? [] : [p('Not every set of premises could be examined, so there may be further minimal ones.')];
+  if (sets.length > 1) {
+    return [p(`There are ${sets.length} minimal sets of premises; each is enough by itself.${doubt}`),
+      table(['Premises that suffice'], sets.map((s) => [listed(s.premises.map((i) => named(c, i)))])), ...missing];
   }
-  if (!complete) result.push(p('Not every set of premises could be examined, so there may be further minimal ones.'));
-  return result;
+  const used = sets[0]?.premises;
+  if (!used) return missing;
+  if (used.length === 0) return [p('None: the conclusion is a logical truth.')];
+  const repeated = new Set(c.argument.premises.map((f) => show(f)).flatMap((f, i, all) => (all.indexOf(f) < i ? [i] : [])));
+  const idle = c.argument.premises.map((_, i) => i).filter((i) => !used.includes(i) && !repeated.has(i));
+  if (idle.length > 0) {
+    return [p(...premisesNamed(c, idle, 'Premise'), idle.length > 1 ? ' are' : ' is', ' not needed; ', ...premisesNamed(c, used),
+      used.length > 1 ? ' suffice.' : ' suffices.', doubt), ...missing];
+  }
+  if (!certain) return [p('No smaller set of premises was shown to suffice, but some searches ended without an answer.')];
+  return [p(kept === 1 ? 'The premise is needed.' : `${kept === 2 ? 'Both' : `All ${kept}`} premises are needed.`), ...missing];
 }
 
 /**
- * Premise by premise. A premise is needed only if the argument is valid with it:
- * an invalid argument does not become invalid by losing one.
+ * Premise by premise: is the argument valid without it, and does it follow from the
+ * others? An invalid argument does not become invalid by losing a premise, so there
+ * only the second question is asked.
  */
 export function premiseTable(dropped: PerPremise[], independence: PerPremise[] | undefined, v: Verdict, c: Context): Element {
   const without = (w: Verdict): Child[] => {
-    if (w.status === 'valid') return ['Not needed: valid without it.'];
-    if (w.status === 'unknown') return ['Unknown.'];
-    if (v.status === 'invalid') return ['Invalid with or without it.'];
-    return [v.status === 'valid' ? 'Needed: invalid without it.' : 'Invalid without it.',
-      details('Countermodel', modelView(w.model, formulasOf(c)))];
+    if (w.status === 'valid') return ['still valid'];
+    if (w.status === 'unknown') return ['unknown'];
+    return [details('invalid', modelView(w.model, formulasOf(c)))];
   };
   const others = (w: Verdict): Child[] => {
-    if (w.status === 'valid') return ['Follows from them.'];
-    if (w.status === 'unknown') return ['Unknown.'];
-    return ['Independent.', details('Model where only it fails', modelView(w.model, c.argument.premises))];
+    if (w.status === 'valid') return ['yes, so it is redundant'];
+    if (w.status === 'unknown') return ['unknown'];
+    return [details('no', modelView(w.model, c.argument.premises))];
   };
-  return table(['Premise', 'Without it', ...(independence ? ['Given the others'] : [])],
+  const asked = v.status !== 'invalid';
+  return table(['Premise', ...(asked ? ['Without it'] : []), ...(independence ? [dropped.length > 1 ? 'Follows from the others' : 'Logical truth'] : [])],
     dropped.map(({ premise: i, verdict }, n) => [
-      [`${i + 1}. `, math(show(c.argument.premises[i]))], without(verdict),
+      [`${i + 1}. `, math(show(c.argument.premises[i]))], ...(asked ? [without(verdict)] : []),
       ...(independence ? [others(independence[n].verdict)] : []),
     ]));
 }
 
-function premisesView(r: Results, v: Verdict, c: Context): Element[] {
-  const result: Element[] = [];
-  const kept = c.argument.premises.length - (r.duplicates?.length ?? 0);
-  if (r.duplicates) result.push(p(r.duplicates.map(([i, j]) => `Premise ${i + 1} repeats premise ${j + 1}.`).join(' ')));
-  if (v.status !== 'invalid') {
-    if (r.minimalSets) result.push(...minimalSetsView(r.minimalSets, c, kept));
-    if (r.droppedPremises && kept > 1) {
-      result.push(details('Premise by premise', premiseTable(r.droppedPremises, r.independence, v, c)));
-    }
-  } else if (r.independence && r.satisfiability?.satisfiable !== 'no') {
-    const entailed = r.independence.filter((x) => x.verdict.status === 'valid').map((x) => x.premise);
-    if (entailed.length > 0) {
-      result.push(p(...premisesNamed(c, entailed, 'Premise'), entailed.length > 1 ? ' each follow' : ' follows',
-        kept > 1 ? ' from the other premises.' : ' from nothing: it is a logical truth.'));
-    }
-  }
-  return result;
-}
-
-function consistencyView({ satisfiability }: Results, v: Verdict, c: Context): Element[] {
-  if (satisfiability?.satisfiable === 'unknown' && v.status !== 'invalid') {
-    return [p(`Whether the premises can all be true together is unknown (${satisfiability.reason}).`)];
-  }
-  if (satisfiability?.satisfiable !== 'yes' || v.status !== 'valid') return [];
-  return [p('The premises can all be true together.'), details('A model of the premises', modelView(satisfiability.model, c.argument.premises))];
-}
-
-function conclusionView({ conclusionAlone }: Results, v: Verdict, c: Context): Element[] {
+function conclusionView({ valid, contradictory }: ConclusionAlone, c: Context): Element[] {
   const none = c.argument.premises.length === 0;
-  if (conclusionAlone?.contradictory === 'yes') return [p(`The ${none ? 'formula' : 'conclusion'} is contradictory: it cannot be true.`)];
-  return conclusionAlone?.contradictory === 'no' && none && v.status === 'invalid'
-    ? [p('The formula is contingent: its negation is not a logical truth either.')] : [];
+  if (contradictory === 'yes') return [p(`The ${none ? 'formula' : 'conclusion'} is contradictory: it cannot be true.`)];
+  if (valid === 'yes') return none ? [] : [p('A logical truth, so the argument is valid whatever its premises are.')];
+  if (valid === 'unknown' || contradictory === 'unknown') return [p('Whether it is a logical truth or contradictory is unknown.')];
+  return [p(none ? 'It is contingent: its negation is not a logical truth either.' : 'Neither a logical truth nor contradictory.')];
 }
 
 function logicView(data: MinimalLogic, v: Verdict, c: Context): Element[] {
   const { minima, certain, status } = data;
-  const name = (l: LogicName): Child => (l === c.logic || !c.href ? l : h('a', { href: c.href(l) }, l));
-  const where = (l: LogicName): Child[] => [name(l), ` (${FRAMES[l]})`];
-  const doubt = certain ? '' : ' Some searches ended without an answer, so a weaker logic might do.';
+  const rows = DOMAIN_NAMES.filter((d) => status[d]);
+  const quantified = rows.length > 1;
+  const current = (s: Setting) => s.logic === c.logic && (!quantified || s.domains === (c.domains ?? 'constant'));
+  const name = (s: Setting): Child[] => {
+    const text = `${s.logic}${quantified ? ` with ${s.domains} domains` : ''}`;
+    const meaning = quantified && s.logic === 'K' ? '' : ` (${FRAMES[s.logic]})`;
+    return [current(s) || !c.href ? text : h('a', { href: c.href(s) }, text), meaning];
+  };
+  const doubt = certain ? '' : ' Some searches ended without an answer, so a weaker one might do.';
+  const [first] = minima;
   let text: Child[];
-  if (minima.length === 0) {
-    text = [Object.values(status).includes('unknown') ? 'No logic was shown to make the argument valid.'
-      : 'It is invalid in all seven logics, even in S5, the strongest.'];
-  } else if (minima[0] === 'K') text = ['It is valid in every normal modal logic, whatever the accessibility relation.'];
-  else if (minima.length > 1) {
-    text = ['The weakest logics that make it valid are ', ...listed(minima.map(where)), '; neither contains the other.', doubt];
-  } else if (minima[0] === c.logic && v.status === 'valid') text = [`No weaker logic than ${c.logic} would do.${doubt}`];
-  else text = ['The weakest logic that makes it valid is ', ...where(minima[0]), '.', doubt];
-  return [p(...text), details('How the logics are related', scroll(lattice(data)),
-    p('Stronger logics are higher; what is valid in one is valid in those above it.'))];
+  if (!first) {
+    text = [rows.some((d) => Object.values(status[d]!).includes('unknown')) ? 'No logic was shown to make the argument valid.'
+      : `None: it is invalid in all seven logics, even in S5${quantified ? ' with constant domains' : ''}.`];
+  } else if (first.logic === 'K' && (!quantified || first.domains === 'varying')) {
+    text = [`Valid in every normal modal logic${quantified ? ', whatever the domains' : ''}.`];
+  } else if (minima.length > 1) {
+    text = ['There are ', String(minima.length), ', none of which contains another: ', ...listed(minima.map(name)), '.', doubt];
+  } else text = [...name(first), '.', current(first) && v.status === 'valid' ? ' Nothing weaker than the chosen setting would do.' : '', doubt];
+  return [p(...text), quantified
+    ? details('All settings', table(['Domains', ...LOGIC_NAMES], rows.map((d) => [h('span', { title: DOMAINS[d] }, d), ...LOGIC_NAMES.map((l) => status[d]![l])])))
+    : details('How the logics are related', scroll(lattice(data)), p('Stronger logics are higher; what is valid in one is valid in those above it.'))];
 }
 
 /** "The two arguments have equivalent premises." and the like; empty if nothing is known to follow. */
@@ -223,15 +216,19 @@ function comparisonView(data: Comparison, c: Context): Element[] {
   ];
 }
 
-/** What else there is to say, by topic; nothing that does not bear on this argument. */
+/** The analysis, question by question; only what has been computed and applies. */
 export function analysisView(r: Results, v: Verdict, c: Context): Element | null {
-  const topics: [string, Element[]][] = [
-    ['Premises', premisesView(r, v, c)],
-    ['Consistency', consistencyView(r, v, c)],
-    ['Conclusion', conclusionView(r, v, c)],
-    ['Logic', r.minimalLogic ? logicView(r.minimalLogic, v, c) : []],
-    ['Second argument', r.comparison ? comparisonView(r.comparison, c) : []],
+  const { length } = c.argument.premises;
+  const kept = length - (r.duplicates?.length ?? 0);
+  const repeated = r.duplicates?.map(([i, j]) => `Premise ${i + 1} repeats premise ${j + 1}.`).join(' ');
+  const topics: [string, (Element | null)[]][] = [
+    ['Consistency', r.satisfiability ? consistencyView(r.satisfiability, c) : []],
+    ['Premises needed', r.minimalSets && v.status !== 'invalid' ? minimalSetsView(r.minimalSets, c, kept) : []],
+    ['Each premise', [repeated ? p(repeated) : null, r.droppedPremises ? premiseTable(r.droppedPremises, r.independence, v, c) : null]],
+    ['Conclusion alone', r.conclusionAlone ? conclusionView(r.conclusionAlone, c) : []],
+    ['Weakest logic', r.minimalLogic ? logicView(r.minimalLogic, v, c) : []],
+    ['Comparison', r.comparison ? comparisonView(r.comparison, c) : []],
   ];
-  const told = topics.filter(([, content]) => content.length > 0);
+  const told = topics.map(([topic, content]) => [topic, content.filter((x) => x !== null)] as const).filter(([, content]) => content.length > 0);
   return told.length === 0 ? null : h('dl', {}, told.flatMap(([topic, content]) => [h('dt', {}, topic), h('dd', {}, content)]));
 }

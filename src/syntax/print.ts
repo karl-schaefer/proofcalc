@@ -35,11 +35,6 @@ export function print(f: Formula, context = 0): string {
   }
 }
 
-export function printArgument(premises: Formula[], conclusion: Formula): string {
-  const left = premises.map((p) => print(p)).join(', ');
-  return `${left}${left ? ' ' : ''}⊨ ${print(conclusion)}`;
-}
-
 // ----- for readers -----
 
 // ∧ and ∨ are bracketed inside each other, and quantifiers stand directly before

@@ -1,11 +1,11 @@
 /** Everything there is to say about an argument, part by part. */
 import type { Argument } from '../syntax/ast.ts';
 import { LOGICS } from '../logics.ts';
-import type { LogicName } from '../logics.ts';
+import type { Domains, LogicName } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
 import type { Limits } from '../tableau/limits.ts';
 import type { TraceNode } from '../tableau/prover.ts';
-import { hasQuantifier } from '../syntax/inspect.ts';
+import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
 import {
   compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, minimalSets,
   satisfiability, validity,
@@ -23,6 +23,8 @@ export interface Request {
   second?: Argument;
   logic: LogicName;
   global: boolean;
+  /** Matters only with modal operators and quantifiers; 'constant' if missing. */
+  domains?: Domains;
   /** Time limit per query. */
   ms: number;
 }
@@ -42,12 +44,15 @@ export interface Results {
 }
 
 /** Computes the parts in the order in which a reader wants them: first the answer, then its proof. */
-export function analyze(request: Request, emit: (part: Results) => void): void {
-  const { argument, second, logic, global, ms } = request;
+export function analyze(given: Request, emit: (part: Results) => void): void {
+  const { argument, second, logic, global, ms } = given;
+  const request = { ...given, domains: domainsMatter(argument, second) ? given.domains : 'constant' as const };
   const { premises, conclusion } = argument;
-  const engine = new Engine({ conditions: LOGICS[logic], global, limits: { ms } });
+  const engine = new Engine({ conditions: LOGICS[logic], global, domains: request.domains, limits: { ms } });
   const verdict = validity(engine, argument);
   emit({ validity: verdict });
+  // The answer gets the time there is; the many further questions a share each.
+  engine.settings.limits = { ms: ms / 4 };
   if (verdict.status === 'valid') emit({ tableau: tableau(request) });
   const { duplicates } = distinctPremises(premises);
   if (duplicates.length > 0) emit({ duplicates });
@@ -56,8 +61,7 @@ export function analyze(request: Request, emit: (part: Results) => void): void {
   const weakest = minimalLogic(engine, argument);
   if (weakest) emit({ minimalLogic: weakest });
   if (premises.length > 0) {
-    // The subset search as a whole gets ten times the time of one query.
-    emit({ minimalSets: minimalSets(engine, argument, Date.now() + 10 * ms) });
+    emit({ minimalSets: minimalSets(engine, argument, Date.now() + 2 * ms) });
     emit({ droppedPremises: droppedPremises(engine, argument) });
     emit({ independence: independence(engine, premises) });
   }
@@ -78,10 +82,10 @@ export interface Tableau {
 /** An unfinished tree is only shown as a beginning; this many lines a branch are enough. */
 const BEGINNING = 25;
 
-function build({ argument, logic, global }: Request, limits: Partial<Limits>, maxDomain?: number) {
+function build({ argument, logic, global, domains }: Request, limits: Partial<Limits>, maxDomain?: number) {
   const { premises, conclusion } = argument;
   const conditions = LOGICS[logic];
-  const result = prove(premises, conclusion, { conditions, global, trace: true, maxDomain, limits });
+  const result = prove(premises, conclusion, { conditions, global, domains, trace: true, maxDomain, limits });
   const shown = (): Tableau => ({
     status: result.status,
     reason: result.status === 'unknown' ? result.reason : undefined,
@@ -106,11 +110,11 @@ export function tableau(request: Request): Tableau {
  */
 export function drawnTableau(request: Request): Tableau {
   const ordinary = tableau(request);
-  const { argument: { premises, conclusion }, logic, global, ms } = request;
+  const { argument: { premises, conclusion }, logic, global, domains, ms } = request;
   if (ordinary.status !== 'unknown' || ![...premises, conclusion].some(hasQuantifier)) return ordinary;
   for (let n = 1; n <= MAX_FINITE_DOMAIN; n++) {
-    const { result, shown } = build(request, { ms: ms / 4, lines: 200, totalLines: 2000, worlds: 20, terms: 3 * n + 6 }, n);
-    if (countermodel(result, { premises, conclusion, conditions: LOGICS[logic], global })?.status === 'invalid') return shown();
+    const { result, shown } = build(request, { ms: ms / 4, lines: 200, totalLines: 2000, worlds: 20, terms: 60 }, n);
+    if (countermodel(result, { premises, conclusion, conditions: LOGICS[logic], global, domains })?.status === 'invalid') return shown();
   }
   return ordinary;
 }

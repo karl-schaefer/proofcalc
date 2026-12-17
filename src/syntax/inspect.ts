@@ -1,4 +1,4 @@
-import type { Formula, Term } from './ast.ts';
+import type { Argument, Formula, Term } from './ast.ts';
 
 export function subformulas(f: Formula): Formula[] {
   if ('b' in f) return [f.a, f.b];
@@ -16,6 +16,12 @@ export function isModal(formulas: Formula[]): boolean {
 
 export function hasQuantifier(f: Formula): boolean {
   return f.k === 'all' || f.k === 'ex' || subformulas(f).some(hasQuantifier);
+}
+
+/** Without modal operators or without quantifiers there is nothing for domains to change. */
+export function domainsMatter(...args: (Argument | undefined)[]): boolean {
+  const formulas = args.flatMap((a) => (a ? [...a.premises, a.conclusion] : []));
+  return isModal(formulas) && formulas.some(hasQuantifier);
 }
 
 export interface Signature {

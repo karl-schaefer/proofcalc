@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawnTableau as tableau } from '../src/features/run.ts';
-import { countLines } from '../src/features/proof.ts';
 import { prove } from '../src/tableau/prover.ts';
 import type { TraceNode } from '../src/tableau/prover.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
@@ -11,6 +10,7 @@ import type { LogicName } from '../src/logics.ts';
 import type { Formula } from '../src/syntax/ast.ts';
 import { checkProof } from './proof-check.ts';
 import { randomFormula, rng } from './oracles/random.ts';
+import { countLines } from './support.ts';
 
 const tree = (source: string, logic: LogicName = 'K', global = false, ms = 3000) => {
   const argument = parseArgument(source);

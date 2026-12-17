@@ -3,7 +3,7 @@
  * shares no code with the prover.
  */
 import type { Formula, Term } from '../syntax/ast.ts';
-import type { Condition } from '../logics.ts';
+import type { Condition, Domains } from '../logics.ts';
 import type { Model } from './model.ts';
 
 /** A model prepared for repeated evaluation. */
@@ -13,6 +13,7 @@ function evaluator(m: Model): (f: Formula, w: number) => boolean {
     [name, new Map(rows.map((r) => [r.slice(0, -1).join(), r[r.length - 1]]))]));
   const successors = Array.from({ length: m.worlds }, (_, w) => m.access.filter(([a]) => a === w).map(([, b]) => b));
   const domain = Array.from({ length: m.domain }, (_, d) => d);
+  const here = (w: number) => m.exists?.[w] ?? domain;
   const env = new Map<string, number>();
 
   const value = (t: Term): number =>
@@ -38,7 +39,7 @@ function evaluator(m: Model): (f: Formula, w: number) => boolean {
           env.set(f.v, d);
           return holds(f.a, w);
         };
-        const result = f.k === 'all' ? domain.every(at) : domain.some(at);
+        const result = f.k === 'all' ? here(w).every(at) : here(w).some(at);
         if (outer !== undefined) env.set(f.v, outer);
         return result;
       }
@@ -67,17 +68,32 @@ export function inFrameClass(m: Model, conditions: Condition[]): boolean {
   });
 }
 
+export function inDomainClass(m: Model, domains: Domains): boolean {
+  if (!m.exists) return true;
+  const sets = m.exists.map((here) => new Set(here));
+  if (sets.length !== m.worlds || !sets.every((s) => s.size > 0 && [...s].every((d) => d >= 0 && d < m.domain))) return false;
+  const within = (a: number, b: number) => m.exists![a].every((d) => sets[b].has(d));
+  switch (domains) {
+    case 'constant': return sets.every((s) => s.size === m.domain);
+    case 'growing': return m.access.every(([a, b]) => within(a, b));
+    case 'shrinking': return m.access.every(([a, b]) => within(b, a));
+    case 'varying': return true;
+  }
+}
+
 export interface Query {
   premises: Formula[];
   /** null asks for a model of the premises only. */
   conclusion: Formula | null;
   conditions: Condition[];
   global: boolean;
+  /** 'constant' if missing. */
+  domains?: Domains;
 }
 
 /** Is the model in the frame class, with the premises true and the conclusion false? */
-export function isCountermodel(m: Model, { premises, conclusion, conditions, global }: Query): boolean {
-  if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions)) return false;
+export function isCountermodel(m: Model, { premises, conclusion, conditions, global, domains = 'constant' }: Query): boolean {
+  if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions) || !inDomainClass(m, domains)) return false;
   if (!Object.values(m.funcs).every((rows) => rows.every((r) => r.every((x) => x >= 0 && x < m.domain)))) return false;
   const holds = evaluator(m);
   const worlds = global ? Array.from({ length: m.worlds }, (_, i) => i) : [0];

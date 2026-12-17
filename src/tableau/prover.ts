@@ -3,9 +3,10 @@
  * branches; each branch is saturated in rounds until it closes, is open and
  * complete, or exceeds a limit.
  */
+import { EXISTS } from '../syntax/ast.ts';
 import type { Formula } from '../syntax/ast.ts';
-import type { Condition } from '../logics.ts';
-import { signature } from '../syntax/inspect.ts';
+import type { Condition, Domains } from '../logics.ts';
+import { hasQuantifier, signature } from '../syntax/inspect.ts';
 import { congruence } from './congruence.ts';
 import { Relation } from './frame.ts';
 import { DEFAULT_LIMITS, TIME_UP } from './limits.ts';
@@ -36,7 +37,7 @@ export interface SignedFormula {
 
 /** An open, complete branch. */
 export interface Branch {
-  worlds: { lines: SignedFormula[]; blockedBy: number | 'indirect' | null }[];
+  worlds: { lines: SignedFormula[]; blockedBy: number | 'indirect' | null; here?: number[] }[];
   access: [number, number][];
   /** Ground terms with the numbers of the congruence classes. */
   terms: { name: string; args: number[]; cls: number }[];
@@ -53,9 +54,10 @@ export type Result =
 export interface Options {
   conditions?: Condition[];
   global?: boolean;
+  domains?: Domains;
   limits?: Partial<Limits>;
   trace?: boolean;
-  /** Finite-witness pass: at most this many new constants, existing terms tried first. */
+  /** Finite pass: at most this many individuals, and every term stands for one of them. */
   maxDomain?: number;
 }
 
@@ -76,13 +78,14 @@ interface World {
   nu: number[];
   pi: number[];
   delta: number[];
+  here: number[]; // terms that exist at it; unused with constant domains
 }
 
 interface Pending { w: number; key: number; rule: string; from: number[]; dep: Deps }
 interface Universal { w: number; key: number; done: number[] }
 type Task =
   | { t: 'world'; w: number; key: number }
-  | { t: 'exists'; w: number; key: number }
+  | { t: 'exists'; w: number; key: number | null } // null: any individual will do
   | { t: 'serial'; w: number }
   | { t: 'all'; g: number; term: number };
 
@@ -97,6 +100,8 @@ interface State {
   agendaHead: number;
   terms: number[];
   termSet: Set<number>;
+  elements: number[]; // finite pass: the terms that stand for the individuals
+  loose: number[]; // finite pass: terms not yet known to stand for one of them
   equations: [number, number][];
   classOf: Map<number, number>; // congruence, only filled once there are equations
   differ: { s: number; t: number; dep: Deps }[];
@@ -129,6 +134,7 @@ class Prover {
   limits: Limits;
   tracing: boolean;
   maxDomain: number | undefined;
+  domains: Domains;
   cluster: boolean;
   blocking: boolean;
   equalityBlocking: boolean;
@@ -154,11 +160,13 @@ class Prover {
     this.limits = { ...DEFAULT_LIMITS, ...options.limits };
     this.tracing = options.trace ?? false;
     this.maxDomain = options.maxDomain;
+    const quantified = (conclusion ? [...premises, conclusion] : premises).some(hasQuantifier);
+    this.domains = quantified ? options.domains ?? 'constant' : 'constant';
     const has = (c: Condition) => this.conditions.includes(c);
     const cluster = has('euclidean') || (has('symmetric') && has('transitive'));
     this.cluster = cluster;
     this.blocking = !cluster && (has('transitive') || (this.global && premises.length > 0));
-    this.equalityBlocking = has('symmetric');
+    this.equalityBlocking = has('symmetric') || this.domains === 'shrinking';
     this.deadline = Date.now() + this.limits.ms;
     this.premises = premises.map((p) => this.store.intern(p));
     this.reserved = new Set(signature(conclusion ? [...premises, conclusion] : premises).funcs.keys());
@@ -207,7 +215,7 @@ class Prover {
 
   newWorld(s: State, parent: number, dep: Deps): number {
     if (s.worlds.length >= this.limits.worlds) throw new BranchLimit('world limit reached');
-    const w = s.worlds.push({ dep, keys: [], parent, nu: [], pi: [], delta: [] }) - 1;
+    const w = s.worlds.push({ dep, keys: [], parent, nu: [], pi: [], delta: [], here: [] }) - 1;
     this.has[w] ??= new Map();
     if (this.cluster) s.clusterDep |= dep;
     this.arrows(s, s.relation.addWorld(), 'reflexive', []);
@@ -219,7 +227,20 @@ class Prover {
     added.forEach(([x, y], i) => {
       this.record(s, { world: x, to: y, rule: i === 0 ? rule : 'frame rule', from });
       for (const key of s.worlds[x].nu) this.propagate(s, x, key, y);
+      if (this.domains === 'growing') for (const t of s.worlds[x].here) this.spread(s, x, t, y);
+      if (this.domains === 'shrinking') for (const t of s.worlds[y].here) this.spread(s, y, t, x);
     });
+  }
+
+  existence(t: number): number {
+    return keyOf(this.store.node('atom', EXISTS, [t]), true);
+  }
+
+  /** What exists at w also exists at v. */
+  spread(s: State, w: number, t: number, v: number): void {
+    const key = this.existence(t);
+    const dep = this.depOf(w, key) | s.worlds[w].dep | s.worlds[v].dep | s.clusterDep;
+    s.add.push({ w: v, key, rule: `${this.domains} domains`, from: [this.lineOf(w, key)], dep });
   }
 
   /** Applies the ν rule of line `key` at w to the successor v. */
@@ -238,6 +259,7 @@ class Prover {
     if (s.terms.length >= this.limits.terms) throw new BranchLimit('term limit reached');
     s.termSet.add(t);
     s.terms.push(t);
+    if (this.maxDomain !== undefined) s.loose.push(t);
     if (s.equations.length > 0) {
       this.congruence(s);
       this.checkIdentity(s);
@@ -315,6 +337,12 @@ class Prover {
         break;
       case 'atom': {
         for (const t of n.args) this.addTerm(s, t);
+        if (n.name === EXISTS) {
+          world.here.push(n.args[0]);
+          if (this.domains === 'growing') for (const v of s.relation.succ[w]) this.spread(s, w, n.args[0], v);
+          if (this.domains === 'shrinking') for (const v of s.relation.pred[w]) this.spread(s, w, n.args[0], v);
+          break;
+        }
         for (const l of s.literals) {
           if (l.w !== w || l.sign === sign) continue;
           const m = this.store.nodes[l.id];
@@ -375,7 +403,12 @@ class Prover {
 
   termWitnessed(s: State, w: number, key: number): boolean {
     const n = this.store.nodes[key >> 1];
-    return s.terms.some((t) => this.has[w].has(keyOf(this.store.substitute(n.a, n.name, t), (key & 1) === 1)));
+    return this.range(s, w).some((t) => this.has[w].has(keyOf(this.store.substitute(n.a, n.name, t), (key & 1) === 1)));
+  }
+
+  /** The terms over which quantifiers range at w. */
+  range(s: State, w: number): number[] {
+    return this.domains === 'constant' ? s.terms : s.worlds[w].here;
   }
 
   needsSuccessor(s: State, blocked: Blocked, w: number): boolean {
@@ -399,13 +432,22 @@ class Prover {
       for (const key of world.pi) if (!this.worldWitnessed(s, blocked, w, key)) tasks.push({ t: 'world', w, key });
       if (this.needsSuccessor(s, blocked, w)) tasks.push({ t: 'serial', w });
     });
-    // The domain is not empty: universal lines need at least one term.
-    const needsTerm = s.terms.length === 0 && s.gamma.some((g) => blocked[g.w] === null);
-    if (needsTerm && !tasks.some((t) => t.t === 'exists')) this.freshConstant(s);
+    // Something exists at every world: universal lines need at least one term.
+    const universal = (w: number) => s.gamma.some((g) => g.w === w);
+    if (this.domains === 'constant') {
+      const needsTerm = s.terms.length === 0 && s.gamma.some((g) => blocked[g.w] === null);
+      if (needsTerm && !tasks.some((t) => t.t === 'exists')) this.freshConstant(s);
+    } else {
+      s.worlds.forEach(({ here }, w) => {
+        if (here.length > 0 || blocked[w] !== null || tasks.some((t) => t.t === 'exists' && t.w === w)) return;
+        // If domains are related, what exists here matters elsewhere too.
+        if (this.domains !== 'varying' || universal(w)) tasks.push({ t: 'exists', w, key: null });
+      });
+    }
     s.gamma.forEach((g, i) => {
       if (blocked[g.w] !== null) return;
       const seen = new Set(g.done.map((t) => this.classOf(s, t)));
-      for (const term of s.terms) {
+      for (const term of this.range(s, g.w)) {
         const cls = this.classOf(s, term);
         if (seen.has(cls)) continue;
         seen.add(cls);
@@ -424,7 +466,13 @@ class Prover {
       s.gamma[task.g] = { w: g.w, key: g.key, done: [...g.done, task.term] };
       const sign = (g.key & 1) === 1;
       const instance = this.store.substitute(n.a, n.name, task.term);
-      this.push(s, g.w, instance, sign, sign ? '∀' : '¬∃', [this.lineOf(g.w, g.key)], this.depOf(g.w, g.key));
+      const from = [this.lineOf(g.w, g.key)];
+      let dep = this.depOf(g.w, g.key);
+      if (this.domains !== 'constant') {
+        from.push(this.lineOf(g.w, this.existence(task.term)));
+        dep |= this.depOf(g.w, this.existence(task.term));
+      }
+      this.push(s, g.w, instance, sign, sign ? '∀' : '¬∃', from, dep);
       return;
     }
     const blocked = this.blockers(s);
@@ -436,10 +484,17 @@ class Prover {
       }
       return;
     }
-    const n = this.store.nodes[task.key >> 1];
-    const sign = (task.key & 1) === 1;
-    const from = [this.lineOf(task.w, task.key)];
-    const dep = this.depOf(task.w, task.key);
+    if (task.t === 'exists' && task.key === null) {
+      if (s.worlds[task.w].here.length === 0) {
+        this.witness(s, s.worlds[task.w].dep, (state, t, dep) => this.exist(state, task.w, t, 'nonempty domain', [], dep));
+      }
+      return;
+    }
+    const key = task.key!;
+    const n = this.store.nodes[key >> 1];
+    const sign = (key & 1) === 1;
+    const from = [this.lineOf(task.w, key)];
+    const dep = this.depOf(task.w, key);
     if (task.t === 'world') {
       if (this.worldWitnessed(s, blocked, task.w, task.key)) return;
       const v = this.newWorld(s, task.w, dep | s.worlds[task.w].dep);
@@ -448,26 +503,57 @@ class Prover {
       this.push(s, v, n.a, sign, symbol, from, s.worlds[v].dep);
       return;
     }
-    if (this.termWitnessed(s, task.w, task.key)) return;
+    if (this.termWitnessed(s, task.w, key)) return;
     const symbol = sign ? '∃' : '¬∀';
-    const instantiate = (state: State, t: number, why: Deps) =>
+    this.witness(s, dep, (state, t, why) => {
+      if (this.domains !== 'constant') this.exist(state, task.w, t, symbol, from, why);
       this.push(state, task.w, this.store.substitute(n.a, n.name, t), sign, symbol, from, why);
+    });
+  }
+
+  exist(s: State, w: number, t: number, rule: string, from: number[], dep: Deps): void {
+    s.add.push({ w, key: this.existence(t), rule, from, dep });
+  }
+
+  /** The individuals of the finite pass, and null for a new one while there is room. */
+  individuals(s: State): (number | null)[] {
+    const classes = new Set<number>();
+    const distinct: (number | null)[] = s.elements.filter((t) => classes.size < classes.add(this.classOf(s, t)).size);
+    return distinct.length < this.maxDomain! ? [...distinct, null] : distinct;
+  }
+
+  /** Finite pass: a term stands for one of the individuals. */
+  settle(s: State): void {
+    const t = s.loose.shift()!;
+    if (s.elements.some((e) => this.classOf(s, e) === this.classOf(s, t))) return;
+    const choices = this.individuals(s);
+    const states = this.split(s, choices.length);
+    this.addPoint(0n, states);
+    states.forEach((state, i) => {
+      const e = choices[i];
+      if (e === null) state.elements.push(t);
+      else this.push(state, 0, this.store.node('eq', '', [t, e]), true, 'finite domain', [], this.levelBit(state));
+    });
+  }
+
+  /** Finds an individual: a new one, or in the finite pass any of the old ones too. */
+  witness(s: State, dep: Deps, use: (s: State, t: number, dep: Deps) => void): void {
     if (this.maxDomain === undefined) {
-      instantiate(s, this.freshConstant(s), dep);
+      use(s, this.freshConstant(s), dep);
       return;
     }
-    const seen = new Set<number>();
-    const choices: (number | null)[] = s.terms.filter((t) => {
-      const cls = this.classOf(s, t);
-      if (seen.has(cls)) return false;
-      seen.add(cls);
-      return true;
-    });
-    if (s.constants < this.maxDomain) choices.push(null); // a new constant
-    if (choices.length === 0) return;
+    const choices = this.individuals(s);
     const states = this.split(s, choices.length);
     this.addPoint(dep, states); // first, in case a new constant hits a limit
-    states.forEach((state, i) => instantiate(state, choices[i] ?? this.freshConstant(state), dep | this.levelBit(state)));
+    states.forEach((state, i) => {
+      let t = choices[i];
+      if (t === null) {
+        t = this.freshConstant(state);
+        state.loose.pop();
+        state.elements.push(t);
+      }
+      use(state, t, dep | this.levelBit(state));
+    });
   }
 
   levelBit(s: State): Deps {
@@ -509,7 +595,7 @@ class Prover {
   clone(s: State): State {
     return {
       worlds: s.worlds.map((w) => ({
-        dep: w.dep, keys: [...w.keys], parent: w.parent, nu: [...w.nu], pi: [...w.pi], delta: [...w.delta],
+        dep: w.dep, keys: [...w.keys], parent: w.parent, nu: [...w.nu], pi: [...w.pi], delta: [...w.delta], here: [...w.here],
       })),
       relation: s.relation.clone(),
       add: s.add.slice(s.addHead),
@@ -520,6 +606,8 @@ class Prover {
       agendaHead: 0,
       terms: [...s.terms],
       termSet: new Set(s.termSet),
+      elements: [...s.elements],
+      loose: [...s.loose],
       equations: [...s.equations],
       classOf: new Map(s.classOf),
       differ: [...s.differ],
@@ -612,6 +700,10 @@ class Prover {
       s.add = [];
       s.addHead = 0;
       if (this.branch(s)) continue;
+      if (s.loose.length > 0) {
+        this.settle(s);
+        continue;
+      }
       if (s.agendaHead >= s.agenda.length) {
         s.agenda = this.round(s);
         s.agendaHead = 0;
@@ -642,6 +734,7 @@ class Prover {
       worlds: s.worlds.map((w, i) => ({
         lines: w.keys.map((key) => ({ sign: (key & 1) === 1, formula: this.store.toFormula(key >> 1, this.rename) })),
         blockedBy: blocked[i],
+        here: this.domains === 'constant' ? undefined : [...new Set(w.here.map(cls))],
       })),
       access: s.relation.arrows(),
       terms,
@@ -657,7 +750,7 @@ class Prover {
     const trace = root ?? undefined;
     const state: State = {
       worlds: [], relation: new Relation(this.conditions), add: [], addHead: 0, beta: [], gamma: [],
-      agenda: [], agendaHead: 0, terms: [], termSet: new Set(), equations: [], classOf: new Map(),
+      agenda: [], agendaHead: 0, terms: [], termSet: new Set(), elements: [], loose: [], equations: [], classOf: new Map(),
       differ: [], literals: [], eqDep: 0n, level: 0, clusterDep: 0n, constants: 0, count: 0, clash: null, node: root,
     };
     let limit = '';

@@ -4,13 +4,12 @@ import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import { TIME_UP } from '../tableau/limits.ts';
 import type { Results, Tableau } from '../features/run.ts';
 import type { MinimalLogic } from '../features/analysis.ts';
-import { FRAMES, LOGIC_NAMES } from '../logics.ts';
+import { DOMAIN_NAMES, DOMAINS, FRAMES, LOGIC_NAMES } from '../logics.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
 import { EXAMPLES } from './examples.ts';
-import { DEFAULTS, decodeHash, encodeHash, mentionsModality, readForm, TIME_LIMITS } from './input.ts';
+import { DEFAULTS, decodeHash, encodeHash, operators, readForm, TIME_LIMITS } from './input.ts';
 import type { FormValues } from './input.ts';
-import { math } from './math.ts';
 import { analysisView, answerView, countermodelView, errorView, tableauSummary } from './render.ts';
 import type { Context } from './render.ts';
 import { showTree } from './tree.ts';
@@ -29,7 +28,9 @@ const form = get<HTMLFormElement>('form');
 const argument = get<HTMLTextAreaElement>('argument');
 const second = get<HTMLTextAreaElement>('second');
 const comparing = get('comparing');
-const compare = get<HTMLButtonElement>('compare');
+const [compare, copy, clear] = ['compare', 'copy', 'clear'].map((id) => get<HTMLButtonElement>(id));
+const about = get('about');
+const notation = get<HTMLDetailsElement>('notation');
 const message = get('message');
 const status = get('status');
 const stop = get<HTMLButtonElement>('stop');
@@ -42,10 +43,14 @@ prover.warm();
 
 // ----- the form -----
 
-for (const name of LOGIC_NAMES) {
-  add(get('logics'), h('label', { title: FRAMES[name] },
-    h('input', { type: 'radio', name: 'logic', value: name }), name, h('small', { 'data-logic': name })));
+/** A row of keys, each with a place for the verdict under that setting. */
+function choice(name: string, options: Record<string, string>): void {
+  for (const [value, title] of Object.entries(options)) {
+    add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), value, h('small', {}, ' ')));
+  }
 }
+choice('logic', FRAMES);
+choice('domains', DOMAINS);
 
 let seconds = DEFAULTS.seconds;
 
@@ -55,6 +60,7 @@ function values(): FormValues {
     argument: argument.value,
     second: comparing.hidden ? '' : second.value,
     logic: data.get('logic') as FormValues['logic'],
+    domains: data.get('domains') as FormValues['domains'],
     mode: data.get('mode') as FormValues['mode'],
     seconds,
   };
@@ -62,10 +68,16 @@ function values(): FormValues {
 
 /** Modal settings appear with modal operators, the second field when it is wanted. */
 function adjust(): void {
-  const modal = mentionsModality(`${argument.value}\n${second.value}`);
-  if (modal !== null) get('modal').hidden = !modal;
-  get('frame').textContent = FRAMES[values().logic];
+  const found = operators(`${argument.value}\n${second.value}`);
+  if (found) {
+    get('modal').hidden = !found.modal;
+    get('things').hidden = !found.quantified;
+  }
+  const { logic, domains } = values();
+  get('frame').textContent = FRAMES[logic];
+  get('domain').textContent = DOMAINS[domains];
   compare.textContent = comparing.hidden ? 'Compare with another argument' : 'Remove the second argument';
+  copy.hidden = clear.hidden = !argument.value;
 }
 
 function fill(v: FormValues): void {
@@ -73,7 +85,7 @@ function fill(v: FormValues): void {
   second.value = v.second;
   comparing.hidden = !v.second;
   seconds = v.seconds;
-  for (const [name, value] of [['logic', v.logic], ['mode', v.mode]]) {
+  for (const [name, value] of [['logic', v.logic], ['domains', v.domains], ['mode', v.mode]]) {
     form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked = true;
   }
   adjust();
@@ -82,11 +94,14 @@ function fill(v: FormValues): void {
 
 // ----- results -----
 
-/** The picker says where the argument is valid. */
-function markLogics(data?: MinimalLogic): void {
-  for (const mark of document.querySelectorAll<HTMLElement>('small[data-logic]')) {
-    mark.textContent = data?.status[mark.dataset.logic as keyof MinimalLogic['status']] ?? ' ';
-  }
+/** The keys say under which settings the argument is valid, the other setting being as chosen. */
+function markSettings(data?: MinimalLogic): void {
+  const { logic, domains } = values();
+  const mark = (name: string, verdicts: (string | undefined)[]) =>
+    get(name).querySelectorAll('small').forEach((small, i) => { small.textContent = verdicts[i] ?? ' '; });
+  const row = data?.status[domains] ?? data?.status.constant;
+  mark('logic', LOGIC_NAMES.map((l) => row?.[l]));
+  mark('domains', DOMAIN_NAMES.map((d) => data?.status[d]?.[logic]));
 }
 
 function treeView(tableau: Tableau, context: Context, found: Results): void {
@@ -126,6 +141,7 @@ function showAnswer(found: Results, context: Context): void {
   }
 }
 
+let checked = ''; // the argument to which the marks on the keys belong
 let pause = 0; // until what was typed is checked
 let patience = 0; // until "Working…" appears
 
@@ -147,11 +163,16 @@ function run(typing = false): void {
   prover.stop();
   finished({ type: 'done', id: 0 });
   const now = values();
+  const example = EXAMPLES.find((e) => e.values.argument === now.argument && e.values.second === now.second);
+  show(about, example ? h('p', { class: 'note' }, h('b', {}, `${example.title}. `), example.note) : null);
+  for (const a of get('examples').querySelectorAll('a')) a.toggleAttribute('aria-current', a.textContent === example?.title);
   const hash = encodeHash(now);
   if (hash !== encodeHash(decodeHash(location.hash) ?? DEFAULTS)) history.replaceState(null, '', now.argument ? hash : location.pathname);
   show(message);
-  results.hidden = !now.argument.trim();
-  if (results.hidden) {
+  const empty = !now.argument.trim();
+  if (results.hidden !== empty) notation.open = empty; // help while there is nothing else to see
+  results.hidden = empty;
+  if (empty) {
     document.title = 'proofcalc: a logic calculator';
     return;
   }
@@ -167,7 +188,7 @@ function run(typing = false): void {
     results.classList.add('stale');
     return;
   }
-  const context: Context = { ...read.request, href: (logic) => encodeHash({ ...now, logic }) };
+  const context: Context = { ...read.request, href: (setting) => encodeHash({ ...now, ...setting }) };
   document.title = `${showArgument(context.argument)} – proofcalc`;
   patience = setTimeout(() => {
     stop.hidden = false;
@@ -187,12 +208,13 @@ function run(typing = false): void {
       results.classList.remove('stale');
       show(modelArea, countermodelView(part.validity, context));
       show(treeArea);
-      markLogics();
+      if (checked !== now.argument) markSettings();
+      checked = now.argument;
     }
     if (part.validity || part.satisfiability) showAnswer(found, context);
     if (part.tableau) treeView(part.tableau, context, found);
     else showAnalysis(found, context);
-    if (part.minimalLogic) markLogics(part.minimalLogic);
+    if (part.minimalLogic) markSettings(part.minimalLogic);
   });
 }
 
@@ -224,6 +246,16 @@ compare.addEventListener('click', () => {
   }
 });
 stop.addEventListener('click', () => prover.stop());
+copy.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(location.href);
+  copy.textContent = 'Copied';
+  setTimeout(() => { copy.textContent = 'Copy link'; }, 1500);
+});
+clear.addEventListener('click', () => {
+  fill(DEFAULTS);
+  run();
+  argument.focus();
+});
 
 // ----- examples and addresses -----
 
@@ -232,11 +264,8 @@ function restore(): void {
   run();
 }
 
-for (const { title, shows, note, values: v } of EXAMPLES) {
-  const item = add(get('examples'), h('li', {},
-    h('a', { href: encodeHash(v) }, title), h('span', { class: 'note' }, shows),
-    h('p', {}, math(v.argument.replaceAll('\n', ', ').replace(', ∴', ' ⊨'))),
-    h('p', { class: 'note' }, note)));
+for (const { title, shows, values: v } of EXAMPLES) {
+  const item = add(get('examples'), h('li', {}, h('a', { href: encodeHash(v) }, title), h('span', { class: 'note' }, shows)));
   // An address that has not changed reports nothing.
   item.querySelector('a')!.addEventListener('click', () => {
     if (encodeHash(v) === location.hash) scrollTo(0, 0);

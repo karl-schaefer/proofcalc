@@ -2,11 +2,18 @@
 import assert from 'node:assert/strict';
 import type { Formula } from '../src/syntax/ast.ts';
 import type { Condition } from '../src/logics.ts';
-import { printArgument } from '../src/syntax/print.ts';
+import { showArgument } from '../src/syntax/print.ts';
+import type { TraceNode } from '../src/tableau/prover.ts';
 import { solve } from '../src/features/solve.ts';
 import { findKripkeCountermodel } from './oracles/kripke.ts';
 import { refutes } from './oracles/evaluate.ts';
 import { randomFormula, rng } from './oracles/random.ts';
+
+export const CONDITIONS: Condition[] = ['reflexive', 'serial', 'symmetric', 'transitive', 'euclidean'];
+
+export const printArgument = (premises: Formula[], conclusion: Formula): string => showArgument({ premises, conclusion });
+
+export const countLines = (t: TraceNode): number => t.lines.length + t.children.reduce((n, c) => n + countLines(c), 0);
 
 export interface Comparison {
   seed: number;

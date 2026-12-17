@@ -48,3 +48,15 @@ Further conflicts with frozen feature descriptions:
 
 - ui-01 wants a submit button and a time limit. Neither is needed any more; more time is offered when time ran out.
 - ui-26: open trees are computed after everything else and drawn on request.
+
+## Domains, finite models and two columns (December 2026)
+
+- The feature list asks for the weakest frame *and domain* settings. Besides constant domains there are now growing, shrinking and varying ones; the weakest settings are sought among all pairs of a logic and domains. docs/spec/semantics.md (frozen) describes the default, constant domains.
+- Semantics without constant domains: quantifiers range over what exists at the world, something exists at every world, and names and functions are rigid but may denote what does not exist at a world. So `∀xFx ⊨ Fa` then fails. In tableaux a line `E!a` says that a exists at a world; the rules for quantifiers use and produce such lines.
+- With a symmetric relation (B, S5) growing and shrinking domains come to the same, and without names also to constant ones. Only one of the equivalent settings is named as a weakest one.
+- tests/domains.test.ts compares all this with a translation into constant domains, judged by the frozen oracles, and checks the proofs line by line.
+- Finite pass: it now bounds the number of all individuals, not of new constants, and lets every term, also `f(a)`, stand for one of them. So it ends with function symbols as well, finds the smallest models first, and replaces the separate search for models with one individual. This differs from the pass described in docs/spec/rules.md, but like that one it only looks for countermodels, and the checker judges them.
+- Both searches start with small limits on size instead of 50 ms each, which answers most arguments in a few milliseconds.
+- All questions of the feature list are answered on the page, also where the answer is unremarkable. Earlier such answers were left out.
+- "A Gödelian ontological argument" was misnamed: Gödel's proof is higher-order. It is now the modal argument as in the Stanford Encyclopedia ("Ontological Arguments", section 8). The premises of the problem of evil are now Mackie's (Mind 1955, 200–201); Chisholm's paradox follows the Stanford Encyclopedia ("Deontic Logic", 4.1). "De dicto and de re" gave way to the Barcan formula.
+- Where domains matter, a table of all settings takes the place of the lattice (ui-06).

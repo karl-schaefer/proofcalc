@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { DEFAULTS, decodeHash, encodeHash, mentionsModality, prettify, readForm } from '../src/ui/input.ts';
+import { DEFAULTS, decodeHash, encodeHash, operators, prettify, readForm } from '../src/ui/input.ts';
 import type { FormValues } from '../src/ui/input.ts';
 import { EXAMPLES } from '../src/ui/examples.ts';
 import { analysisView, answerView, countermodelView, errorView, premiseTable, tableauSummary } from '../src/ui/render.ts';
@@ -9,7 +9,7 @@ import type { Context } from '../src/ui/render.ts';
 import { lattice, worldGraph, worldPositions } from '../src/ui/graph.ts';
 import { estimate, formulaText, lastLine, layout, tableauList, tableauSvg } from '../src/ui/tableau-view.ts';
 import type { Box } from '../src/ui/tableau-view.ts';
-import { worldName } from '../src/ui/math.ts';
+import { math, worldName } from '../src/ui/math.ts';
 import { findAll, h, textOf, toHtml } from '../src/ui/vdom.ts';
 import type { Element } from '../src/ui/vdom.ts';
 import { analyze, drawnTableau as tableau } from '../src/features/run.ts';
@@ -43,9 +43,10 @@ const model: Model = { worlds: 2, access: [[0, 0], [0, 1], [1, 0]], domain: 2, p
 test('ui-01 the form', () => {
   const html = page();
   for (const id of ['argument', 'second']) assert.match(html, new RegExp(`<label for="${id}">[^<]+</label>\\s*<textarea id="${id}"`));
-  assert.match(html, /<legend>Logic<\/legend><div id="logics"/);
+  assert.match(html, /<legend>Logic<\/legend><div id="logic"/);
+  assert.match(html, /<legend>Domains<\/legend><div id="domains"/);
   for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}">`));
-  assert.match(main(), /for \(const name of LOGIC_NAMES\)[\s\S]*type: 'radio', name: 'logic'/);
+  assert.match(main(), /choice\('logic', FRAMES\);\s*choice\('domains', DOMAINS\);/);
   assert.deepEqual(requestFor('p ⊨ q', { logic: 'S4', mode: 'global', seconds: 2 }),
     { ...requestFor('p ⊨ q'), logic: 'S4', global: true, ms: 2000 });
 });
@@ -74,13 +75,13 @@ test('ui-03 verdicts in words', () => {
 
 test('ui-04 the answer itself warns of contradictory premises', () => {
   assert.match(shown('p, ¬p ⊨ q').answer, /^Valid\. But only because the premises contradict each other/);
-  assert.match(shown('p, p → q ⊨ q').further, /The premises can all be true together\.A model of the premises/);
+  assert.match(shown('p, p → q ⊨ q').further, /The premises can all be true together\.Model/);
   assert.match(main(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
 });
 
 test('ui-05 minimal premise sets by number', () => {
-  assert.match(shown('p, r, p → q ⊨ q').further, /Premises 1\u00a0\(p\) and 3\u00a0\(p → q\) suffice; premise 2\u00a0\(r\) is not needed\./);
-  assert.match(shown('p ⊨ q ∨ ¬q').further, /The conclusion is a logical truth, so it needs no premises/);
+  assert.match(shown('p, r, p → q ⊨ q').further, /Premise 2\u00a0\(r\) is not needed; premises 1\u00a0\(p\) and 3\u00a0\(p → q\) suffice\./);
+  assert.match(shown('p ⊨ q ∨ ¬q').further, /None: the conclusion is a logical truth/);
   assert.match(shown('p, p → q ⊨ q').further, /Both premises are needed/);
   const doubtful = analysisView({ minimalSets: { sets: [{ premises: [0, 1], certain: false }], complete: false } }, { status: 'valid' }, requestFor('p, q ⊨ p'));
   assert.ok(!/are needed/.test(textOf(doubtful!)));
@@ -88,16 +89,16 @@ test('ui-05 minimal premise sets by number', () => {
 });
 
 test('ui-06 the minimal logic and the lattice', () => {
-  const { further, furtherHtml } = shown('□p ⊨ p', {}, (l) => `#${l}`);
-  assert.match(further, /The weakest logic that makes it valid is T \(reflexive: every world sees itself\)\./);
+  const { further, furtherHtml } = shown('□p ⊨ p', {}, ({ logic }) => `#${logic}`);
+  assert.match(further, /Weakest logicT \(reflexive: every world sees itself\)\./);
   assert.ok(furtherHtml.includes('<a href="#T">T</a>'));
   for (const label of ['K: invalid', 'D: invalid', 'T: valid (weakest)', 'B: valid', 'K4: invalid', 'S4: valid', 'S5: valid']) {
     assert.ok(furtherHtml.includes(`>${label}<`), label);
   }
   assert.match(shown('◇p ⊨ □p').further, /invalid in all seven logics/);
-  assert.match(shown('□p ⊨ □(p ∨ q)').further, /valid in every normal modal logic/);
+  assert.match(shown('□p ⊨ □(p ∨ q)').further, /Valid in every normal modal logic/);
   assert.match(shown('□□p ⊨ □□p ∧ □□p').further, /every normal modal logic/);
-  assert.match(shown('□◇□◇p ⊨ □◇p').further, /The weakest logics that make it valid are B.*and K4.*neither contains the other/);
+  assert.match(shown('□◇□◇p ⊨ □◇p').further, /There are 2, none of which contains another: B.* and K4/);
 });
 
 test('ui-07 the world graph', () => {
@@ -125,11 +126,11 @@ test('ui-08 the model in tables', () => {
 
 test('ui-09 per-premise results', () => {
   const { further, furtherHtml } = shown('p → q, p, r ⊨ q');
-  assert.equal(count(further, 'Needed: invalid without it.'), 2);
-  assert.equal(count(further, 'Not needed'), 1);
-  assert.equal(count(furtherHtml, '<summary>Countermodel</summary>'), 2);
+  assert.equal(count(furtherHtml, '<summary>invalid</summary>'), 2);
+  assert.equal(count(further, 'still valid'), 1);
   assert.ok(further.includes('3. r'));
-  assert.equal(count(further, 'Independent.'), 3);
+  assert.equal(count(furtherHtml, '<summary>no</summary>'), 3);
+  assert.equal(count(shown('p, q, p ∧ q ⊨ q').further, 'yes, so it is redundant'), 3);
 });
 
 test('a premise is called needed only if the argument is valid with it', () => {
@@ -138,17 +139,15 @@ test('a premise is called needed only if the argument is valid with it', () => {
     assert.equal(verdict.status, 'invalid');
     const table = textOf(premiseTable(results.droppedPremises!, results.independence, verdict, context));
     assert.ok(!/[Nn]eeded/.test(table + further), source);
-    assert.match(table, /Invalid with or without it/);
+    assert.ok(!/Without it/.test(table));
   }
-  const { results, context } = shown('p, r ⊨ q');
-  assert.ok(!/Needed/.test(textOf(premiseTable(results.droppedPremises!, undefined, { status: 'unknown', reason: '' }, context))));
 });
 
-test('ui-10 the conclusion alone, where it matters', () => {
-  assert.match(shown('p ⊨ q ∨ ¬q').further, /The conclusion is a logical truth/);
+test('ui-10 the conclusion alone', () => {
+  assert.match(shown('p ⊨ q ∨ ¬q').further, /A logical truth, so the argument is valid whatever its premises are/);
   assert.match(shown('p ⊨ q ∧ ¬q').further, /The conclusion is contradictory: it cannot be true/);
   assert.match(shown('⊨ p').further, /contingent/);
-  assert.equal(shown('p ⊨ q').further, ''); // nothing more to say
+  assert.match(shown('p ⊨ q').further, /Conclusion aloneNeither a logical truth nor contradictory/);
 });
 
 test('ui-11 comparison', () => {
@@ -157,7 +156,7 @@ test('ui-11 comparison', () => {
   assert.match(furtherHtml, /<td>Does the first conclusion entail the second\?<\/td><td>yes<\/td>/);
   assert.match(furtherHtml, /<td>Does the second conclusion entail the first\?<\/td><td>no<\/td>/);
   assert.match(further, /q ⊨ p ∨ qValid\. The conclusion of the first argument entails the conclusion of the second, but not conversely/);
-  assert.ok(!shown('p ⊨ p').further.includes('Second argument'));
+  assert.ok(!shown('p ⊨ p').further.includes('Comparison'));
 });
 
 test('ui-12 branches do not overlap', () => {
@@ -224,11 +223,11 @@ test('ui-14 step replay', () => {
 });
 
 test('ui-15 shareable URL', () => {
-  const values = form('□p → q, a = b ⊨ ∀x (Fx & G#%+)', { second: 'p ⊨ p', logic: 'S4', mode: 'global', seconds: 20 });
+  const values = form('□p → q, a = b ⊨ ∀x (Fx & G#%+)', { second: 'p ⊨ p', logic: 'S4', domains: 'growing', mode: 'global', seconds: 20 });
   assert.deepEqual(decodeHash(encodeHash(values)), values);
   assert.equal(encodeHash(form('p')), '#a=p');
   assert.equal(decodeHash(''), null);
-  assert.deepEqual(decodeHash('#a=p&l=nonsense&c=x&t=999'), form('p'));
+  assert.deepEqual(decodeHash('#a=p&l=nonsense&c=x&t=999&d=toString'), form('p'));
 });
 
 test('ui-16 worked examples', () => {
@@ -263,8 +262,8 @@ test('ui-18 semantic and keyboard usable', () => {
 test('ui-19 plain design', () => {
   const css = read('style.css');
   assert.ok(css.split('\n').length < 50);
-  assert.ok(!/shadow|radius|gradient|animation|transition|@media|rgb|hsl/.test(css));
-  const greys = ['#000', '#fff', '#666', '#777', '#ddd'];
+  assert.ok(!/shadow|radius|gradient|animation|transition|rgb|hsl/.test(css));
+  const greys = ['#000', '#111', '#fff', '#595959', '#999', '#ddd', '#e5e5e5', '#eee', 'inherit'];
   for (const colour of css.match(/#[0-9a-f]{3,8}\b/gi) ?? []) assert.ok(greys.includes(colour), colour);
   for (const [, value] of css.matchAll(/(?:^|[;{ ])(?:color|background|fill)\s*:\s*([^;}]+)/g)) {
     assert.ok(greys.includes(value.trim()), value);
@@ -322,11 +321,11 @@ test('ui-23 tables have header cells and thin rules', () => {
   for (const head of ['Premises that suffice', 'Question']) {
     assert.ok(furtherHtml.includes(`<table><thead><tr><th scope="col">${head}</th>`), head);
   }
-  assert.match(read('style.css'), /table \{[^}]*border-top: 1px solid #000; border-bottom: 1px solid #000;/);
+  assert.match(read('style.css'), /thead th \{[^}]*border-color: #111/);
 });
 
 test('ui-24 the lattice is plain SVG', () => {
-  const graph = lattice({ status: { K: 'valid', D: 'valid', T: 'valid', B: 'valid', K4: 'valid', S4: 'valid', S5: 'valid' }, minima: ['K'], certain: true });
+  const graph = lattice({ status: { constant: { K: 'valid', D: 'valid', T: 'valid', B: 'valid', K4: 'valid', S4: 'valid', S5: 'valid' } }, minima: [{ logic: 'K', domains: 'constant' }], certain: true });
   assert.equal(findAll(graph, 'line').length, 8);
   assert.equal(findAll(graph, 'text').length, 7);
   for (const e of [...findAll(graph, 'line'), ...findAll(graph, 'rect')]) assert.equal(e.attrs.stroke, '#000');
@@ -382,9 +381,9 @@ test('symbols replace what is typed as soon as it is unambiguous', () => {
 });
 
 test('modal settings appear with modal operators', () => {
-  assert.equal(mentionsModality('[]p |= p'), true);
-  assert.equal(mentionsModality('∀x Fx ⊨ Fa'), false);
-  assert.equal(mentionsModality('p <'), null); // cannot be read yet: leave things as they are
+  assert.deepEqual(operators('[]p |= p'), { modal: true, quantified: false });
+  assert.deepEqual(operators('∀x Fx ⊨ Fa'), { modal: false, quantified: true });
+  assert.equal(operators('p <'), null); // cannot be read yet: leave things as they are
   assert.match(page(), /<div id="modal" hidden>/);
 });
 
@@ -406,4 +405,18 @@ test('atom labels keep clear of arrows and loops', () => {
   // An arrow leads down from v to u: the label does not stand on it.
   const [x, y] = at({ worlds: 3, access: [[1, 2]], domain: 1, preds: { p: [[1]] }, funcs: {} });
   assert.ok(y < 0 || x !== 0);
+});
+
+test('settings of domains are named, marked and linked', () => {
+  const { answer, further, furtherHtml } = shown('∀x□Fx ⊨ □∀xFx', { domains: 'varying' }, ({ logic, domains }) => `#${logic}-${domains}`);
+  assert.match(answer, /^Invalid in K with varying domains\..*What exists/);
+  assert.ok(furtherHtml.includes('<a href="#K-shrinking">K with shrinking domains</a>'));
+  assert.match(further, /All settingsDomainsKDTBK4S4S5constantvalid/);
+  assert.match(shown('□p ⊨ p', { domains: 'varying' }).answer, /^Invalid in K\./); // nothing for domains to change
+  const barcan = requestFor('∀x□Fx ⊨ □∀xFx', { domains: 'shrinking' });
+  assert.match(tableauSummary(tableau(barcan)), /E!a says that a exists/);
+});
+
+test('formulas are set with lowered numerals and thin spaces', () => {
+  assert.equal(textOf(math('∀x1Fx1 ∧ ∀xFx ∧ ∀x(Fx) ∧ R(a,f(b))')), '∀x₁\u2009Fx₁ ∧ ∀x\u2009Fx ∧ ∀x(Fx) ∧ R(a,\u2009f(b))');
 });

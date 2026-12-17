@@ -162,3 +162,5 @@
   Design rules are in docs/spec/design.md (rewritten on request), decisions and conflicts with frozen features in docs/DECISIONS.md.
 - Second redesign and refactoring: checking while typing, logic keys with verdicts, tree slider, 8 examples instead of 37, faster search.
   One worker stream instead of three commands; main.ts split into editor, tree and model views. Decisions in docs/DECISIONS.md.
+- Domains as a setting (constant, growing, shrinking, varying) and weakest pairs of logic and domains; finite models with function symbols; searches about ten times faster.
+  Two columns, every question of the feature list answered, examples corrected after their sources.

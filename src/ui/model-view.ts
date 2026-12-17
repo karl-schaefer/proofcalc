@@ -46,7 +46,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
 
   const rows: [Child, string][] = [];
   if (funcs.size > 0 || [...preds.values()].some((arity) => arity > 0) || formulas.some(speaksOfThings)) {
-    rows.push(['Individuals', braces(range(m.domain)) + (modal ? ' at every world' : '')]);
+    rows.push(['Individuals', braces(range(m.domain)) + (modal && !m.exists ? ' at every world' : '')]);
   }
   for (const [name, arity] of funcs) {
     const all = tuples(arity);
@@ -63,7 +63,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
     return seen.length === 0 ? ['no world'] : seen.flatMap((b, i) => [...(i ? [', '] : []), math(worldName(b))]);
   };
   return h('div', {}, scroll(worldGraph(m)), things,
-    table(['World', 'Sees', ...[...preds.keys()].map(math)], range(m.worlds).map((w) => [
-      math(worldName(w)), sees(w), ...[...preds].map(([name, arity]) => extension(name, arity, w)),
+    table(['World', 'Sees', ...(m.exists ? ['What exists'] : []), ...[...preds.keys()].map(math)], range(m.worlds).map((w) => [
+      math(worldName(w)), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...[...preds].map(([name, arity]) => extension(name, arity, w)),
     ])));
 }

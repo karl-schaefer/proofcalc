@@ -11,6 +11,9 @@ export type Formula =
   | { k: 'and' | 'or' | 'imp' | 'iff'; a: Formula; b: Formula }
   | { k: 'all' | 'ex'; v: string; a: Formula };
 
+/** The predicate of tableau lines such as E!a, which say that a exists at a world. Only without constant domains. */
+export const EXISTS = 'E!';
+
 export interface Argument {
   premises: Formula[];
   conclusion: Formula;

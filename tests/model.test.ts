@@ -8,10 +8,11 @@ import type { Model } from '../src/model/model.ts';
 import { countermodel, solve } from '../src/features/solve.ts';
 import { prove } from '../src/tableau/prover.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
-import { CONDITIONS, LOGICS } from '../src/logics.ts';
+import { LOGICS } from '../src/logics.ts';
 import type { Condition } from '../src/logics.ts';
 import { frameSatisfies, holds, refutes } from './oracles/evaluate.ts';
 import { randomFormula, randomModel, rng } from './oracles/random.ts';
+import { CONDITIONS } from './support.ts';
 
 const combinations: Condition[][] = Array.from({ length: 32 }, (_, m) => CONDITIONS.filter((_, i) => (m >> i) & 1));
 const query = (s: string, conditions: Condition[] = [], global = false): Query => {

@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tokenize, SyntaxProblem } from '../src/syntax/lexer.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
-import { print, printArgument } from '../src/syntax/print.ts';
+import { print } from '../src/syntax/print.ts';
 import { randomFormula, rng } from './oracles/random.ts';
+import { printArgument } from './support.ts';
 
 const types = (s: string) => tokenize(s).map((t) => t.type).slice(0, -1).join(' ');
 const names = (s: string) => tokenize(s).map((t) => t.text).slice(0, -1).join(' ');

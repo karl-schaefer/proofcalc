@@ -5,10 +5,11 @@ import type { TraceNode } from '../src/tableau/prover.ts';
 import { Store } from '../src/tableau/store.ts';
 import { solve } from '../src/features/solve.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
-import { print, printArgument } from '../src/syntax/print.ts';
+import { print } from '../src/syntax/print.ts';
 import type { Formula } from '../src/syntax/ast.ts';
 import { truthTableValid } from './oracles/truthtable.ts';
 import { randomFormula, rng } from './oracles/random.ts';
+import { printArgument } from './support.ts';
 
 const decide = (premises: Formula[], conclusion: Formula) =>
   solve({ premises, conclusion, conditions: [], global: false }).status;
