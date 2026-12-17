@@ -212,7 +212,8 @@ test('features-20 the tableau', () => {
   const t = tableau(request('p → q, p ⊨ q'));
   assert.ok(t.status === 'closed' && t.root.lines.length >= 3);
   assert.equal(tableau(request('□◇p ⊨ p', { logic: 'S4' })).status, 'open');
-  assert.equal(tableau(request('∀x ∃y Rxy ⊨ p')).status, 'unknown');
+  // The ordinary rules never end here; with one individual the tree does.
+  assert.equal(tableau(request('∀x ∃y Rxy ⊨ p')).bound, 1);
 });
 
 test('features-21 worker protocol', () => {

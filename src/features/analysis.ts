@@ -5,6 +5,7 @@ import { hasQuantifier, isModal, signature } from '../syntax/inspect.ts';
 import { DOMAIN_NAMES, LOGIC_NAMES, LOGICS } from '../logics.ts';
 import type { Domains, LogicName } from '../logics.ts';
 import { holdsAt, inDomainClass, inFrameClass } from '../model/check.ts';
+import { DEFAULT_LIMITS } from '../tableau/limits.ts';
 import type { Model } from '../model/model.ts';
 import type { Engine } from './engine.ts';
 import type { Verdict } from './solve.ts';
@@ -96,11 +97,25 @@ export function minimalSets(
     return larger;
   };
 
+  const { limits } = engine.settings;
+  let hopeless: number[] | null = null;
+  /** If a search finds nothing with all premises but one, it seldom does with fewer: those get little time. */
+  const ask = (mask: number): Verdict => {
+    if (hopeless?.some((h) => h !== mask && within(mask, h))) engine.settings.limits = { ...limits, ms: (limits?.ms ?? DEFAULT_LIMITS.ms) / 40 };
+    const v = engine.ask(members(mask).map((i) => premises[i]), conclusion);
+    engine.settings.limits = limits;
+    if (v.status === 'unknown' && !hopeless) {
+      hopeless = [];
+      hopeless.push(...kept.map((_, i) => 2 ** n - 1 - (1 << i)).filter((m) => ask(m).status === 'unknown'));
+    }
+    return v;
+  };
+
   for (const mask of masks) {
     if (minimal.some((m) => within(m.mask, mask))) continue;
     if (refuted.some((r) => within(mask, r))) continue;
     if (Date.now() > deadline) return { sets: minimal.map((m) => ({ premises: members(m.mask), certain: m.certain })), complete: false };
-    const v = engine.ask(members(mask).map((i) => premises[i]), conclusion);
+    const v = ask(mask);
     if (v.status === 'valid') {
       const certain = !unknown.some((u) => within(u, mask));
       minimal.push({ mask, certain });

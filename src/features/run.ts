@@ -4,18 +4,19 @@ import { LOGICS } from '../logics.ts';
 import type { Domains, LogicName } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
 import type { Limits } from '../tableau/limits.ts';
-import type { Options, TraceNode } from '../tableau/prover.ts';
+import type { TraceNode } from '../tableau/state.ts';
 import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
 import {
   compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, minimalSets,
-  satisfiability, validity,
+  satisfiability,
 } from './analysis.ts';
 import type {
   Comparison, ConclusionAlone, MinimalLogic, MinimalSets, PerPremise, Satisfiability,
 } from './analysis.ts';
+import type { Query } from '../model/check.ts';
 import { Engine } from './engine.ts';
 import { present, universal } from './proof.ts';
-import { countermodel, MAX_FINITE_DOMAIN, QUICK } from './solve.ts';
+import { countermodel, MAX_FINITE_DOMAIN, QUICK, solve } from './solve.ts';
 import type { Verdict } from './solve.ts';
 
 export interface Request {
@@ -49,11 +50,12 @@ export function analyze(given: Request, emit: (part: Results) => void): void {
   const request = { ...given, domains: domainsMatter(argument, second) ? given.domains : 'constant' as const };
   const { premises, conclusion } = argument;
   const engine = new Engine({ conditions: LOGICS[logic], global, domains: request.domains, limits: { ms } });
-  const verdict = validity(engine, argument);
+  const { trace, ...verdict } = solveWithProof(request);
+  engine.remember(premises, conclusion, verdict);
   emit({ validity: verdict });
   // The answer gets the time there is; the many further questions a share each.
   engine.settings.limits = { ms: ms / 4 };
-  if (verdict.status === 'valid') emit({ tableau: tableau(request) });
+  if (trace) emit({ tableau: proof(request, trace) });
   const { duplicates } = distinctPremises(premises);
   if (duplicates.length > 0) emit({ duplicates });
   if (premises.length > 0) emit({ satisfiability: satisfiability(engine, premises) });
@@ -66,7 +68,7 @@ export function analyze(given: Request, emit: (part: Results) => void): void {
     emit({ independence: independence(engine, premises) });
   }
   if (second) emit({ comparison: compare(engine, argument, second) });
-  if (verdict.status !== 'valid') emit({ tableau: drawnTableau(request) });
+  if (verdict.status !== 'valid') emit({ tableau: openTree(request) });
 }
 
 export interface Tableau {
@@ -79,51 +81,44 @@ export interface Tableau {
   universal: boolean;
 }
 
+const queryOf = ({ argument, logic, global, domains }: Request): Query =>
+  ({ ...argument, conditions: LOGICS[logic], global, domains });
+
+const solveWithProof = (request: Request) => solve(queryOf(request), { ms: request.ms }, true) as Verdict & { trace?: TraceNode };
+
+function drawn(request: Request, status: Tableau['status'], trace: TraceNode, more: Partial<Tableau> = {}): Tableau {
+  const { premises, conclusion, conditions, global } = queryOf(request);
+  return {
+    status, root: present(trace, status === 'closed', conditions, global, [...premises, conclusion!]), universal: universal(conditions, global), ...more,
+  };
+}
+
+const proof = (request: Request, trace: TraceNode): Tableau => drawn(request, 'closed', trace);
+
 /** An unfinished tree is only shown as a beginning; this many lines a branch are enough. */
-const BEGINNING = 25;
-
-function build({ argument, logic, global, domains }: Request, limits: Partial<Limits>, how: Pick<Options, 'guided' | 'maxDomain'> = {}) {
-  const { premises, conclusion } = argument;
-  const conditions = LOGICS[logic];
-  const result = prove(premises, conclusion, { conditions, global, domains, trace: true, ...how, limits });
-  const shown = (): Tableau => ({
-    status: result.status,
-    reason: result.status === 'unknown' ? result.reason : undefined,
-    root: present(result.trace!, result.status === 'closed', conditions, global, [...premises, conclusion]),
-    bound: how.maxDomain,
-    universal: universal(conditions, global),
-  });
-  return { result, shown };
-}
-
-/** The tree by the ordinary rules. */
-export function tableau(request: Request): Tableau {
-  const { ms, argument: { premises, conclusion } } = request;
-  const quantified = [...premises, conclusion].some(hasQuantifier);
-  const large = { lines: 1500, totalLines: 40000, worlds: 40 };
-  const tries: [Partial<Limits>, boolean][] = quantified
-    ? [[{ ...QUICK, ms: ms / 4 }, false], [{ ...large, ms }, true]] : [[{ ...large, ms }, false]];
-  let reason: string | undefined;
-  for (const [limits, guided] of tries) {
-    const { result, shown } = build(request, limits, { guided });
-    if (result.status !== 'unknown') return shown();
-    reason = result.reason;
-  }
-  const beginning = build(request, { ms, lines: BEGINNING, totalLines: 4 * BEGINNING });
-  return { ...beginning.shown(), status: 'unknown', reason };
-}
+const BEGINNING = { lines: 25, totalLines: 100 };
 
 /**
- * The tree to draw. The ordinary rules may go on for ever although a small
- * countermodel exists; then the finite-witness pass (see solve.ts) gives a finished one.
+ * The tree of an argument that was not proved. The ordinary rules may go on for ever although
+ * a small countermodel exists; then the finite pass (see solve.ts) gives a finished tree.
  */
-export function drawnTableau(request: Request): Tableau {
-  const ordinary = tableau(request);
-  const { argument: { premises, conclusion }, logic, global, domains, ms } = request;
-  if (ordinary.status !== 'unknown' || ![...premises, conclusion].some(hasQuantifier)) return ordinary;
-  for (let n = 1; n <= MAX_FINITE_DOMAIN; n++) {
-    const { result, shown } = build(request, { ms: ms / 4, lines: 200, totalLines: 2000, worlds: 20, terms: 60 }, { maxDomain: n });
-    if (countermodel(result, { premises, conclusion, conditions: LOGICS[logic], global, domains })?.status === 'invalid') return shown();
+function openTree(request: Request): Tableau {
+  const query = queryOf(request);
+  const { premises, conclusion, conditions, global, domains } = query;
+  const search = (limits: Partial<Limits>, maxDomain?: number) =>
+    prove(premises, conclusion, { conditions, global, domains, trace: true, maxDomain, limits: { ms: request.ms / 4, ...limits } });
+  const quantified = [...premises, conclusion!].some(hasQuantifier);
+  const ordinary = search(quantified ? QUICK : { lines: 1500, totalLines: 40000, worlds: 40 });
+  if (ordinary.status !== 'unknown') return drawn(request, ordinary.status, ordinary.trace!);
+  for (let n = 1; quantified && n <= MAX_FINITE_DOMAIN; n++) {
+    const bounded = search({ lines: 200, totalLines: 2000, worlds: 20, terms: 60 }, n);
+    if (countermodel(bounded, query)?.status === 'invalid') return drawn(request, 'open', bounded.trace!, { bound: n });
   }
-  return ordinary;
+  return drawn(request, 'unknown', search(BEGINNING).trace!, { reason: ordinary.reason });
+}
+
+/** The proof, or the tree that shows why there is none. */
+export function tableau(request: Request): Tableau {
+  const { trace } = solveWithProof(request);
+  return trace ? proof(request, trace) : openTree(request);
 }

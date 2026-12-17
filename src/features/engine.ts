@@ -28,8 +28,7 @@ export class Engine {
 
   ask(premises: Formula[], conclusion: Formula | null, conditions = this.settings.conditions, domains = this.settings.domains ?? 'constant'): Verdict {
     const { global, limits = {}, solver = solve } = this.settings;
-    const set = [...new Set(premises.map((p) => print(p)))].sort();
-    const key = JSON.stringify([set, conclusion && print(conclusion), conditions.join(), domains]);
+    const key = this.#key(premises, conclusion, conditions, domains);
     let verdict = this.cache.get(key);
     if (!verdict) {
       this.solved++;
@@ -37,5 +36,15 @@ export class Engine {
       this.cache.set(key, verdict);
     }
     return verdict;
+  }
+
+  /** Takes over a verdict found elsewhere under the same settings. */
+  remember(premises: Formula[], conclusion: Formula | null, verdict: Verdict): void {
+    this.cache.set(this.#key(premises, conclusion, this.settings.conditions, this.settings.domains ?? 'constant'), verdict);
+  }
+
+  #key(premises: Formula[], conclusion: Formula | null, conditions: Condition[], domains: Domains): string {
+    const set = [...new Set(premises.map((p) => print(p)))].sort();
+    return JSON.stringify([set, conclusion && print(conclusion), conditions.join(), domains]);
   }
 }

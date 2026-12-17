@@ -20,6 +20,7 @@ export class Store {
   terms: TermNode[] = [];
   #nodeIds = new Map<string, number>();
   #termIds = new Map<string, number>();
+  #instances: number[][] = [];
   #ages: number[] = [];
   #ground: number[][] = [];
   #origin = new Map<number, number>();
@@ -133,6 +134,12 @@ export class Store {
   mentions(t: number, v: string): boolean {
     const { isVar, name, args } = this.terms[t];
     return (isVar && name === v) || args.some((x) => this.mentions(x, v));
+  }
+
+  /** The instance of a quantified formula for a term without variables. */
+  instance(id: number, t: number): number {
+    const { a, name } = this.nodes[id];
+    return ((this.#instances[id] ??= [])[t] ??= this.substitute(a, name, t));
   }
 
   toTerm(id: number, rename: (name: string) => string = (s) => s): Term {

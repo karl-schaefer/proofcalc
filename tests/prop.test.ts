@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prove } from '../src/tableau/prover.ts';
-import type { TraceNode } from '../src/tableau/prover.ts';
+import type { TraceNode } from '../src/tableau/state.ts';
 import { Store } from '../src/tableau/store.ts';
 import { solve } from '../src/features/solve.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';

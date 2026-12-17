@@ -2,7 +2,7 @@
  * Proof trees. Every line has four columns, as in a textbook: its number, the
  * formula centred on the axis of its branch, its world, and the lines it comes from.
  */
-import type { TraceLine, TraceNode } from '../tableau/prover.ts';
+import type { TraceLine, TraceNode } from '../tableau/state.ts';
 import { show } from '../syntax/print.ts';
 import { isModal } from '../syntax/inspect.ts';
 import { h } from './vdom.ts';

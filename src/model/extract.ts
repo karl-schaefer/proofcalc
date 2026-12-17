@@ -1,6 +1,6 @@
 /** Reads a model off an open, complete branch. */
 import type { Condition } from '../logics.ts';
-import type { Branch } from '../tableau/prover.ts';
+import type { Branch } from '../tableau/state.ts';
 import { Relation } from '../tableau/frame.ts';
 import type { Model } from './model.ts';
 

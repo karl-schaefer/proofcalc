@@ -12,7 +12,7 @@ import type { Box } from '../src/ui/tableau-view.ts';
 import { math, worldName } from '../src/ui/math.ts';
 import { findAll, h, textOf, toHtml } from '../src/ui/vdom.ts';
 import type { Element } from '../src/ui/vdom.ts';
-import { analyze, drawnTableau as tableau } from '../src/features/run.ts';
+import { analyze, tableau } from '../src/features/run.ts';
 import type { Request, Results } from '../src/features/run.ts';
 import type { Verdict } from '../src/features/solve.ts';
 import type { Model } from '../src/model/model.ts';
