@@ -178,3 +178,6 @@ Italics and thin spaces in formulas are gone (math.ts, tableau-view.ts and tree.
 
 The page for readers without logic: words.ts reads arguments aloud, English input is noticed and answered, mistakes, models and proofs are explained in sentences.
 Enter starts a new line (Ctrl+Enter goes to a mistake); three beginners' examples replace the reduction law.
+
+Less text: a short example instead of paragraphs on the first page, one-line verdicts ("Counterexample: …"), shorter notes and explanations;
+the counterexample stands directly under the verdict, and a rule divides the answer from the further analysis.

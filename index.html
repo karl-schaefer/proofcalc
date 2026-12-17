@@ -20,7 +20,7 @@
 </header>
 <main>
 <form id="form">
-<label for="argument">Your argument: one premise on each line, the conclusion last</label>
+<label for="argument">Premises, one per line, then the conclusion</label>
 <textarea id="argument" rows="3" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;p&#10;∴ q"></textarea>
 <div id="comparing" hidden>
 <label for="second">Second argument</label>
@@ -41,23 +41,20 @@
 </form>
 <section id="results" aria-label="Results" hidden>
 <div id="verdict" aria-live="polite"></div>
-<div id="about"></div>
 <div id="model"></div>
+<div id="about"></div>
 <div id="tree"></div>
 <div id="analysis"></div>
 <button type="button" id="compare"></button>
 </section>
 <section id="help" aria-label="Examples and notation">
-<p>Find out whether a conclusion follows from its premises. You get a proof if it does and a counterexample if it does not.</p>
 <div>
-<h2>New to this?</h2>
-<p>Choose a letter for each simple statement, say p for “it rains” and q for “the street is wet”. Join the letters with the symbols above:</p>
+<h2>How to write</h2>
 <dl class="words">
 <dt class="math">p → q</dt><dd>If it rains, the street is wet.</dd>
 <dt class="math">p</dt><dd>It rains.</dd>
 <dt class="math">∴ q</dt><dd>So the street is wet.</dd>
 </dl>
-<p>Click a symbol to insert it, or type the word: not, and, or, implies. The answer appears while you write.</p>
 </div>
 <div id="examples" class="groups"></div>
 <details><summary>All symbols and rules</summary>

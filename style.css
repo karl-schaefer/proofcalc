@@ -26,11 +26,12 @@ legend { float: left; width: 8rem; line-height: 1.65rem; }
 .choice small { display: inline-block; width: 1ch; margin-left: 0.5ch; }
 .stale, button:disabled { opacity: 0.35; }
 #results > :not(:empty), #help > * { margin-bottom: 2.5rem; }
+#analysis:not(:empty) { padding-top: 2rem; border-top: 1px solid var(--line); } .answer { margin-bottom: 0; }
 .answer strong { display: block; margin-bottom: 0.25rem; font-size: 2.25rem; line-height: 1.3; }
 .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
 summary { width: fit-content; } td summary { white-space: nowrap; }
 summary::before { content: "+ "; }
-.facts li::before, [open] > summary::before { content: "- "; }
+[open] > summary::before { content: "- "; }
 dt:not(:first-child) { margin-top: 1.5rem; }
 .words { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; } .words dt { margin: 0; }
 p, table, dl, .facts, details > :not(summary) { margin-bottom: 0.6rem; }

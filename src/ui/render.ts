@@ -72,21 +72,21 @@ export function answerView(v: Verdict, c: Context, contradictory = false): Eleme
   }
   if (v.status === 'valid') {
     return say(contradictory
-      ? 'But only because the premises contradict each other: they cannot all be true, so anything follows from them.'
-      : none ? 'The formula is a logical truth: it cannot be false.'
+      ? 'But only because the premises contradict each other, and anything follows from a contradiction.'
+      : none ? 'A logical truth: it cannot be false.'
         : c.global ? 'If the premises are true at every world, so is the conclusion.'
-          : `The conclusion follows: if the premise${many ? 's are' : ' is'} true, it must be true too.`);
+          : 'The conclusion follows.');
   }
-  const start = none ? 'There are no premises, so the question is whether the formula must be true. It need not be. ' : 'The conclusion does not follow. ';
+  const start = none ? 'Not a logical truth. ' : 'The conclusion does not follow. ';
   const claim = none ? 'the formula is false' : `the premise${many ? 's are' : ' is'} true and the conclusion false`;
   if (isPropositional(formulasOf(c))) {
     const when = valuation(v.model, formulasOf(c));
-    return say(`${start}${claim[0].toUpperCase()}${claim.slice(1)}`, ...(when.length > 0 ? [' if ', ...when] : []), '.');
+    return say(start, ...(when.length > 0 ? ['Counterexample: ', ...when] : [`It is ${claim} in every case`]), '.');
   }
-  if (!isModal(formulasOf(c))) return say(`${start}Here is a case in which ${claim}.`);
+  if (!isModal(formulasOf(c))) return say(`${start}A counterexample:`);
   return c.global && !none
-    ? say(`${start}Here is a case in which the premise${many ? 's are' : ' is'} true at every world and the conclusion is false at world `, math('w'), '.')
-    : say(`${start}Here is a case in which ${claim} at world `, math('w'), '.');
+    ? say(`${start}A counterexample, with the premise${many ? 's' : ''} true at every world and the conclusion false at `, math('w'), ':')
+    : say(start, 'A counterexample, at world ', math('w'), ':');
 }
 
 /** The countermodel, unless the answer has already described it. */
@@ -100,8 +100,7 @@ export function tableauSummary(t: Tableau, v?: Verdict): string {
     + (t.universal ? ' In S5 all worlds see each other, so the tree does not mention accessibility.' : '');
   if (t.status === 'closed') {
     const opposite = linesOf(t.root)[0]?.rule === 'premise' ? 'true premises and a false conclusion' : 'the formula is false';
-    return `This supposes the opposite: ${opposite}. Every branch ends in a contradiction (×), `
-      + `so that is impossible. Numbers in brackets say which lines a line comes from.${access}`;
+    return `Suppose ${opposite}: every branch ends in a contradiction ×.${access}`;
   }
   if (t.status === 'open') {
     const rest = 'A branch stays open although every rule has been applied, and so describes a countermodel; the model above is this one '
@@ -132,8 +131,8 @@ const premisesNamed = (c: Context, indices: number[], word = 'premise'): Child[]
 function consistencyView(s: Satisfiability, c: Context): Element[] {
   const one = c.argument.premises.length === 1;
   if (s.satisfiable === 'unknown') return [p(`Whether the premises can be true together is unknown (${s.reason}).`)];
-  if (s.satisfiable === 'no') return [p(one ? 'No, the premise is contradictory.' : 'No, they contradict each other.')];
-  return [p(one ? 'Yes, the premise can be true.' : 'Yes, they can all be true together.'),
+  if (s.satisfiable === 'no') return [p(one ? 'No: it is contradictory.' : 'No: they contradict each other.')];
+  return [p(one ? 'Yes.' : 'Yes.'),
     details('Example', modelView(s.model, c.argument.premises))];
 }
 
@@ -170,7 +169,7 @@ export function premiseTable(dropped: PerPremise[], independence: PerPremise[] |
     return [details('invalid', modelView(w.model, formulasOf(c)))];
   };
   const others = (w: Verdict): Child[] => {
-    if (w.status === 'valid') return ['yes, so it is redundant'];
+    if (w.status === 'valid') return ['yes, redundant'];
     if (w.status === 'unknown') return ['unknown'];
     return [details('no', modelView(w.model, c.argument.premises))];
   };

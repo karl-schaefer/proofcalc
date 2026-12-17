@@ -74,7 +74,7 @@ export function wordsView({ premises, conclusion }: Argument, open?: boolean): E
   const rows = [...premises.map((f, i) => [premises.length > 1 ? `Premise ${i + 1}` : 'Premise', sentence(f)]),
     [premises.length > 0 ? 'Conclusion' : 'Formula', sentence(conclusion)]];
   const length = rows.reduce((sum, [, text]) => sum + text.length, 0);
-  return h('details', { open: open ?? length < 400 ? '' : undefined },
+  return h('details', { open: open ?? length < 300 ? '' : undefined },
     h('summary', {}, 'In words'),
     h('dl', { class: 'words' }, rows.flatMap(([name, text]) => [h('dt', {}, name), h('dd', {}, text)])));
 }

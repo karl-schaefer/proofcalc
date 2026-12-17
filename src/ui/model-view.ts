@@ -71,7 +71,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
   const things = rows.length === 0 ? null : scroll(h('table', { class: 'plain' },
     h('tbody', {}, rows.map(([head, cell]) => h('tr', {}, h('th', { scope: 'row' }, head), h('td', {}, cell))))));
   if (!modal) {
-    return h('div', {}, h('p', {}, m.domain === 1 ? 'There is just one thing, 0.' : ['There are just ', String(m.domain), ' things: ', ...listed(range(m.domain).map((d) => [String(d)])), '.']),
+    return h('div', {}, h('p', {}, m.domain === 1 ? 'One thing: 0.' : [String(m.domain), ' things: ', ...listed(range(m.domain).map((d) => [String(d)])), '.']),
       h('ul', { class: 'facts' },
         [...funcs].map(([name, arity]) => h('li', {}, ...values(name, arity))),
         [...preds].map(([name, arity]) => h('li', {}, math(name), ...fact(name, arity)))),
@@ -82,7 +82,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
     const seen = m.access.filter(([a]) => a === w).map(([, b]) => b).sort((a, b) => a - b);
     return seen.length === 0 ? ['no world'] : seen.flatMap((b, i) => [...(i ? [', '] : []), math(worldName(b))]);
   };
-  return h('div', {}, h('p', { class: 'note' }, 'Circles are possible worlds. An arrow leads from a world to one that is possible from there. What stands beside a world is true in it.'),
+  return h('div', {}, h('p', { class: 'note' }, 'Circles are worlds, arrows lead to what is possible from there.'),
     scroll(worldGraph(m)), things,
     table(['World', 'Sees', ...(m.exists ? ['What exists'] : []), ...[...preds.keys()].map(math)], range(m.worlds).map((w) => [
       math(worldName(w)), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...[...preds].map(([name, arity]) => extension(name, arity, w)),

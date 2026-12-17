@@ -24,14 +24,13 @@ const example = (
 
 export const EXAMPLES: Example[] = [
   example('First steps', 'Rain', 'a valid argument',
-    'p: it rains; q: the street is wet. If it rains, the street is wet. It rains. So the street is wet. This form is called modus ponens.',
+    'p: it rains; q: the street is wet. Modus ponens.',
     { argument: 'p → q\np\n∴ q' }, 'valid'),
   example('First steps', 'A common mistake', 'an invalid argument',
-    'p: it rains; q: the street is wet. If it rains, the street is wet. The street is wet. So it rains? No, someone may have washed it. '
-    + 'This is called affirming the consequent.',
+    'p: it rains; q: the street is wet. The street may be wet for another reason: affirming the consequent.',
     { argument: 'p → q\nq\n∴ p' }, 'invalid'),
   example('First steps', 'Socrates', 'a quantifier',
-    'H: is human; M: is mortal; s: Socrates. All humans are mortal. Socrates is human. So Socrates is mortal.',
+    'H: is human; M: is mortal; s: Socrates.',
     { argument: '∀x(Hx → Mx)\nHs\n∴ Ms' }, 'valid'),
   example('Must and can', 'Ontological argument', 'weakest logic',
     'After Malcolm, Hartshorne and Plantinga; g: God exists. God’s existence is possible, and necessarily, if God exists, '

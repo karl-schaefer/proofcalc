@@ -70,9 +70,9 @@ test('ui-02 input errors point at the position', () => {
 });
 
 test('ui-03 verdicts in words', () => {
-  assert.match(shown('p ⊨ p').answerHtml, /<strong>Valid\.<\/strong> The conclusion follows: if the premise is true, it must be true too\./);
-  assert.equal(shown('p, r ⊨ q').answer, 'Invalid. The conclusion does not follow. The premises are true and the conclusion false if p and r are true and q is false.');
-  assert.match(shown('□p ⊨ p').answer, /^Invalid in K\. The conclusion does not follow\. Here is a case in which the premise is true and the conclusion false at world w\./);
+  assert.match(shown('p ⊨ p').answerHtml, /<strong>Valid\.<\/strong> The conclusion follows\./);
+  assert.equal(shown('p, r ⊨ q').answer, 'Invalid. The conclusion does not follow. Counterexample: p and r are true and q is false.');
+  assert.match(shown('□p ⊨ p').answer, /^Invalid in K\. The conclusion does not follow\. A counterexample, at world w:/);
   assert.match(shown('p ⊨ □p', { mode: 'global' }).answer, /^Valid in K\. If the premises are true at every world/);
   const unknown = textOf(answerView({ status: 'unknown', reason: 'time limit reached' }, requestFor('p ⊨ q')));
   assert.match(unknown, /^Unknown\..*time limit reached.*never guesses/);
@@ -80,7 +80,7 @@ test('ui-03 verdicts in words', () => {
 
 test('ui-04 the answer itself warns of contradictory premises', () => {
   assert.match(shown('p, ¬p ⊨ q').answer, /^Valid\. But only because the premises contradict each other/);
-  assert.match(shown('p, p → q ⊨ q').further, /Can the premises all be true\?Yes, they can all be true together\.Example/);
+  assert.match(shown('p, p → q ⊨ q').further, /Can the premises all be true\?Yes\.Example/);
   assert.match(resultsFile(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
 });
 
@@ -125,7 +125,7 @@ test('ui-08 the model in tables', () => {
   assert.match(text, /⟨\d, \d⟩/);
   // Without modal operators there is no talk of worlds.
   const plain = shown('∀x∃y Lxy ⊨ ∃y∀x Lxy').answer;
-  assert.match(plain, /^Invalid\. .* Here is a case in which the premise is true and the conclusion false\.There are just 2 things: 0 and 1\.L relates [01] to [01] and [01] to [01]As a tableIndividuals\{0, 1\}L\{⟨/);
+  assert.match(plain, /^Invalid\. .* A counterexample:2 things: 0 and 1\.L relates [01] to [01] and [01] to [01]As a tableIndividuals\{0, 1\}L\{⟨/);
   assert.ok(!/World|Sees/.test(plain));
 });
 
@@ -135,7 +135,7 @@ test('ui-09 per-premise results', () => {
   assert.equal(count(further, 'still valid'), 1);
   assert.ok(further.includes('3. r'));
   assert.equal(count(furtherHtml, '<summary>no</summary>'), 3);
-  assert.equal(count(shown('p, q, p ∧ q ⊨ q').further, 'yes, so it is redundant'), 3);
+  assert.equal(count(shown('p, q, p ∧ q ⊨ q').further, 'yes, redundant'), 3);
 });
 
 test('a premise is called needed only if the argument is valid with it', () => {
@@ -199,8 +199,8 @@ test('ui-13 the tableau in modal notation', () => {
   assert.deepEqual(rows(svg).slice(0, 4), [['1.', '□p', 'w', ''], ['2.', '◇q', 'w', ''], ['3.', '¬◇(p ∧ q)', 'w', ''], ['4.', 'wRv', '(2)']]);
   assert.ok(findAll(svg, 'text').some((e) => textOf(e) === '×') && findAll(svg, 'line').length === 2);
   assert.ok(rows(tableauSvg(closed.root, { rules: true })).some((r) => r[3] === '(□ 1, 4)'));
-  assert.match(tableauSummary(closed), /supposes the opposite: true premises.*contradiction/);
-  assert.match(tableauSummary(tableau(requestFor('⊨ p ∨ ¬p'))), /opposite: the formula is false/);
+  assert.match(tableauSummary(closed), /^Suppose true premises and a false conclusion: every branch ends in a contradiction ×\.$/);
+  assert.match(tableauSummary(tableau(requestFor('⊨ p ∨ ¬p'))), /^Suppose the formula is false:/);
   const open = tableau(requestFor('p ∨ q ⊨ p'));
   const texts = findAll(tableauSvg(open.root), 'text').map(textOf);
   assert.ok(texts.includes('open') && !texts.includes('w')); // no worlds without modal operators
