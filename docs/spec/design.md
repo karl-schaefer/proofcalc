@@ -1,16 +1,22 @@
-# Design: minimal academic page
+# Design: one narrow column of text
 
-- Black on white; grey only for secondary text, thin rules and keys. No other colour,
-  no gradients, shadows, rounded boxes, cards, icons, animations, slogans or dark mode.
-- The system's sans serif for the page, a serif (Cambria, STIX Two, Times) for
-  formulas, models and trees. In formulas letters are italic, symbols upright, numerals
-  lowered (x₁), and thin spaces separate arguments and a quantifier from a letter.
-- On wide windows two columns: argument and settings stay in view on the left, the
-  answer is on the right. On narrow ones a single column in that order.
-- Few lines and boxes: fields and keys are light grey areas, parts are kept apart by
-  space and thin rules, and the verdict is the one large thing on the page.
-- Examples and notation take the place of the answer until there is one, and later
-  whenever the reader asks for them. "Copy link" and "Clear" are in the first line.
+The page does one thing: an argument goes in, and the answer appears below it. In this
+order of importance it is easy to use, has little on it, and looks made by hand.
+
+- One centred column, read from top to bottom: argument, settings, verdict, why,
+  analysis. Only a drawn tree may be wider than the column.
+- One typeface for everything, Courier New, formulas included. Numerals are lowered (x₁).
+- Text instead of boxes: no cards, panels, icons, shadows, rounded corners, gradients,
+  animations or slogans. The argument stands on a line, actions are words in brackets
+  (`[ help ]`), what unfolds starts with + or -, list items with -, and group names are
+  small grey capitals.
+- Five greys and no other colour: background, text, accent (formulas, the verdict, what
+  is chosen or pointed at), secondary text, lines. Each has a value for light and one
+  for dark. The system decides between them until the reader uses `[ theme ]`.
+  Text keeps a contrast of at least 4.5 to 1.
+- The verdict is the one large thing on the page.
+- The first page shows the field, how to write, and the examples by group. These come
+  back with `[ help ]`. `[ new ]`, `[ link ]` and `[ help ]` appear when they have a use.
 - One stylesheet under 50 lines. Semantic HTML, keyboard usable, readable without
   CSS, usable at 375px.
 
@@ -18,15 +24,15 @@
 - The argument is checked while it is typed. There is no button to press; Enter checks
   at once and, if there is an error, puts the cursor on it. Shift+Enter starts a line.
 - The last results stay, faded, until there are new ones, so nothing jumps or flickers.
-  "Working…" and Stop appear only if the answer takes noticeably long.
-- ASCII and LaTeX become symbols while typing. The keys below the field insert a
+  "Working…" and `[ stop ]` appear only if the answer takes noticeably long.
+- ASCII and LaTeX become symbols while typing. The row below the field inserts a
   symbol; pointing at one says how to type it.
 - Logic and consequence can be chosen when there are modal operators, domains when there
-  are quantifiers too. Logics and domains are keys in a row, and each says whether the
+  are quantifiers too. Logics and domains are words in a row, the chosen one underlined, and each says whether the
   argument is valid under it.
 - The second argument appears on request. More time is offered only when time was what
   ended the search.
-- The address always holds the current argument; "Copy link" copies it.
+- The address always holds the current argument; `[ link ]` copies it.
 
 ## The answer
 1. "Valid", "Invalid" or "Unknown" in large type and one sentence, then, without a

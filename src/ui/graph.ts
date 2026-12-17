@@ -4,7 +4,7 @@ import type { MinimalLogic } from '../features/analysis.ts';
 import type { LogicName } from '../logics.ts';
 import { h } from './vdom.ts';
 import type { Element } from './vdom.ts';
-import { svgMath, worldName } from './math.ts';
+import { typeset, worldName } from './math.ts';
 
 const RADIUS = 15;
 const n = (x: number) => Math.round(x * 10) / 10;
@@ -18,15 +18,15 @@ export function svg(width: number, height: number, title: string, ...children: E
 }
 
 export const line = ([x1, y1]: Point, [x2, y2]: Point): Element =>
-  h('line', { x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), stroke: '#000' });
+  h('line', { x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), stroke: 'currentColor' });
 
 export const text = (x: number, y: number, content: string): Element =>
-  h('text', { x: n(x), y: n(y), 'text-anchor': 'middle' }, svgMath(content));
+  h('text', { x: n(x), y: n(y), 'text-anchor': 'middle' }, typeset(content));
 
 /** A filled arrowhead with its tip at `tip`, pointing along the angle. */
 function head([x, y]: Point, angle: number): Element {
   const corner = (a: number) => `${n(x - 8 * Math.cos(angle + a))},${n(y - 8 * Math.sin(angle + a))}`;
-  return h('polygon', { points: `${n(x)},${n(y)} ${corner(0.35)} ${corner(-0.35)}`, fill: '#000' });
+  return h('polygon', { points: `${n(x)},${n(y)} ${corner(0.35)} ${corner(-0.35)}`, fill: 'currentColor' });
 }
 
 /** The true atoms at a world, shortened; the tables below the graph have all of them. */
@@ -59,7 +59,7 @@ function loop(at: Point, angle: number): Element[] {
   const [start, c1, c2, end] = [on(-0.6, RADIUS), on(-0.75, 3.2 * RADIUS), on(0.75, 3.2 * RADIUS), on(0.6, RADIUS)];
   const d = `M ${start.map(n)} C ${c1.map(n)} ${c2.map(n)} ${end.map(n)}`;
   return [
-    h('path', { d, fill: 'none', stroke: '#000', class: 'loop' }),
+    h('path', { d, fill: 'none', stroke: 'currentColor', class: 'loop' }),
     head(end, Math.atan2(end[1] - c2[1], end[0] - c2[0])),
   ];
 }
@@ -87,7 +87,7 @@ export function worldGraph(m: Model): Element {
   const xs: number[] = [];
   const ys: number[] = [];
   positions.forEach(({ at, out }, w) => {
-    shapes.push(h('circle', { cx: n(at[0]), cy: n(at[1]), r: RADIUS, fill: '#fff', stroke: '#000' }));
+    shapes.push(h('circle', { cx: n(at[0]), cy: n(at[1]), r: RADIUS, fill: 'none', stroke: 'currentColor' }));
     shapes.push(text(at[0], at[1] + 5, worldName(w)));
     const atoms = trueAt(m, w);
     xs.push(at[0] - 48, at[0] + 48);
@@ -104,11 +104,11 @@ export function worldGraph(m: Model): Element {
     const sides = [Math.PI / 2, -Math.PI / 2, 0, Math.PI];
     const side = sides.find((angle) => clearance(angle) > 1) ?? sides.reduce((p, q) => (clearance(q) > clearance(p) ? q : p));
     const dx = Math.round(Math.cos(side));
-    const width = 8.5 * atoms.length;
+    const width = 9 * atoms.length;
     shapes.push(h('text', {
       x: n(at[0] + dx * (RADIUS + 7)), y: n(at[1] + (dx ? 5 : side > 0 ? RADIUS + 18 : -RADIUS - 8)),
       'text-anchor': ['end', 'middle', 'start'][dx + 1],
-    }, svgMath(atoms)));
+    }, typeset(atoms)));
     xs.push(at[0] + dx * (RADIUS + 11 + width) - (dx ? 0 : width / 2), at[0] + (dx ? 0 : width / 2));
   });
   // As small as the worlds, their loops and labels allow.
@@ -131,7 +131,7 @@ export function lattice({ status: { constant: status }, minima }: MinimalLogic):
     line([PLACES[a][0], PLACES[a][1] - 14], [PLACES[b][0], PLACES[b][1] + 10]));
   for (const [name, [x, y]] of Object.entries(PLACES) as [LogicName, Point][]) {
     const weakest = minima.some((m) => m.logic === name);
-    if (weakest) shapes.push(h('rect', { x: x - 75, y: y - 16, width: 150, height: 26, fill: 'none', stroke: '#000' }));
+    if (weakest) shapes.push(h('rect', { x: x - 75, y: y - 16, width: 150, height: 26, fill: 'none', stroke: 'currentColor' }));
     shapes.push(h('text', { x, y: y + 2, 'text-anchor': 'middle' }, `${name}: ${status![name]}${weakest ? ' (weakest)' : ''}`));
   }
   return svg(380, 280, 'Lattice of the logics K, D, T, B, K4, S4, S5; stronger logics are higher', ...shapes);

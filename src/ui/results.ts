@@ -65,7 +65,7 @@ function showAnswer(found: Results, context: Context, retry: (seconds: number) =
   show(verdictArea, answerView(verdict, context, found.satisfiability?.satisfiable === 'no'));
   const longer = TIME_LIMITS.find((t) => 1000 * t > context.ms);
   if (verdict.status === 'unknown' && verdict.reason === TIME_UP && longer) {
-    add(verdictArea, h('button', { type: 'button' }, `Search for up to ${longer} seconds`)).addEventListener('click', () => retry(longer));
+    add(verdictArea, h('button', { type: 'button' }, `search for up to ${longer} seconds`)).addEventListener('click', () => retry(longer));
   }
 }
 

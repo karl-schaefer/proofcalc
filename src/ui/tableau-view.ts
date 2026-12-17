@@ -8,11 +8,11 @@ import { isModal } from '../syntax/inspect.ts';
 import { h } from './vdom.ts';
 import type { Element } from './vdom.ts';
 import { line, svg } from './graph.ts';
-import { math, runs, svgMath, worldName } from './math.ts';
+import { math, typeset, worldName } from './math.ts';
 
 /** The width of a piece of text; the page measures it with the real font. */
-export type Measure = (text: string, italic: boolean) => number;
-export const estimate: Measure = (text) => text.length * 8.5;
+export type Measure = (text: string) => number;
+export const estimate: Measure = (text) => text.length * 9;
 
 export interface ViewOptions {
   /** Only the first lines, in the order in which the tree was built. */
@@ -76,14 +76,12 @@ export interface Box {
 
 export function layout(root: TraceNode, { measure = estimate, rules = false }: ViewOptions = {}): Box {
   const labelled = hasWorlds(root);
-  const width = (text: string, set = false) =>
-    (set ? runs(text) : [{ text, italic: false }]).reduce((sum, r) => sum + measure(r.text, r.italic), 0);
-  const widest = (texts: string[], set = false) => Math.max(0, ...texts.map((t) => width(t, set)));
+  const widest = (texts: string[]) => Math.max(0, ...texts.map((t) => measure(typeset(t))));
 
   const build = (node: TraceNode): Box => {
     const { lines } = node;
-    const half = Math.max(8, widest([...lines.map(formulaText), MARK[node.status]], true) / 2);
-    const worlds = labelled && lines.length > 0 ? widest(lines.map((l) => worldName(l.world)), true) : 0;
+    const half = Math.max(8, widest([...lines.map(formulaText), MARK[node.status]]) / 2);
+    const worlds = labelled && lines.length > 0 ? widest(lines.map((l) => worldName(l.world))) : 0;
     const sources = widest(lines.map((l) => sourceText(l, rules)));
     const left = half + COLUMN + widest(lines.map((l) => `${l.id}.`));
     const right = half + (worlds ? COLUMN + worlds : 0) + (sources ? COLUMN + sources : 0);
@@ -121,7 +119,7 @@ export function layout(root: TraceNode, { measure = estimate, rules = false }: V
 }
 
 const cell = (x: number, y: number, anchor: string, kind: string, text: string): Element =>
-  h('text', { x: Math.round(x * 10) / 10, y, 'text-anchor': anchor, class: kind }, kind === 'note' ? text : svgMath(text));
+  h('text', { x: Math.round(x * 10) / 10, y, 'text-anchor': anchor, class: kind }, kind === 'note' ? text : typeset(text));
 
 /** The layout is that of the finished tree, so nothing moves between steps. */
 export function tableauSvg(root: TraceNode, options: ViewOptions = {}): Element {

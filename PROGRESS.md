@@ -172,3 +172,6 @@ the analysis is no longer buried under long proofs, and these are lists of cases
 
 Verification and clean-up: the prover split into rules, branch state and backtracking (same searches, line by line); minimal sets in their own file with fewer queries.
 New: `npm run audit` and `npm run bench`, Pelletier's problems as tests, docs/ARCHITECTURE.md. Fixed: old results no longer look like the answer while a new search runs or after Stop.
+
+Third redesign of the page, after a plain start page: one narrow monospace column, light and dark, text instead of boxes, examples in groups.
+Italics and thin spaces in formulas are gone (math.ts, tableau-view.ts and tree.ts became simpler); tests check the greys and their contrast.

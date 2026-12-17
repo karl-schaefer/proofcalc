@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DEFAULTS, decodeHash, encodeHash, operators, prettify, readForm } from '../src/ui/input.ts';
 import type { FormValues } from '../src/ui/input.ts';
-import { EXAMPLES } from '../src/ui/examples.ts';
+import { EXAMPLE_GROUPS, EXAMPLES } from '../src/ui/examples.ts';
 import { analysisView, answerView, countermodelView, errorView, premiseTable, tableauSummary } from '../src/ui/render.ts';
 import type { Context } from '../src/ui/render.ts';
 import { lattice, worldGraph, worldPositions } from '../src/ui/graph.ts';
@@ -46,7 +46,7 @@ test('ui-01 the form', () => {
   for (const id of ['argument', 'second']) assert.match(html, new RegExp(`<label for="${id}">[^<]+</label>\\s*<textarea id="${id}"`));
   assert.match(html, /<legend>Logic<\/legend><div id="logic"/);
   assert.match(html, /<legend>Domains<\/legend><div id="domains"/);
-  for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}">`));
+  for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}"><span>[^<]+</span>`));
   assert.match(main(), /choice\('logic', FRAMES\);\s*choice\('domains', DOMAINS\);/);
   assert.deepEqual(requestFor('p ⊨ q', { logic: 'S4', mode: 'global', seconds: 2 }),
     { ...requestFor('p ⊨ q'), logic: 'S4', global: true, ms: 2000 });
@@ -108,7 +108,7 @@ test('ui-07 the world graph', () => {
   assert.match(toHtml(findAll(graph, 'title')[0]), /Countermodel with 2 worlds/);
   assert.equal(findAll(graph, 'circle').length, 2);
   for (const tag of ['line', 'path', 'circle']) {
-    for (const e of findAll(graph, tag)) assert.equal(e.attrs.stroke, '#000');
+    for (const e of findAll(graph, tag)) assert.equal(e.attrs.stroke, 'currentColor');
   }
   assert.deepEqual(findAll(graph, 'text').map(textOf), ['w', 'p', 'v']);
 });
@@ -169,7 +169,7 @@ test('ui-12 branches do not overlap', () => {
     assert.ok(boxes.length >= 3);
     for (const b of boxes) {
       assert.ok(b.x - b.left >= 0);
-      for (const l of b.node.lines) assert.ok(estimate(formulaText(l), false) / 2 <= b.half);
+      for (const l of b.node.lines) assert.ok(estimate(formulaText(l)) / 2 <= b.half);
       if (b.children.length > 1) { // parents stand over the middle of their branches
         assert.ok(Math.abs(b.x - (b.children[0].x + b.children.at(-1)!.x) / 2) < 0.01);
       }
@@ -219,7 +219,7 @@ test('ui-14 step replay', () => {
   assert.equal(tableauSvg(t.root, { step: 1 }).attrs.viewBox, tableauSvg(t.root).attrs.viewBox);
   assert.ok(!toHtml(tableauSvg(t.root, { step: 1 })).includes('×'));
   const tree = read('src/ui/tree.ts');
-  assert.match(tree, /\['Previous', 'Next', 'Show all'\]\.map\(button\)/);
+  assert.match(tree, /\['previous', 'next', 'show all'\]\.map\(button\)/);
   assert.match(tree, /type: 'range', min: 1, max: total/);
 });
 
@@ -232,18 +232,19 @@ test('ui-15 shareable URL', () => {
 });
 
 test('ui-16 worked examples', () => {
-  for (const { title, shows, note, values } of EXAMPLES) {
+  for (const { title, group, shows, note, values } of EXAMPLES) {
+    assert.ok(EXAMPLE_GROUPS.includes(group), title);
     assert.ok(title && shows && note && readForm(values).ok, title);
     assert.deepEqual(decodeHash(encodeHash(values)), values);
   }
   // Examples are links, and an address fills the form.
-  assert.match(main(), /h\('a', \{ href: encodeHash\(v\) \}, title\)/);
+  assert.match(main(), /h\('a', \{ href: encodeHash\(v\), title: shows \}, title\)/);
   assert.match(main(), /fill\(decodeHash\(location\.hash\) \?\? DEFAULTS\);\s*run\(\);/);
-  assert.match(page(), /<ul id="examples">/);
+  assert.match(page(), /<div id="examples" class="groups">/);
 });
 
 test('ui-17 help on the notation', () => {
-  const help = page().split('<h2>Notation</h2>')[1].split('</section>')[0];
+  const help = page().split('<summary>Notation</summary>')[1].split('</details>')[0];
   for (const symbol of ['¬', '∧', '∨', '→', '↔', '□', '◇', '∀', '∃', '≠', '⊨', 'global']) assert.ok(help.includes(symbol), symbol);
   // Every ASCII spelling offered in the table is accepted.
   assert.ok(readForm(form('- p, p ^ q, p /\\ q, p \\/ q, p => q, p <-> q, [] <> p |- not p or q and p implies q iff q')).ok);
@@ -264,13 +265,36 @@ test('ui-19 plain design', () => {
   const css = read('style.css');
   assert.ok(css.split('\n').length < 50);
   assert.ok(!/shadow|radius|gradient|animation|transition|rgb|hsl/.test(css));
-  const greys = ['#000', '#111', '#fff', '#595959', '#999', '#ddd', '#e5e5e5', '#eee', '#f5f5f5', 'inherit'];
-  for (const colour of css.match(/#[0-9a-f]{3,8}\b/gi) ?? []) assert.ok(greys.includes(colour), colour);
-  for (const [, value] of css.matchAll(/(?:^|[;{ ])(?:color|background|fill)\s*:\s*([^;}]+)/g)) {
-    assert.ok(greys.includes(value.trim()), value);
+  // Five greys, each for light and dark, are named once; every rule uses the names.
+  const [palette, ...rules] = css.split('\n');
+  const pairs = [...palette.matchAll(/--(\w+): light-dark\((#\w+), (#\w+)\)/g)];
+  assert.deepEqual(pairs.map(([, name]) => name), ['bg', 'fg', 'accent', 'muted', 'line']);
+  const level = (colour: string) => {
+    const channels = colour.slice(1).match(colour.length === 4 ? /./g : /../g)!.map((c) => parseInt(c.padEnd(2, c), 16));
+    assert.equal(new Set(channels).size, 1, `${colour} is not a grey`);
+    const light = channels[0] / 255;
+    return light <= 0.04045 ? light / 12.92 : ((light + 0.055) / 1.055) ** 2.4;
+  };
+  const tones = Object.fromEntries(pairs.map(([, name, light, dark]) => [name, [level(light), level(dark)]]));
+  for (const name of ['fg', 'accent', 'muted']) {
+    for (const theme of [0, 1]) { // readable: WCAG AA
+      const [low, high] = [tones[name][theme], tones.bg[theme]].sort((a, b) => a - b);
+      assert.ok((high + 0.05) / (low + 0.05) >= 4.5, name);
+    }
+  }
+  assert.ok(!/#[0-9a-f]{3,8}\b(?=[^{}]*\})/i.test(rules.join('\n')));
+  for (const [, value] of rules.join('\n').matchAll(/(?:^|[;{ ])(?:color|background|fill)\s*:\s*([^;}]+)/g)) {
+    assert.match(value, /^(inherit|none|currentColor|var\(--\w+\))$/);
   }
   assert.equal(count(page(), 'rel="stylesheet"'), 1);
   assert.ok(!page().includes('<style'));
+});
+
+test('the theme follows the system until the reader chooses one', () => {
+  assert.match(read('style.css'), /:root \{ color-scheme: light dark;/);
+  for (const theme of ['light', 'dark']) assert.ok(read('style.css').includes(`[data-theme="${theme}"] { color-scheme: ${theme}; }`));
+  assert.match(page(), /<script>try \{[^<]*localStorage\.getItem\('theme'\)[^<]*\} catch/); // before the first paint
+  assert.match(main(), /localStorage\.setItem\('theme', root\.dataset\.theme\)/);
 });
 
 test('ui-20 user text is escaped', () => {
@@ -313,7 +337,7 @@ test('ui-22 the prover runs in a worker and can be stopped', () => {
       .test(read(`src/ui/${file}.ts`).replace(/^import type .*$/gm, '')), `${file} must not import the prover`);
   }
   assert.match(main(), /stop\.addEventListener\('click', \(\) => prover\.stop\(\)\);/);
-  assert.match(page(), /<button type="button" id="stop" class="quiet" hidden>Stop<\/button>/);
+  assert.match(page(), /<button type="button" id="stop" hidden>stop<\/button>/);
   assert.match(read('src/ui/worker.ts'), /handle\(data/);
 });
 
@@ -322,14 +346,14 @@ test('ui-23 tables have header cells and thin rules', () => {
   for (const head of ['Premises that suffice', 'Question']) {
     assert.ok(furtherHtml.includes(`<table><thead><tr><th scope="col">${head}</th>`), head);
   }
-  assert.match(read('style.css'), /thead th \{[^}]*border-color: #111/);
+  assert.match(read('style.css'), /th, td \{[^}]*border-bottom: 1px solid var\(--line\)/);
 });
 
 test('ui-24 the lattice is plain SVG', () => {
   const graph = lattice({ status: { constant: { K: 'valid', D: 'valid', T: 'valid', B: 'valid', K4: 'valid', S4: 'valid', S5: 'valid' } }, minima: [{ logic: 'K', domains: 'constant' }], certain: true });
   assert.equal(findAll(graph, 'line').length, 8);
   assert.equal(findAll(graph, 'text').length, 7);
-  for (const e of [...findAll(graph, 'line'), ...findAll(graph, 'rect')]) assert.equal(e.attrs.stroke, '#000');
+  for (const e of [...findAll(graph, 'line'), ...findAll(graph, 'rect')]) assert.equal(e.attrs.stroke, 'currentColor');
   assert.equal(findAll(graph, 'title').length, 1);
 });
 
@@ -419,6 +443,6 @@ test('settings of domains are named, marked and linked', () => {
   assert.match(tableauSummary(tableau(barcan)), /E!a says that a exists/);
 });
 
-test('formulas are set with lowered numerals and thin spaces', () => {
-  assert.equal(textOf(math('∀x1Fx1 ∧ ∀xFx ∧ ∀x(Fx) ∧ R(a,f(b))')), '∀x₁\u2009Fx₁ ∧ ∀x\u2009Fx ∧ ∀x(Fx) ∧ R(a,\u2009f(b))');
+test('formulas are set with lowered numerals', () => {
+  assert.equal(textOf(math('∀x1Fx1 ∧ ∀xFx ∧ ∀x(Fx) ∧ R(a,f(b))')), '∀x₁Fx₁ ∧ ∀xFx ∧ ∀x(Fx) ∧ R(a,f(b))');
 });

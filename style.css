@@ -1,48 +1,48 @@
-body { --math: Cambria, "STIX Two Text", "Cambria Math", "STIX Two Math", "Times New Roman", serif; accent-color: #000; font: 16px/1.55 system-ui, sans-serif; color: #111; background: #fff; margin: 0 auto; padding: 1.5rem 1.5rem 5rem; max-width: 82rem; }
+:root { color-scheme: light dark; --bg: light-dark(#fff, #050505); --fg: light-dark(#333, #b0b0b0); --accent: light-dark(#000, #fff); --muted: light-dark(#6b6b6b, #888); --line: light-dark(#ddd, #333); }
+[data-theme="light"] { color-scheme: light; } [data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; padding: 0; border: 0; font: inherit; color: inherit; list-style: none; }
 [hidden] { display: none !important; }
-textarea, .math, code, svg, td { font-family: var(--math); }
-header, .steps, #examples li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem; }
-header { margin-bottom: 2rem; }
-header p, #examples a { flex: 1 1 12rem; }
-h1, h2 { font-size: 1rem; margin: 0; }
-h1 a { text-decoration: none; }
-header p, .note, output, small, label[for], legend, dt, #message, .progress, .case > summary span { color: #595959; font-size: 0.875rem; }
-main { display: flex; flex-direction: column; gap: 2.5rem; }
-textarea { display: block; width: 100%; box-sizing: border-box; margin: 0.35rem 0 0.5rem; padding: 0.75rem 0.9rem; border: 0; background: #f5f5f5; font-size: 1.2rem; line-height: 1.6; resize: none; overflow: hidden; outline-offset: -2px; }
-:focus-visible, label:has(:focus-visible) { outline: 2px solid #111; }
-button, .choice label { font: inherit; font-size: 0.875rem; color: #111; background: #f5f5f5; border: 0; padding: 0.3rem 0.75rem; }
-button, summary, .choice label { cursor: pointer; }
-button:enabled:hover, .choice label:hover { background: #ddd; }
-a, button.quiet { color: inherit; text-decoration: underline #999; text-underline-offset: 0.25em; }
-button.quiet, button.quiet:hover { background: #fff; padding: 0; }
-a:hover, button.quiet:hover { text-decoration-color: #111; }
-#symbols { display: grid; grid-template-columns: repeat(12, 1fr); }
-#symbols button { padding: 0.2rem 0; font-size: 1.15rem; }
-#symbols button:not(:hover) { background: #fff; }
-.progress { min-height: 1.5rem; }
-fieldset, legend { border: 0; margin: 0 0 1rem; padding: 0; }
-legend, fieldset .note { margin: 0 0 0.25rem; }
-.choice { display: flex; gap: 2px; }
-.choice label { flex: auto; padding: 0.3rem 0.2rem; text-align: center; }
-.choice label:has(:checked), :checked ~ small { background: #111; color: #fff; }
+body { max-width: 47rem; margin: 0 auto; padding: max(1.25rem, 9vh) 1.25rem 6rem; font: 15px/1.6 "Courier New", Courier, "Cambria Math", monospace; color: var(--fg); background: var(--bg); }
+header { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; }
+h1 { flex: 1; }
+a, button, summary, .choice label { cursor: pointer; text-decoration: none; background: none; }
+dd a, [aria-current="true"], .choice :checked + span { text-decoration: underline; text-underline-offset: 0.3em; }
+:where(header, .progress, .steps, #verdict) button { color: var(--muted); white-space: nowrap; }
+:where(header, .progress, .steps, #verdict) button::before { content: "[ "; }
+:where(header, .progress, .steps, #verdict) button::after { content: " ]"; }
+textarea { display: block; width: 100%; padding: 0.5rem 0; font-size: 1.2rem; color: var(--accent); background: none; border-bottom: 1px solid var(--line); outline: none; resize: none; overflow: hidden; }
+::placeholder { color: var(--muted); opacity: 1; }
+h2, legend, dt, thead th, label[for] { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+label[for="argument"] { position: absolute; clip-path: inset(50%); }
+#symbols { display: flex; flex-wrap: wrap; margin: 0.6rem 0 1rem; }
+#symbols button { flex: 1; padding: 0.2rem 0; font-size: 1.1rem; }
+.note, output, small, #message, .progress, .choice, summary::before, li::before, #symbols .math, .case > summary span:last-child { color: var(--muted); }
+h1, b, .math, .answer strong, textarea:focus, .choice :checked + span, :is(a, button, summary, .choice label):hover, #symbols :hover > .math { color: var(--accent); border-color: var(--accent); }
+:focus-visible:not(textarea), label:has(:focus-visible) { outline: 1px solid var(--accent); outline-offset: 3px; }
+#comparing, .progress { min-height: 1.6rem; margin-top: 0.5rem; }
+legend { float: left; width: 10rem; line-height: 1.6rem; }
+.choice { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-bottom: 0.4rem; }
 .choice input { position: absolute; opacity: 0; }
-small { display: block; line-height: 1.1; min-height: 1.1em; }
+.choice small { display: inline-block; width: 1ch; margin-left: 0.5ch; }
 .stale, button:disabled { opacity: 0.35; }
-#results > :not(:empty), #examples { margin-bottom: 1.75rem; }
-.answer strong { display: block; font-size: 2rem; line-height: 1.25; font-weight: 600; }
-.answer span, td summary, dd summary, .case > summary { font-weight: 400; }
-summary { width: fit-content; font-weight: 600; }
-.steps { position: sticky; bottom: 0; align-items: center; padding: 0.5rem 0; background: #fff; font-size: 0.875rem; }
-dl, dd, ul, ol { margin: 0; padding: 0; list-style: none; }
-dt, dd, #examples li { padding: 0.45rem 0; border-top: 1px solid #ddd; }
-p, table { margin: 0 0 0.5rem; border-collapse: collapse; }
-th, td { padding: 0.35rem 1.5rem 0.35rem 0; text-align: left; vertical-align: baseline; font-weight: normal; border-bottom: 1px solid #ddd; }
-thead th { border-color: #111; font-size: 0.875rem; }
-.lines li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 1.5rem 5rem; gap: 0 0.5rem; }
-.case { margin: 0.25rem 0; padding-left: 1rem; border-left: 1px solid #ddd; }
-svg { display: block; font-size: 17px; }
+#results > :not(:empty), #help > * { margin-bottom: 2rem; }
+.answer strong { display: block; font-size: 1.9rem; line-height: 1.5; }
+.groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+summary { width: fit-content; }
+td summary { white-space: nowrap; }
+summary::before { content: "+ "; }
+.groups li::before, [open] > summary::before { content: "- "; }
+dl { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1.1rem 0; align-items: baseline; }
+p, table, details > :not(summary) { margin-bottom: 0.5rem; }
+table { border-collapse: collapse; }
+th, td { padding: 0.25rem 1.5rem 0.25rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
 .scroll { overflow: auto hidden; }
-svg .note, svg .world { fill: #595959; }
-svg .cited rect { fill: #e5e5e5; }
-@media (max-width: 60rem) { dd { border: 0; padding-top: 0; } }
-@media (min-width: 60rem) { main, dl { display: grid; grid-template-columns: 25rem minmax(0, 1fr); gap: 0 4rem; align-items: start; } dl { grid-template-columns: 9rem minmax(0, 1fr); column-gap: 0; align-items: stretch; } form { position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; } }
+svg { display: block; fill: currentColor; color: var(--accent); }
+svg :is(.note, .world) { fill: var(--muted); }
+svg .cited rect { fill: var(--line); }
+.tree { width: calc(100vw - 2.5rem); margin-left: calc(50% - 50vw + 1.25rem); }
+.tree svg { margin: 0 auto; }
+.steps { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; padding: 0.5rem 0; background: var(--bg); accent-color: var(--muted); }
+.lines li { display: grid; grid-template-columns: 5ch minmax(0, 1fr) 3ch 14ch; gap: 0 1ch; }
+.case { padding-left: 2ch; border-left: 1px solid var(--line); }
+@media (max-width: 40rem) { body { padding-top: 1.25rem; } header { margin-bottom: 1.5rem; } header button::before, header button::after { content: none; } dl, .groups { display: block; } dd, .groups > * { margin-bottom: 1.25rem; } legend { float: none; } #symbols button { flex: 1 0 16%; padding: 0.4rem 0; } .lines li { grid-template-columns: 5ch minmax(0, 1fr) 3ch; } .lines li > :last-child { display: none; } }

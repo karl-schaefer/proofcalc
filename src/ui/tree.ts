@@ -9,11 +9,8 @@ import type { Element as Markup } from './vdom.ts';
 const MIN_SCALE = 0.75;
 
 const pen = document.createElement('canvas').getContext('2d');
-let family = '';
-const measure: Measure = (text, italic) => {
-  if (!pen) return estimate(text, italic);
-  family ||= getComputedStyle(document.body).getPropertyValue('--math');
-  pen.font = `${italic ? 'italic ' : ''}17px ${family}`;
+const measure: Measure = (text) => {
+  if (!pen) return estimate(text);
   return pen.measureText(text).width;
 };
 
@@ -25,20 +22,24 @@ export function showTree(area: HTMLElement, { root }: Tableau): void {
   const lines = new Map(linesOf(root).map((l) => [String(l.id), l]));
   const view = make<HTMLElement>(h('div', { class: 'tree scroll', tabindex: 0, role: 'group', 'aria-label': 'Proof tree' }));
   const button = (label: string) => make<HTMLButtonElement>(h('button', { type: 'button' }, label));
-  const [previous, next, all] = ['Previous', 'Next', 'Show all'].map(button);
+  const [previous, next, all] = ['previous', 'next', 'show all'].map(button);
   const slider = make<HTMLInputElement>(h('input', { type: 'range', min: 1, max: total, value: total, 'aria-label': 'Lines shown' }));
-  const naming = make<HTMLLabelElement>(h('label', {}, h('input', { type: 'checkbox' }), ' Rule names'));
+  const naming = make<HTMLLabelElement>(h('label', {}, h('input', { type: 'checkbox' }), ' rule names'));
   const rules = naming.querySelector('input')!;
   const note = document.createElement('output');
   const controls = make<HTMLElement>(h('div', { class: 'steps' }));
   controls.append(previous, slider, next, all, naming, note);
   area.append(view, controls, toDom(details('As text', tableauList(root)), document));
 
+  // Set once the tree is on the page: the fonts are those of the stylesheet.
+  const { fontSize, fontFamily } = getComputedStyle(view);
+  if (pen) pen.font = `${fontSize} ${fontFamily}`;
+
   const draw = () => {
     const step = Number(slider.value);
     const tree = make<SVGSVGElement>(tableauSvg(root, { step, rules: rules.checked, measure }));
     const [width, height] = [Number(tree.getAttribute('width')), Number(tree.getAttribute('height'))];
-    const scale = Math.min(1, Math.max(MIN_SCALE, area.clientWidth / width));
+    const scale = Math.min(1, Math.max(MIN_SCALE, view.clientWidth / width));
     tree.setAttribute('width', String(width * scale));
     tree.setAttribute('height', String(height * scale));
     const before = view.childElementCount > 0 ? view.scrollLeft : null;

@@ -44,7 +44,9 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 
 ## Page
 
-- The design rules are in docs/spec/design.md, rewritten on request.
+- The design rules are in docs/spec/design.md, rewritten on request; the model was a plain monospace start page.
+- Courier New lacks some of the symbols of logic, so the browser takes them from other fonts. Widths in drawn trees are therefore measured, never counted in characters.
+- Drawings use `currentColor`, so they follow the theme. A chosen theme is the only thing kept in the browser; a line in the page's head applies it before the first paint.
 - Arguments are checked while they are typed. Typing and changing settings replace the history entry; examples and links add one. Old addresses with a time limit still work.
 - For invalid arguments the countermodel is shown and the open tree only on request: the model is the answer.
 - Proofs of more than 60 lines are lists of cases: the drawing of 2,900 lines needed 64,000 elements and was almost empty.
@@ -59,5 +61,6 @@ These are not edited; later requests took precedence.
 - ui-06: where domains matter, a table of all settings takes the place of the lattice.
 - ui-09: for invalid arguments there is no column for the argument without each premise.
 - ui-14: long proofs shown as cases have no slider.
-- ui-19: grey is used for secondary text.
+- ui-07: strokes have the colour of the text, so they are black only in the light theme.
+- ui-19: greys are used, and there is a dark theme.
 - ui-26: proofs of valid arguments come at once; open trees are drawn on request.

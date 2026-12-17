@@ -5,7 +5,7 @@ import type { Results } from '../features/run.ts';
 import { DOMAINS, FRAMES } from '../logics.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
-import { EXAMPLES } from './examples.ts';
+import { EXAMPLE_GROUPS, EXAMPLES } from './examples.ts';
 import { DEFAULTS, decodeHash, encodeHash, operators, readForm } from './input.ts';
 import type { FormValues } from './input.ts';
 import { errorView } from './render.ts';
@@ -18,7 +18,7 @@ const BUSY_AFTER = 300; // quicker answers need no "Working…"
 
 const form = get<HTMLFormElement>('form');
 const [argument, second] = ['argument', 'second'].map((id) => get<HTMLTextAreaElement>(id));
-const [compare, copy, clear, guide, stop] = ['compare', 'copy', 'clear', 'guide', 'stop'].map((id) => get<HTMLButtonElement>(id));
+const [compare, copy, clear, guide, stop, theme] = ['compare', 'copy', 'clear', 'guide', 'stop', 'theme'].map((id) => get<HTMLButtonElement>(id));
 const [comparing, message, status, results, help] = ['comparing', 'message', 'status', 'results', 'help'].map((id) => get(id));
 
 const prover = new Controller(() =>
@@ -32,7 +32,7 @@ let checked = ''; // the argument to which the results belong
 /** A row of keys, each with a place for the verdict under that setting. */
 function choice(name: string, options: Record<string, string>): void {
   for (const [value, title] of Object.entries(options)) {
-    add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), value, h('small', {}, ' ')));
+    add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), h('span', {}, value), h('small', {}, ' ')));
   }
 }
 choice('logic', FRAMES);
@@ -59,10 +59,7 @@ function adjust(): void {
     get('modal').hidden = !found.modal;
     get('things').hidden = !found.quantified;
   }
-  const { logic, domains } = values();
-  get('frame').textContent = FRAMES[logic];
-  get('domain').textContent = DOMAINS[domains];
-  compare.textContent = comparing.hidden ? 'Compare with another argument' : 'Remove the second argument';
+  compare.textContent = comparing.hidden ? '+ Compare with another argument' : '- Remove the second argument';
   copy.hidden = clear.hidden = !argument.value;
 }
 
@@ -85,7 +82,7 @@ function showHelp(wanted: boolean): void {
   help.hidden = !shown;
   results.hidden = shown;
   guide.setAttribute('aria-expanded', String(shown));
-  guide.textContent = shown ? 'Back to the results' : 'Examples and notation';
+  guide.textContent = shown ? 'back' : 'help';
 }
 
 // ----- checking -----
@@ -198,18 +195,28 @@ compare.addEventListener('click', () => {
   else {
     fit(second);
     second.focus();
+    second.scrollIntoView({ block: 'center' });
   }
 });
 stop.addEventListener('click', () => prover.stop());
 guide.addEventListener('click', () => showHelp(Boolean(help.hidden)));
 copy.addEventListener('click', async () => {
-  copy.textContent = await navigator.clipboard.writeText(location.href).then(() => 'Copied', () => 'The link is in the address bar');
-  setTimeout(() => { copy.textContent = 'Copy link'; }, 1500);
+  copy.textContent = await navigator.clipboard.writeText(location.href).then(() => 'copied', () => 'see address bar');
+  setTimeout(() => { copy.textContent = 'link'; }, 1500);
 });
 clear.addEventListener('click', () => {
   fill(DEFAULTS);
   run();
   argument.focus();
+});
+
+theme.addEventListener('click', () => {
+  const root = document.documentElement;
+  const dark = getComputedStyle(root).colorScheme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try {
+    localStorage.setItem('theme', root.dataset.theme);
+  } catch { /* not remembered */ }
 });
 
 // ----- examples and addresses -----
@@ -220,8 +227,12 @@ function restore(): void {
   scrollTo(0, 0);
 }
 
-for (const { title, shows, values: v } of EXAMPLES) {
-  const item = add(get('examples'), h('li', {}, h('a', { href: encodeHash(v) }, title), h('span', { class: 'note' }, shows)));
+const lists = new Map(EXAMPLE_GROUPS.map((name) => {
+  const group = add(get('examples'), h('div', {}, h('h2', {}, name), h('ul')));
+  return [name, group.querySelector('ul')!];
+}));
+for (const { title, group, shows, values: v } of EXAMPLES) {
+  const item = add(lists.get(group)!, h('li', {}, h('a', { href: encodeHash(v), title: shows }, title)));
   // An address that has not changed reports nothing.
   item.querySelector('a')!.addEventListener('click', () => {
     if (encodeHash(v) === location.hash) showHelp(false);

@@ -41,7 +41,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | **ui/** `main` | The form, the address, and asking the worker |
 | `results` `render` | Puts parts on the page; turns them into sentences and tables |
 | `tableau-view` `tree` `outline` | Trees: layout, the drawn tree, long proofs as cases |
-| `model-view` `graph` `math` | Models, drawings, formulas in print |
+| `model-view` `graph` `math` | Models, drawings, formulas as shown |
 | `editor` `input` `examples` | Typing symbols; form values and addresses; the examples |
 | `vdom` | Elements as plain objects: the DOM in the page, text in tests |
 
