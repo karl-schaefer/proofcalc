@@ -48,7 +48,7 @@ function arrowSources(l: TraceLine, arrows: TraceLine[], conditions: Condition[]
 
 /** The prover writes vRv for a new world v before the arrow wRv that leads to it. */
 function arrivalsFirst(lines: TraceLine[]): TraceLine[] {
-  const result = [...lines];
+  const result = lines.map(({ dep, ...line }): TraceLine => line);
   for (let i = 0; i + 1 < result.length; i++) {
     const [loop, arrival] = [result[i], result[i + 1]];
     if (loop.rule !== 'reflexive' || arrival.to !== loop.to || arrival.world === arrival.to) continue;

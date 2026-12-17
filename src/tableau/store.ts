@@ -20,6 +20,10 @@ export class Store {
   terms: TermNode[] = [];
   #nodeIds = new Map<string, number>();
   #termIds = new Map<string, number>();
+  #ages: number[] = [];
+  #ground: number[][] = [];
+  #origin = new Map<number, number>();
+  #generation = new Map<number, number>();
   #substituted = new Map<string, Map<number, number>>(); // by variable, then by formula and term
 
   term(isVar: boolean, name: string, args: number[] = []): number {
@@ -64,6 +68,11 @@ export class Store {
     return this.term(false, node.name, node.args.map((x) => this.#substituteTerm(x, v, by)));
   }
 
+  /** The formula of which this one is an instance, by one or more substitutions. */
+  origin(id: number): number {
+    return this.#origin.get(id) ?? id;
+  }
+
   /** Replaces the free occurrences of variable v by the ground term `by`. */
   substitute(id: number, v: string, by: number): number {
     let memo = this.#substituted.get(v);
@@ -80,7 +89,50 @@ export class Store {
       result = this.node(n.k, n.name, args, a, b);
     }
     memo.set(key, result);
+    if (result !== id && !this.#origin.has(result)) this.#origin.set(result, this.origin(id));
     return result;
+  }
+
+  /** A constant introduced as the witness of a formula. */
+  constant(name: string, source: number): number {
+    const id = this.term(false, name);
+    this.#generation.set(id, 1 + (source < 0 ? 0 : this.age(source)));
+    return id;
+  }
+
+  /** How many steps of introducing constants or applying functions lead to its youngest term. */
+  age(id: number): number {
+    const known = this.#ages[id];
+    if (known !== undefined) return known;
+    const n = this.nodes[id];
+    const term = (t: number): number => {
+      const { args } = this.terms[t];
+      return args.length > 0 ? 1 + Math.max(...args.map(term)) : this.#generation.get(t) ?? 0;
+    };
+    const age = Math.max(0, ...n.args.map(term), n.a < 0 ? 0 : this.age(n.a), n.b < 0 ? 0 : this.age(n.b));
+    return (this.#ages[id] = age);
+  }
+
+  /** The terms without variables in a formula; their parts are not listed. */
+  ground(id: number): number[] {
+    const known = this.#ground[id];
+    if (known !== undefined) return known;
+    const found = new Set<number>();
+    const isGround = (t: number): boolean => !this.terms[t].isVar && this.terms[t].args.every(isGround);
+    const add = (t: number) => {
+      if (isGround(t)) found.add(t);
+      else this.terms[t].args.forEach(add);
+    };
+    const n = this.nodes[id];
+    n.args.forEach(add);
+    for (const part of [n.a, n.b]) if (part >= 0) this.ground(part).forEach((t) => found.add(t));
+    return (this.#ground[id] = [...found]);
+  }
+
+  /** Whether the variable occurs in the term. */
+  mentions(t: number, v: string): boolean {
+    const { isVar, name, args } = this.terms[t];
+    return (isVar && name === v) || args.some((x) => this.mentions(x, v));
   }
 
   toTerm(id: number, rename: (name: string) => string = (s) => s): Term {

@@ -136,12 +136,19 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       assert.ok((start && premises.some((p) => same(p, f))) || (l.world === 0 && same(f, not(conclusion))), about);
       return;
     }
+    /** ∃x x = t needs no new constant: t is the witness. */
+    const isNamed = (h: Formula, t: Term) => {
+      if (h.k !== 'ex' || h.a.k !== 'eq') return false;
+      const { left, right } = h.a;
+      const isX = (u: Term) => u.k === 'var' && u.name === h.v;
+      return (isX(left) && same(right, t)) || (isX(right) && same(left, t));
+    };
     const g = read(a);
     const inner = g.k === 'not' ? g.a : g;
     const positive = g.k !== 'not';
     if (thing) { // the first of the two lines a witness rule writes
       assert.ok(l.world === a.world && (inner.k === 'ex') === positive && (inner.k === 'ex' || inner.k === 'all'), about);
-      assert.ok(thing.k === 'fn' && !constantsIn([premises, conclusion, path]).has(thing.name), about);
+      assert.ok(isNamed(g, thing) || (thing.k === 'fn' && !constantsIn([premises, conclusion, path]).has(thing.name)), about);
       return;
     }
     const signed = (h: Formula) => (positive ? h : not(h));
@@ -152,6 +159,7 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       const found = instance(signed(inner.a), inner.v, f);
       assert.ok(found, about);
       if ((inner.k === 'ex') === positive && found.term) {
+        if (isNamed(g, found.term)) return;
         assert.equal(found.term.k, 'fn');
         const name = (found.term as { name: string }).name;
         const before = path.filter((p) => domains === 'constant' || !(p.from[0] === a.id && same(existing(read(p)), found.term)));

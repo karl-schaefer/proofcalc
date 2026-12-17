@@ -164,3 +164,5 @@
   One worker stream instead of three commands; main.ts split into editor, tree and model views. Decisions in docs/DECISIONS.md.
 - Domains as a setting (constant, growing, shrinking, varying) and weakest pairs of logic and domains; finite models with function symbols; searches about ten times faster.
   Two columns, every question of the feature list answered, examples corrected after their sources.
+- Guided search: steps are chosen by what stands against a model of the branch. A cosmological argument with seven premises, out of reach before, takes about a second.
+  Checked against the oracles and line by line in tests/guided.test.ts; reasons in docs/DECISIONS.md.

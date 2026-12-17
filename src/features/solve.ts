@@ -3,7 +3,7 @@ import { hasQuantifier } from '../syntax/inspect.ts';
 import { prove } from '../tableau/prover.ts';
 import { DEFAULT_LIMITS, TIME_UP } from '../tableau/limits.ts';
 import type { Limits } from '../tableau/limits.ts';
-import type { Options, Result } from '../tableau/prover.ts';
+import type { Branch, Options, Result } from '../tableau/prover.ts';
 import { isCountermodel } from '../model/check.ts';
 import type { Query } from '../model/check.ts';
 import { extractModel } from '../model/extract.ts';
@@ -26,7 +26,7 @@ export function countermodel(result: Result, query: Query): Verdict | null {
 }
 
 /** Enough for most arguments; what takes more is usually a search without end. */
-const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12, terms: 14 };
+export const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12, terms: 14 };
 
 /**
  * Decides whether the premises entail the conclusion; with a null conclusion,
@@ -34,17 +34,19 @@ const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12, terms
  * model of them.
  *
  * With quantifiers the ordinary search may go on for ever although a small model
- * exists. Both searches therefore first stay small, and then get the time there is.
+ * exists. Both searches therefore first stay small, and then get the time there is; the
+ * ordinary one is then guided by what still stands against a model (see Prover.repair).
  */
 export function solve(query: Query, limits: Partial<Limits> = {}): Verdict {
   const { premises, conclusion, conditions, global, domains } = query;
   const ms = limits.ms ?? DEFAULT_LIMITS.ms;
   const deadline = Date.now() + ms;
+  const accept = (branch: Branch) => isCountermodel(extractModel(branch, conditions), query);
   const options: Options = { conditions, global, domains };
   let reason = 'no verdict';
 
-  const ordinary = (time: number, effort: Partial<Limits> = {}): Verdict | null => {
-    const result = prove(premises, conclusion, { ...options, limits: { ...effort, ...limits, ms: time } });
+  const ordinary = (time: number, how: Options = {}): Verdict | null => {
+    const result = prove(premises, conclusion, { ...options, ...how, limits: { ...how.limits, ...limits, ms: time } });
     if (result.status === 'closed') return { status: 'valid' };
     if (result.status === 'unknown') reason = result.reason;
     return countermodel(result, query);
@@ -65,8 +67,8 @@ export function solve(query: Query, limits: Partial<Limits> = {}): Verdict {
 
   const quantified = [...premises, ...(conclusion ? [conclusion] : [])].some(hasQuantifier);
   const verdict = quantified
-    ? ordinary(ms / 4, QUICK) ?? finite(Date.now() + ms / 4, QUICK)
-      ?? ordinary((deadline - Date.now()) / 2) ?? finite(deadline)
+    ? ordinary(ms / 4, { limits: QUICK }) ?? finite(Date.now() + ms / 4, QUICK)
+      ?? ordinary((deadline - Date.now()) * 2 / 3, { guided: true, accept }) ?? finite(deadline)
     : ordinary(ms);
   return verdict ?? { status: 'unknown', reason };
 }

@@ -12,6 +12,7 @@ import { Relation } from './frame.ts';
 import { DEFAULT_LIMITS, TIME_UP } from './limits.ts';
 import type { Limits } from './limits.ts';
 import { Store } from './store.ts';
+import type { Node } from './store.ts';
 
 export interface TraceLine {
   id: number;
@@ -22,6 +23,8 @@ export interface TraceLine {
   to?: number;
   rule: string;
   from: number[];
+  /** The branch points the line depends on; only for the prover. */
+  dep?: Deps;
 }
 
 export interface TraceNode {
@@ -59,6 +62,13 @@ export interface Options {
   trace?: boolean;
   /** Finite pass: at most this many individuals, and every term stands for one of them. */
   maxDomain?: number;
+  /**
+   * Picks each step by what the model the branch describes is at odds with, instead of
+   * going round all lines in turn. Slower for each step, but finds deeper proofs.
+   */
+  guided?: boolean;
+  /** Guided search: asked about a branch that is not complete but seems to have a model: whether that is so. */
+  accept?: (branch: Branch) => boolean;
 }
 
 type Blocked = (number | 'indirect' | null)[];
@@ -66,7 +76,7 @@ type Blocked = (number | 'indirect' | null)[];
 type Deps = bigint;
 
 /** A branch point that still has alternatives to try, and the length of the trail there. */
-interface Point { conflict: Deps; remaining: State[]; mark: number }
+interface Point { origin: number; node: TraceNode | null; child: TraceNode | null; conflict: Deps; remaining: State[]; mark: number }
 
 /** A line written on the current branch: what it depends on and its number in the trace. */
 interface Entry { dep: Deps; line: number }
@@ -102,15 +112,13 @@ interface State {
   termSet: Set<number>;
   elements: number[]; // finite pass: the terms that stand for the individuals
   loose: number[]; // finite pass: terms not yet known to stand for one of them
-  equations: [number, number][];
+  equations: { s: number; t: number; dep: Deps }[];
   classOf: Map<number, number>; // congruence, only filled once there are equations
   differ: { s: number; t: number; dep: Deps }[];
   literals: { w: number; id: number; sign: boolean; dep: Deps }[];
-  eqDep: Deps; // union over all equations
   level: number; // number of branch points above this branch
   /** Why the worlds of a cluster logic exist: there one arrow can follow from any world. */
   clusterDep: Deps;
-  constants: number;
   count: number;
   clash: Deps | null;
   node: TraceNode | null;
@@ -127,6 +135,12 @@ class BranchLimit {
   }
 }
 
+/**
+ * How much less urgent a witness is while something happens to fit. That may be another
+ * individual or world every time, so the witness must not be put off for ever.
+ */
+const LATER = 3;
+
 class Prover {
   store = new Store();
   conditions: Condition[];
@@ -136,6 +150,8 @@ class Prover {
   maxDomain: number | undefined;
   domains: Domains;
   cluster: boolean;
+  /** An arrow then follows from the arrows that led to its two worlds, and from nothing else. */
+  equivalence: boolean;
   blocking: boolean;
   equalityBlocking: boolean;
   premises: number[];
@@ -144,9 +160,22 @@ class Prover {
   deadline: number;
   lineId = 0;
   reserved: Set<string>;
+  functions: boolean;
   names = new Map<string, string>();
   open: State | null = null;
+  constants = 0;
+  /** How many branchings on each formula (see Store.origin) mattered and how many did not. */
+  useful = new Map<number, number>();
+  idle = new Map<number, number>();
   points: Point[] = [];
+  /** Set when the model of the branch does not fit some line. */
+  atOdds = false;
+  guided: boolean;
+  accept: Options['accept'];
+  tries = 0;
+  /** What holds and branches have found; only good until the branch grows. */
+  truth = new Map<number, boolean>();
+  counted = new Map<number, number>();
   /**
    * The lines of the current branch by world and key. Only one branch is worked on at
    * a time, so instead of copying them for every alternative they are taken back.
@@ -160,16 +189,21 @@ class Prover {
     this.limits = { ...DEFAULT_LIMITS, ...options.limits };
     this.tracing = options.trace ?? false;
     this.maxDomain = options.maxDomain;
+    this.guided = options.guided ?? false;
+    this.accept = options.accept;
+    const { funcs } = signature(conclusion ? [...premises, conclusion] : premises);
+    this.functions = [...funcs.values()].some((arity) => arity > 0);
+    this.reserved = new Set(funcs.keys());
     const quantified = (conclusion ? [...premises, conclusion] : premises).some(hasQuantifier);
     this.domains = quantified ? options.domains ?? 'constant' : 'constant';
     const has = (c: Condition) => this.conditions.includes(c);
     const cluster = has('euclidean') || (has('symmetric') && has('transitive'));
     this.cluster = cluster;
+    this.equivalence = cluster && has('reflexive');
     this.blocking = !cluster && (has('transitive') || (this.global && premises.length > 0));
     this.equalityBlocking = has('symmetric') || this.domains === 'shrinking';
     this.deadline = Date.now() + this.limits.ms;
     this.premises = premises.map((p) => this.store.intern(p));
-    this.reserved = new Set(signature(conclusion ? [...premises, conclusion] : premises).funcs.keys());
   }
 
   /** Display name of an introduced constant. */
@@ -217,7 +251,7 @@ class Prover {
     if (s.worlds.length >= this.limits.worlds) throw new BranchLimit('world limit reached');
     const w = s.worlds.push({ dep, keys: [], parent, nu: [], pi: [], delta: [], here: [] }) - 1;
     this.has[w] ??= new Map();
-    if (this.cluster) s.clusterDep |= dep;
+    if (this.cluster && !this.equivalence) s.clusterDep |= dep;
     this.arrows(s, s.relation.addWorld(), 'reflexive', []);
     if (this.global) for (const p of this.premises) this.push(s, w, p, true, 'global premise', [], dep);
     return w;
@@ -225,7 +259,7 @@ class Prover {
 
   arrows(s: State, added: [number, number][], rule: string, from: number[]): void {
     added.forEach(([x, y], i) => {
-      this.record(s, { world: x, to: y, rule: i === 0 ? rule : 'frame rule', from });
+      this.record(s, { world: x, to: y, rule: i === 0 ? rule : 'frame rule', from, dep: s.worlds[x].dep | s.worlds[y].dep | s.clusterDep });
       for (const key of s.worlds[x].nu) this.propagate(s, x, key, y);
       if (this.domains === 'growing') for (const t of s.worlds[x].here) this.spread(s, x, t, y);
       if (this.domains === 'shrinking') for (const t of s.worlds[y].here) this.spread(s, y, t, x);
@@ -278,17 +312,35 @@ class Prover {
     return a.every((t, i) => this.classOf(s, t) === this.classOf(s, b[i]));
   }
 
+  /** What the identity of the terms, one by one, depends on: as few equations as possible. */
+  whyEqual(s: State, a: number[], b: number[]): Deps {
+    if (a.every((t, i) => t === b[i])) return 0n;
+    const follows = (equations: State['equations']) => {
+      const classes = congruence(this.store, s.terms, equations);
+      return a.every((t, i) => classes.get(t) === classes.get(b[i]));
+    };
+    let used = s.equations;
+    for (let i = used.length - 1; i >= 0; i--) {
+      const fewer = used.filter((_, j) => j !== i);
+      if (follows(fewer)) used = fewer;
+    }
+    return used.reduce((dep, e) => dep | e.dep, 0n);
+  }
+
   /** After the congruence has grown, any literal may have become contradictory. */
   checkIdentity(s: State): void {
     const differ = s.differ.find((d) => this.classOf(s, d.s) === this.classOf(s, d.t));
-    if (differ) s.clash = differ.dep | s.eqDep;
+    if (differ) s.clash = differ.dep | this.whyEqual(s, [differ.s], [differ.t]);
     const key = (l: State['literals'][number]) => {
       const n = this.store.nodes[l.id];
       return `${l.w} ${n.name} ${n.args.map((t) => this.classOf(s, t)).join()}`;
     };
-    const positive = new Map(s.literals.filter((l) => l.sign).map((l) => [key(l), l.dep]));
+    const positive = new Map(s.literals.filter((l) => l.sign).map((l) => [key(l), l]));
     const negative = s.literals.find((l) => !l.sign && positive.has(key(l)));
-    if (negative) s.clash = negative.dep | positive.get(key(negative))! | s.eqDep;
+    if (negative) {
+      const other = positive.get(key(negative))!;
+      s.clash = negative.dep | other.dep | this.whyEqual(s, this.store.nodes[negative.id].args, this.store.nodes[other.id].args);
+    }
   }
 
   write(s: State, { w, key, rule, from, dep }: Pending): void {
@@ -300,7 +352,7 @@ class Prover {
     world.keys.push(key);
     this.total++;
     if (++s.count > this.limits.lines) throw new BranchLimit('line limit reached');
-    const line = s.node ? this.record(s, { world: w, sign, formula: this.store.toFormula(id, this.rename), rule, from }) : -1;
+    const line = s.node ? this.record(s, { world: w, sign, formula: this.store.toFormula(id, this.rename), rule, from, dep }) : -1;
     has.set(key, { dep, line });
     this.trail.push({ w, key });
     const opposite = has.get(key ^ 1);
@@ -308,6 +360,7 @@ class Prover {
       s.clash = dep | opposite.dep;
       return;
     }
+    for (const t of this.store.ground(id)) this.addTerm(s, t);
     const n = this.store.nodes[id];
     const source = [line];
     const put = (x: number, xSign: boolean, symbol: string) => this.push(s, w, x, xSign, symbol, source, dep);
@@ -336,7 +389,6 @@ class Prover {
         else world.delta.push(key);
         break;
       case 'atom': {
-        for (const t of n.args) this.addTerm(s, t);
         if (n.name === EXISTS) {
           world.here.push(n.args[0]);
           if (this.domains === 'growing') for (const v of s.relation.succ[w]) this.spread(s, w, n.args[0], v);
@@ -346,22 +398,19 @@ class Prover {
         for (const l of s.literals) {
           if (l.w !== w || l.sign === sign) continue;
           const m = this.store.nodes[l.id];
-          if (m.name === n.name && this.sameArgs(s, n.args, m.args)) s.clash = dep | l.dep | s.eqDep;
+          if (m.name === n.name && this.sameArgs(s, n.args, m.args)) s.clash = dep | l.dep | this.whyEqual(s, n.args, m.args);
         }
         s.literals.push({ w, id, sign, dep });
         break;
       }
       case 'eq': {
         const [a, b] = n.args;
-        this.addTerm(s, a);
-        this.addTerm(s, b);
         if (sign) {
-          s.equations.push([a, b]);
-          s.eqDep |= dep;
+          s.equations.push({ s: a, t: b, dep });
           this.congruence(s);
           this.checkIdentity(s);
         } else {
-          if (this.classOf(s, a) === this.classOf(s, b)) s.clash = dep | s.eqDep;
+          if (this.classOf(s, a) === this.classOf(s, b)) s.clash = dep | this.whyEqual(s, [a], [b]);
           s.differ.push({ s: a, t: b, dep });
         }
         break;
@@ -416,8 +465,8 @@ class Prover {
       && ![...s.relation.succ[w]].some((v) => blocked[v] !== 'indirect');
   }
 
-  freshConstant(s: State): number {
-    const t = this.store.term(false, `$${++s.constants}`);
+  freshConstant(s: State, source = -1): number {
+    const t = this.store.constant(`$${++this.constants}`, source);
     this.addTerm(s, t);
     return t;
   }
@@ -486,7 +535,7 @@ class Prover {
     }
     if (task.t === 'exists' && task.key === null) {
       if (s.worlds[task.w].here.length === 0) {
-        this.witness(s, s.worlds[task.w].dep, (state, t, dep) => this.exist(state, task.w, t, 'nonempty domain', [], dep));
+        this.witness(s, -1, s.worlds[task.w].dep, (state, t, dep) => this.exist(state, task.w, t, 'nonempty domain', [], dep));
       }
       return;
     }
@@ -505,10 +554,22 @@ class Prover {
     }
     if (this.termWitnessed(s, task.w, key)) return;
     const symbol = sign ? '∃' : '¬∀';
-    this.witness(s, dep, (state, t, why) => {
+    const use = (state: State, t: number, why: Deps) => {
       if (this.domains !== 'constant') this.exist(state, task.w, t, symbol, from, why);
       this.push(state, task.w, this.store.substitute(n.a, n.name, t), sign, symbol, from, why);
-    });
+    };
+    const named = sign ? this.identified(n) : null;
+    if (named !== null) use(s, named, dep);
+    else this.witness(s, key >> 1, dep, use);
+  }
+
+  /** The term t if the formula is ∃x x = t: then t itself is the witness. */
+  identified({ a, name }: Node): number | null {
+    const { k, args } = this.store.nodes[a];
+    if (k !== 'eq') return null;
+    const isX = args.map((t) => this.store.terms[t].isVar && this.store.terms[t].name === name);
+    const other = args[isX[0] ? 1 : 0];
+    return isX[0] !== isX[1] && !this.store.mentions(other, name) ? other : null;
   }
 
   exist(s: State, w: number, t: number, rule: string, from: number[], dep: Deps): void {
@@ -527,8 +588,9 @@ class Prover {
     const t = s.loose.shift()!;
     if (s.elements.some((e) => this.classOf(s, e) === this.classOf(s, t))) return;
     const choices = this.individuals(s);
+    const parent = s.node;
     const states = this.split(s, choices.length);
-    this.addPoint(0n, states);
+    this.addPoint(0n, states, parent);
     states.forEach((state, i) => {
       const e = choices[i];
       if (e === null) state.elements.push(t);
@@ -537,18 +599,19 @@ class Prover {
   }
 
   /** Finds an individual: a new one, or in the finite pass any of the old ones too. */
-  witness(s: State, dep: Deps, use: (s: State, t: number, dep: Deps) => void): void {
+  witness(s: State, source: number, dep: Deps, use: (s: State, t: number, dep: Deps) => void): void {
     if (this.maxDomain === undefined) {
-      use(s, this.freshConstant(s), dep);
+      use(s, this.freshConstant(s, source), dep);
       return;
     }
     const choices = this.individuals(s);
+    const parent = s.node;
     const states = this.split(s, choices.length);
-    this.addPoint(dep, states); // first, in case a new constant hits a limit
+    this.addPoint(dep, states, parent); // first, in case a new constant hits a limit
     states.forEach((state, i) => {
       let t = choices[i];
       if (t === null) {
-        t = this.freshConstant(state);
+        t = this.freshConstant(state, source);
         state.loose.pop();
         state.elements.push(t);
       }
@@ -561,10 +624,25 @@ class Prover {
   }
 
   /** Registers the branch point above the given alternatives. */
-  addPoint(dep: Deps, states: State[]): void {
+  addPoint(dep: Deps, states: State[], parent: TraceNode | null, origin = -1): void {
     if (states.length > 1) {
-      this.points[states[0].level] = { conflict: dep, remaining: states.slice(1).reverse(), mark: this.trail.length };
+      this.points[states[0].level] = {
+        origin, node: parent, child: states[0].node, conflict: dep, remaining: states.slice(1).reverse(), mark: this.trail.length,
+      };
     }
+  }
+
+  /** Takes a branching out of the trace: the child closed without the lines it was given there. */
+  unsplit(node: TraceNode, child: TraceNode, level: Deps): void {
+    const keep = (l: TraceLine) => (l.dep! & level) === 0n;
+    const clean = (n: TraceNode): void => {
+      n.lines = n.lines.filter(keep);
+      n.children.forEach(clean);
+    };
+    clean(child);
+    node.lines.push(...child.lines);
+    node.children = child.children;
+    node.status = child.status;
   }
 
   /**
@@ -573,21 +651,236 @@ class Prover {
    */
   backjump(conflict: Deps): State | null {
     for (;;) {
-      // Without a trace, jump to the latest branch point the conflict uses.
-      const level = this.tracing ? this.points.length - 1
-        : conflict === 0n ? 0 : conflict.toString(2).length - 1;
+      // Jump to the latest branch point the conflict uses.
+      const level = conflict === 0n ? 0 : conflict.toString(2).length - 1;
+      while (this.points.length > Math.max(level, 0) + 1) {
+        const point = this.points.pop()!;
+        this.idle.set(point.origin, (this.idle.get(point.origin) ?? 0) + 1);
+        if (point.node) this.unsplit(point.node, point.child!, 1n << BigInt(this.points.length));
+      }
       if (level <= 0) return null;
-      this.points.length = level + 1;
       const point = this.points[level];
       point.conflict |= conflict & ~(1n << BigInt(level));
       const next = point.remaining.pop();
       if (next) {
+        point.child = next.node;
         this.undo(point.mark);
         return next;
       }
+      this.useful.set(point.origin, (this.useful.get(point.origin) ?? 0) + 1);
       conflict = point.conflict;
       this.points.length = level;
     }
+  }
+
+  // ----- what the branch is still at odds with -----
+
+  /**
+   * Truth in the model the branch describes so far: what is written on it holds,
+   * and no atom holds that is not written.
+   */
+  holds(s: State, w: number, id: number): boolean {
+    const has = this.has[w];
+    if (has.has(2 * id + 1)) return true;
+    if (has.has(2 * id)) return false;
+    const memo = 2 ** 30 * w + id;
+    const known = this.truth.get(memo);
+    if (known !== undefined) return known;
+    const n = this.store.nodes[id];
+    const instance = (t: number) => this.holds(s, w, this.store.substitute(n.a, n.name, t));
+    const value = (): boolean => {
+      switch (n.k) {
+        case 'top': return true;
+        case 'bot': return false;
+        case 'atom': return n.name === EXISTS
+          ? s.worlds[w].here.some((t) => this.classOf(s, t) === this.classOf(s, n.args[0]))
+          : s.literals.some((l) => l.sign && l.w === w && this.store.nodes[l.id].name === n.name
+            && this.sameArgs(s, n.args, this.store.nodes[l.id].args));
+        case 'eq': return this.classOf(s, n.args[0]) === this.classOf(s, n.args[1]);
+        case 'not': return !this.holds(s, w, n.a);
+        case 'and': return this.holds(s, w, n.a) && this.holds(s, w, n.b);
+        case 'or': return this.holds(s, w, n.a) || this.holds(s, w, n.b);
+        case 'imp': return !this.holds(s, w, n.a) || this.holds(s, w, n.b);
+        case 'iff': return this.holds(s, w, n.a) === this.holds(s, w, n.b);
+        case 'box': return [...s.relation.succ[w]].every((v) => this.holds(s, v, n.a));
+        case 'dia': return [...s.relation.succ[w]].some((v) => this.holds(s, v, n.a));
+        case 'all': return this.individualsAt(s, w).every(instance);
+        case 'ex': return this.individualsAt(s, w).some(instance);
+      }
+    };
+    const result = value();
+    this.truth.set(memo, result);
+    return result;
+  }
+
+  /** One term for each individual over which quantifiers range at w. */
+  individualsAt(s: State, w: number): number[] {
+    const range = this.range(s, w);
+    if (s.equations.length === 0) return range;
+    const seen = new Set<number>();
+    return range.filter((t) => seen.size < seen.add(this.classOf(s, t)).size);
+  }
+
+  /** In how many branches, roughly, the branch continues once the line is written. */
+  branches(s: State, w: number, id: number, sign: boolean): number {
+    const has = this.has[w];
+    if (has.has(keyOf(id, !sign))) return 0;
+    if (has.has(keyOf(id, sign))) return 1;
+    const memo = 2 ** 30 * w + keyOf(id, sign);
+    let result = this.counted.get(memo);
+    if (result === undefined) this.counted.set(memo, (result = this.count(s, w, id, sign)));
+    return result;
+  }
+
+  count(s: State, w: number, id: number, sign: boolean): number {
+    const n = this.store.nodes[id];
+    const sides = (a: boolean, b: boolean, both: boolean) => {
+      const [x, y] = [this.branches(s, w, n.a, a), this.branches(s, w, n.b, b)];
+      return both ? x * y : x + y;
+    };
+    switch (n.k) {
+      case 'top': return sign ? 1 : 0;
+      case 'bot': return sign ? 0 : 1;
+      case 'atom':
+        return !sign && this.holds(s, w, id) ? 0
+          : sign && s.literals.some((l) => !l.sign && l.w === w && this.store.nodes[l.id].name === n.name
+            && this.sameArgs(s, n.args, this.store.nodes[l.id].args)) ? 0 : 1;
+      case 'eq': {
+        const [a, b] = n.args.map((t) => this.classOf(s, t));
+        if (!sign) return a === b ? 0 : 1;
+        return s.differ.some((d) => {
+          const [x, y] = [this.classOf(s, d.s), this.classOf(s, d.t)];
+          return (x === a && y === b) || (x === b && y === a);
+        }) ? 0 : 1;
+      }
+      case 'not': return this.branches(s, w, n.a, !sign);
+      case 'and': return sides(sign, sign, sign);
+      case 'or': return sides(sign, sign, !sign);
+      case 'imp': return sides(!sign, sign, !sign);
+      case 'iff': return sides(true, sign, true) + sides(false, !sign, true);
+      case 'box': case 'dia':
+        if ((n.k === 'box') !== sign) return Math.min(1, this.ahead(s.worlds[w].nu, n.a, sign));
+        return [...s.relation.succ[w]].reduce((p, v) => p * this.branches(s, v, n.a, sign), 1);
+      default:
+        if ((n.k === 'all') !== sign) return 1;
+        return this.individualsAt(s, w).every((t) => this.branches(s, w, this.store.substitute(n.a, n.name, t), sign) > 0) ? 1 : 0;
+    }
+  }
+
+  /** The same for a line of a new world, of which only the necessities are known. */
+  ahead(nu: number[], id: number, sign: boolean): number {
+    const n = this.store.nodes[id];
+    const known = (x: boolean) => nu.some((key) => this.store.nodes[key >> 1].a === id && ((key & 1) === 1) === x);
+    if (known(!sign)) return 0;
+    if (known(sign)) return 1;
+    const sides = (a: boolean, b: boolean, both: boolean) => {
+      const [x, y] = [this.ahead(nu, n.a, a), this.ahead(nu, n.b, b)];
+      return both ? x * y : x + y;
+    };
+    switch (n.k) {
+      case 'top': return sign ? 1 : 0;
+      case 'bot': return sign ? 0 : 1;
+      case 'not': return this.ahead(nu, n.a, !sign);
+      case 'and': return sides(sign, sign, sign);
+      case 'or': return sides(sign, sign, !sign);
+      case 'imp': return sides(!sign, sign, !sign);
+      case 'iff': return sides(true, sign, true) + sides(false, !sign, true);
+      default: return 1;
+    }
+  }
+
+  /**
+   * How soon to write a line that the branch is at odds with; a lower number is sooner.
+   * First come lines that close the branch at once. Otherwise few branches, old terms and
+   * early worlds are better, and worst are formulas that have mostly branched in vain.
+   */
+  rank(w: number, id: number, branches: number): number {
+    if (branches === 0) return 0;
+    const origin = this.store.origin(id);
+    const idle = this.idle.get(origin) ?? 0;
+    const waste = idle / (idle + (this.useful.get(origin) ?? 0) + 5);
+    return Math.min(branches, 4) + this.store.age(id) + w + 40 * waste;
+  }
+
+  /** The rank of an instance, or of its best instance if it is universal itself. */
+  rankInstance(s: State, w: number, id: number, sign: boolean): number {
+    if (this.has[w].has(keyOf(id, sign))) return Infinity;
+    const n = this.store.nodes[id];
+    if (n.k === (sign ? 'all' : 'ex')) {
+      return Math.min(...this.individualsAt(s, w)
+        .map((t) => this.rankInstance(s, w, this.store.substitute(n.a, n.name, t), sign)));
+    }
+    if (this.holds(s, w, id) !== sign) {
+      this.atOdds = true;
+      return this.rank(w, id, this.branches(s, w, id, sign));
+    }
+    // About a term that is not on the branch yet, such as f(a), the model is silent.
+    const silent = this.functions && this.store.ground(id).some((t) => !s.termSet.has(t));
+    return silent ? this.rank(w, id, this.branches(s, w, id, sign)) : Infinity;
+  }
+
+  /** Does what is most urgent to make the model of the branch fit its lines; false if it does. */
+  repair(s: State): boolean {
+    this.truth.clear();
+    this.counted.clear();
+    this.atOdds = false;
+    let best = Infinity;
+    let act: (() => void) | null = null;
+    const offer = (rank: number, todo: () => void) => {
+      if (rank >= best) return;
+      best = rank;
+      act = todo;
+    };
+    const offerWitness = (fits: boolean, rank: number, todo: () => void) => {
+      if (!fits) this.atOdds = true;
+      offer(rank + (fits ? LATER : 0), todo);
+    };
+    const blocked = this.blockers(s);
+    s.beta.forEach(({ w, key }, i) => {
+      const sides = this.alternatives(key);
+      if (sides.some((side) => side.every(([x, sign]) => this.holds(s, w, x) === sign))) return;
+      this.atOdds = true;
+      const branches = sides.map((side) => side.reduce((p, [x, sign]) => p * this.branches(s, w, x, sign), 1));
+      offer(this.rank(w, key >> 1, branches.reduce((a, b) => a + b)), () => this.divide(s, i));
+    });
+    s.gamma.forEach((g, i) => {
+      if (blocked[g.w] !== null) return;
+      const n = this.store.nodes[g.key >> 1];
+      const done = new Set(g.done.map((t) => this.classOf(s, t)));
+      for (const term of this.individualsAt(s, g.w)) {
+        if (done.has(this.classOf(s, term))) continue;
+        const instance = this.store.substitute(n.a, n.name, term);
+        offer(this.rankInstance(s, g.w, instance, (g.key & 1) === 1), () => this.perform(s, { t: 'all', g: i, term }));
+      }
+    });
+    s.worlds.forEach((world, w) => {
+      if (blocked[w] !== null) return;
+      for (const key of world.delta) {
+        if (this.termWitnessed(s, w, key)) continue;
+        const n = this.store.nodes[key >> 1];
+        const fits = this.individualsAt(s, w)
+          .some((t) => this.holds(s, w, this.store.substitute(n.a, n.name, t)) === ((key & 1) === 1));
+        offerWitness(fits, this.store.age(key >> 1) + w, () => this.perform(s, { t: 'exists', w, key }));
+      }
+      for (const key of world.pi) {
+        if (this.worldWitnessed(s, blocked, w, key)) continue;
+        const { a } = this.store.nodes[key >> 1];
+        const sign = (key & 1) === 1;
+        const fits = [...s.relation.succ[w]].some((v) => blocked[v] !== 'indirect' && this.holds(s, v, a) === sign);
+        const rank = this.ahead(world.nu, a, sign) === 0 ? 0 : this.store.age(key >> 1) + w;
+        offerWitness(fits, rank, () => this.perform(s, { t: 'world', w, key }));
+      }
+    });
+    if (!this.atOdds && this.accept !== undefined && this.tries < 20) {
+      this.tries++;
+      if (this.accept(this.snapshot(s))) {
+        this.open = s;
+        return false;
+      }
+    }
+    if (act === null) return false;
+    (act as () => void)();
+    return true;
   }
 
   // ----- branches -----
@@ -612,10 +905,8 @@ class Prover {
       classOf: new Map(s.classOf),
       differ: [...s.differ],
       literals: [...s.literals],
-      eqDep: s.eqDep,
       level: s.level,
       clusterDep: s.clusterDep,
-      constants: s.constants,
       count: s.count,
       clash: s.clash,
       node: s.node,
@@ -653,7 +944,6 @@ class Prover {
   /** Applies one branching rule, preferring one with an immediately closing side. */
   branch(s: State): boolean {
     let chosen = -1;
-    let sides: [number, boolean][][] = [];
     for (let i = s.beta.length - 1; i >= 0; i--) {
       const { w, key } = s.beta[i];
       const has = this.has[w];
@@ -664,24 +954,27 @@ class Prover {
         continue;
       }
       const forced = options.some((side) => side.some(([id, sign]) => has.has(keyOf(id, !sign))));
-      if (chosen < 0 || forced) {
-        chosen = i;
-        sides = options;
-      }
+      if (chosen < 0 || forced) chosen = i;
       if (forced) break;
     }
     if (chosen < 0) return false;
+    this.divide(s, chosen);
+    return true;
+  }
+
+  divide(s: State, chosen: number): void {
     const [{ w, key }] = s.beta.splice(chosen, 1);
+    const sides = this.alternatives(key);
     const k = this.store.nodes[key >> 1].k;
     const symbol = k === 'and' ? '¬∧' : k === 'or' ? '∨' : k === 'imp' ? '→' : (key & 1) === 1 ? '↔' : '¬↔';
     const from = [this.lineOf(w, key)];
     const dep = this.depOf(w, key);
+    const parent = s.node;
     const states = this.split(s, sides.length);
     states.forEach((state, i) => {
       for (const [id, sign] of sides[i]) this.push(state, w, id, sign, symbol, from, dep | this.levelBit(state));
     });
-    this.addPoint(dep, states);
-    return true;
+    this.addPoint(dep, states, parent, this.store.origin(key >> 1));
   }
 
   /** Expands one branch until it closes (returning the conflict) or is complete (null). */
@@ -699,6 +992,14 @@ class Prover {
       }
       s.add = [];
       s.addHead = 0;
+      if (this.guided) {
+        if (s.loose.length > 0) {
+          this.settle(s);
+          continue;
+        }
+        if (this.repair(s)) continue;
+        if (this.open !== null) return null;
+      }
       if (this.branch(s)) continue;
       if (s.loose.length > 0) {
         this.settle(s);
@@ -751,7 +1052,7 @@ class Prover {
     const state: State = {
       worlds: [], relation: new Relation(this.conditions), add: [], addHead: 0, beta: [], gamma: [],
       agenda: [], agendaHead: 0, terms: [], termSet: new Set(), elements: [], loose: [], equations: [], classOf: new Map(),
-      differ: [], literals: [], eqDep: 0n, level: 0, clusterDep: 0n, constants: 0, count: 0, clash: null, node: root,
+      differ: [], literals: [], level: 0, clusterDep: 0n, count: 0, clash: null, node: root,
     };
     let limit = '';
     try {

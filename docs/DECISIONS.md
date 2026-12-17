@@ -60,3 +60,12 @@ Further conflicts with frozen feature descriptions:
 - All questions of the feature list are answered on the page, also where the answer is unremarkable. Earlier such answers were left out.
 - "A Gödelian ontological argument" was misnamed: Gödel's proof is higher-order. It is now the modal argument as in the Stanford Encyclopedia ("Ontological Arguments", section 8). The premises of the problem of evil are now Mackie's (Mind 1955, 200–201); Chisholm's paradox follows the Stanford Encyclopedia ("Deontic Logic", 4.1). "De dicto and de re" gave way to the Barcan formula.
 - Where domains matter, a table of all settings takes the place of the lattice (ui-06).
+
+## Guided search (December 2026)
+
+- Arguments with many nested quantifiers ran out of time because every universal line was applied to every term in turn. After the quick search, the prover now chooses each step by the model the branch describes so far (what is written holds, no other atom does): only lines this model is at odds with are applied. First come steps that close a branch at once, then those with few branches and old terms; formulas whose branchings have mostly played no part in closing anything come last (`Prover.repair`).
+- The guided search changes only the order of steps. Verdicts are justified as before: a closed tableau, or a model that passes the checker. As soon as the model fits all lines it is offered to the checker, without completing the branch.
+- The closing of a branch by identities depends only on the equations it needs, and in S5 an arrow only on the worlds it joins. Both let the search skip more branchings that do not matter.
+- A tree to be drawn is found by the same search, so branchings that turned out not to matter are taken out of it. Before, each of them had to be closed on all sides.
+- From `∃x x = t` follows `E!t` without a new constant, since t is the witness. docs/spec/rules.md (frozen) would introduce one.
+- Not rewritten in C++ or WebAssembly: the number of steps grows exponentially with bad choices, so better choices gain far more than faster steps, and the build would need a second toolchain.

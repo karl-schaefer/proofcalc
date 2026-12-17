@@ -4,7 +4,7 @@ import { LOGICS } from '../logics.ts';
 import type { Domains, LogicName } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
 import type { Limits } from '../tableau/limits.ts';
-import type { TraceNode } from '../tableau/prover.ts';
+import type { Options, TraceNode } from '../tableau/prover.ts';
 import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
 import {
   compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, minimalSets,
@@ -15,7 +15,7 @@ import type {
 } from './analysis.ts';
 import { Engine } from './engine.ts';
 import { present, universal } from './proof.ts';
-import { countermodel, MAX_FINITE_DOMAIN } from './solve.ts';
+import { countermodel, MAX_FINITE_DOMAIN, QUICK } from './solve.ts';
 import type { Verdict } from './solve.ts';
 
 export interface Request {
@@ -82,15 +82,15 @@ export interface Tableau {
 /** An unfinished tree is only shown as a beginning; this many lines a branch are enough. */
 const BEGINNING = 25;
 
-function build({ argument, logic, global, domains }: Request, limits: Partial<Limits>, maxDomain?: number) {
+function build({ argument, logic, global, domains }: Request, limits: Partial<Limits>, how: Pick<Options, 'guided' | 'maxDomain'> = {}) {
   const { premises, conclusion } = argument;
   const conditions = LOGICS[logic];
-  const result = prove(premises, conclusion, { conditions, global, domains, trace: true, maxDomain, limits });
+  const result = prove(premises, conclusion, { conditions, global, domains, trace: true, ...how, limits });
   const shown = (): Tableau => ({
     status: result.status,
     reason: result.status === 'unknown' ? result.reason : undefined,
     root: present(result.trace!, result.status === 'closed', conditions, global, [...premises, conclusion]),
-    bound: maxDomain,
+    bound: how.maxDomain,
     universal: universal(conditions, global),
   });
   return { result, shown };
@@ -98,10 +98,19 @@ function build({ argument, logic, global, domains }: Request, limits: Partial<Li
 
 /** The tree by the ordinary rules. */
 export function tableau(request: Request): Tableau {
-  const { result, shown } = build(request, { ms: request.ms, lines: 1500, totalLines: 40000, worlds: 40 });
-  if (result.status !== 'unknown') return shown();
-  const beginning = build(request, { ms: request.ms, lines: BEGINNING, totalLines: 4 * BEGINNING });
-  return { ...beginning.shown(), status: 'unknown', reason: result.reason };
+  const { ms, argument: { premises, conclusion } } = request;
+  const quantified = [...premises, conclusion].some(hasQuantifier);
+  const large = { lines: 1500, totalLines: 40000, worlds: 40 };
+  const tries: [Partial<Limits>, boolean][] = quantified
+    ? [[{ ...QUICK, ms: ms / 4 }, false], [{ ...large, ms }, true]] : [[{ ...large, ms }, false]];
+  let reason: string | undefined;
+  for (const [limits, guided] of tries) {
+    const { result, shown } = build(request, limits, { guided });
+    if (result.status !== 'unknown') return shown();
+    reason = result.reason;
+  }
+  const beginning = build(request, { ms, lines: BEGINNING, totalLines: 4 * BEGINNING });
+  return { ...beginning.shown(), status: 'unknown', reason };
 }
 
 /**
@@ -113,7 +122,7 @@ export function drawnTableau(request: Request): Tableau {
   const { argument: { premises, conclusion }, logic, global, domains, ms } = request;
   if (ordinary.status !== 'unknown' || ![...premises, conclusion].some(hasQuantifier)) return ordinary;
   for (let n = 1; n <= MAX_FINITE_DOMAIN; n++) {
-    const { result, shown } = build(request, { ms: ms / 4, lines: 200, totalLines: 2000, worlds: 20, terms: 60 }, n);
+    const { result, shown } = build(request, { ms: ms / 4, lines: 200, totalLines: 2000, worlds: 20, terms: 60 }, { maxDomain: n });
     if (countermodel(result, { premises, conclusion, conditions: LOGICS[logic], global, domains })?.status === 'invalid') return shown();
   }
   return ordinary;
