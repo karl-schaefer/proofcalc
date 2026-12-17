@@ -43,3 +43,7 @@ export function signature(formulas: Formula[]): Signature {
   formulas.forEach(walk);
   return result;
 }
+
+export function hasIdentity(f: Formula): boolean {
+  return f.k === 'eq' || subformulas(f).some(hasIdentity);
+}
