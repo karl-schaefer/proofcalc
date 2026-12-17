@@ -1,9 +1,42 @@
-body { font-family: Georgia, "Times New Roman", Times, serif; line-height: 1.45; color: #000; background: #fff; }
-main { max-width: 40em; margin: 2em auto; padding: 0 1em; }
-textarea, input[type="text"], code { font-family: monospace; font-size: 1em; }
-textarea { width: 100%; box-sizing: border-box; }
-a, a:visited { color: #000; text-decoration: underline; }
-table { border-collapse: collapse; margin: 0.5em 0; }
-th, td { border: 1px solid #000; padding: 0.15em 0.5em; text-align: left; vertical-align: top; }
-.scroll { overflow-x: auto; }
-svg text { font-family: Georgia, "Times New Roman", Times, serif; font-size: 14px; fill: #000; }
+body { font: 17px/1.5 Cambria, "STIX Two Text", "Cambria Math", "STIX Two Math", "Times New Roman", serif; color: #000; background: #fff; margin: 0; }
+main { padding: 1.5em 1em 4em; }
+main > *, #answer > *, #tableau > *, #further > * { max-width: 40rem; margin-left: auto; margin-right: auto; }
+main > #answer, main > #tableau { max-width: none; }
+#tableau > .wide { width: max-content; max-width: 100%; margin-top: 1.5em; margin-bottom: 1.2em; }
+h1 { font-size: 1.5em; font-weight: normal; margin-top: 0; margin-bottom: 0; }
+h1 a { text-decoration: none; }
+h1 + p { margin-top: 0; margin-bottom: 1.5em; }
+h2 { font-size: 1.2em; margin-top: 2.2em; margin-bottom: 0.5em; }
+h3 { font-size: 1em; margin-top: 1.6em; margin-bottom: 0.4em; }
+p { margin-top: 0.6em; margin-bottom: 0.6em; }
+a, a:visited { color: #000; }
+textarea, select, button, code { font: inherit; }
+textarea { display: block; width: 100%; box-sizing: border-box; padding: 0.35em 0.5em; border: 1px solid #000; resize: vertical; font-size: 1.1em; }
+select { max-width: 100%; }
+button, select { color: #000; background: #fff; border: 1px solid #777; padding: 0.15em 0.6em; cursor: pointer; }
+button[type="submit"] { border-color: #000; padding: 0.15em 1.2em; }
+main > details { margin-top: 1.5em; }
+#modal > span { display: inline-block; margin: 0.15em 1em 0.15em 0; max-width: 100%; }
+#symbols { margin-top: 0.4em; }
+#symbols button { width: 2em; padding: 0.1em 0; margin: 0 0.25em 0.25em 0; }
+summary { cursor: pointer; }
+details > :not(summary) { margin-left: 1.1em; }
+details > textarea { width: calc(100% - 1.1em); }
+#row button { margin-right: 0.6em; }
+.note, .steps { color: #666; font-size: 0.88em; }
+.steps button { border: 0; padding: 0 0.5em 0 0; text-decoration: underline; }
+.steps label { margin-left: 1em; white-space: nowrap; }
+.math { white-space: pre-wrap; }
+.answer { font-size: 1.1em; margin-top: 1.2em; }
+#examples ul { list-style: none; padding: 0; margin: 0; }
+#examples li { margin: 0.7em 0; }
+table { border-collapse: collapse; margin: 0.8em 0; border-top: 1px solid #000; border-bottom: 1px solid #000; }
+th, td { padding: 0.15em 1.2em 0.15em 0; text-align: left; vertical-align: top; font-weight: normal; }
+thead th { border-bottom: 1px solid #000; }
+table.plain { border: 0; }
+.scroll { overflow-x: auto; overflow-y: hidden; }
+svg { display: block; }
+svg text { font-size: 17px; fill: #000; }
+svg .i { font-style: italic; }
+svg .note, svg .world { fill: #777; }
+svg g.cited rect { fill: #ddd; }

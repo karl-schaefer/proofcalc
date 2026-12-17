@@ -4,8 +4,9 @@ import type { MinimalLogic } from '../features/analysis.ts';
 import type { LogicName } from '../logics.ts';
 import { h } from './vdom.ts';
 import type { Element } from './vdom.ts';
+import { svgMath, worldName } from './math.ts';
 
-const RADIUS = 18;
+const RADIUS = 15;
 const n = (x: number) => Math.round(x * 10) / 10;
 
 type Point = [number, number];
@@ -20,28 +21,28 @@ export const line = ([x1, y1]: Point, [x2, y2]: Point): Element =>
   h('line', { x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), stroke: '#000' });
 
 export const text = (x: number, y: number, content: string): Element =>
-  h('text', { x: n(x), y: n(y), 'text-anchor': 'middle' }, content);
+  h('text', { x: n(x), y: n(y), 'text-anchor': 'middle' }, svgMath(content));
 
 /** A filled arrowhead with its tip at `tip`, pointing along the angle. */
 function head([x, y]: Point, angle: number): Element {
-  const corner = (a: number) => `${n(x - 9 * Math.cos(angle + a))},${n(y - 9 * Math.sin(angle + a))}`;
-  return h('polygon', { points: `${n(x)},${n(y)} ${corner(0.4)} ${corner(-0.4)}`, fill: '#000' });
+  const corner = (a: number) => `${n(x - 8 * Math.cos(angle + a))},${n(y - 8 * Math.sin(angle + a))}`;
+  return h('polygon', { points: `${n(x)},${n(y)} ${corner(0.35)} ${corner(-0.35)}`, fill: '#000' });
 }
 
 /** The true atoms at a world, shortened; the tables below the graph have all of them. */
 export function trueAt(m: Model, w: number): string {
   const atoms = Object.entries(m.preds).flatMap(([name, rows]) => rows.filter((r) => r[0] === w)
     .map((r) => name + (r.length > 1 ? `(${r.slice(1).join(',')})` : '')));
-  const shown = atoms.sort().join(' ');
+  const shown = atoms.sort().join(', ');
   return shown.length > 24 ? shown.slice(0, 22) + ' …' : shown;
 }
 
 const ringRadius = (count: number) => (count <= 1 ? 0 : Math.max(90, (count * 110) / (2 * Math.PI)));
 
-/** Worlds on a circle, w0 at the left; loops point away from the centre. */
+/** Worlds on a circle, w at the left; loops point away from the centre. */
 export function worldPositions(count: number): { at: Point; out: number }[] {
   const ring = ringRadius(count);
-  const centre: Point = [ring + 110, ring + 80];
+  const centre: Point = [ring, ring];
   return Array.from({ length: count }, (_, i) => {
     const angle = Math.PI + (2 * Math.PI * i) / count;
     return {
@@ -55,7 +56,7 @@ export function worldPositions(count: number): { at: Point; out: number }[] {
 function loop(at: Point, angle: number): Element[] {
   const on = (turn: number, r: number): Point =>
     [at[0] + r * Math.cos(angle + turn), at[1] + r * Math.sin(angle + turn)];
-  const [start, c1, c2, end] = [on(-0.5, RADIUS), on(-0.6, 3 * RADIUS), on(0.6, 3 * RADIUS), on(0.5, RADIUS)];
+  const [start, c1, c2, end] = [on(-0.6, RADIUS), on(-0.75, 3.2 * RADIUS), on(0.75, 3.2 * RADIUS), on(0.6, RADIUS)];
   const d = `M ${start.map(n)} C ${c1.map(n)} ${c2.map(n)} ${end.map(n)}`;
   return [
     h('path', { d, fill: 'none', stroke: '#000', class: 'loop' }),
@@ -83,15 +84,37 @@ export function worldGraph(m: Model): Element {
     shapes.push(line(start, end), head(end, angle));
     if (both) shapes.push(head(start, angle + Math.PI));
   }
+  const xs: number[] = [];
+  const ys: number[] = [];
   positions.forEach(({ at, out }, w) => {
     shapes.push(h('circle', { cx: n(at[0]), cy: n(at[1]), r: RADIUS, fill: '#fff', stroke: '#000' }));
-    // The atoms go above the circle if a loop would run through them below it.
-    const below = !(arrows.has(`${w},${w}`) && Math.sin(out) > 0.3);
-    shapes.push(text(at[0], at[1] + 5, `w${w}`), text(at[0], at[1] + (below ? RADIUS + 16 : -RADIUS - 8), trueAt(m, w)));
+    shapes.push(text(at[0], at[1] + 5, worldName(w)));
+    const atoms = trueAt(m, w);
+    xs.push(at[0] - 48, at[0] + 48);
+    ys.push(at[1] - 48, at[1] + 48);
+    if (atoms === '') return;
+    // The atoms stand below, above or beside the world, wherever no arrow or loop is in the way.
+    const busy = m.access.flatMap(([a, b]) => {
+      if (a !== w && b !== w) return [];
+      if (a === b) return [out];
+      const other = positions[a === w ? b : a].at;
+      return [Math.atan2(other[1] - at[1], other[0] - at[0])];
+    });
+    const clearance = (angle: number) => Math.min(Math.PI, ...busy.map((d) => Math.acos(Math.cos(d - angle))));
+    const sides = [Math.PI / 2, -Math.PI / 2, 0, Math.PI];
+    const side = sides.find((angle) => clearance(angle) > 1) ?? sides.reduce((p, q) => (clearance(q) > clearance(p) ? q : p));
+    const dx = Math.round(Math.cos(side));
+    const width = 8.5 * atoms.length;
+    shapes.push(h('text', {
+      x: n(at[0] + dx * (RADIUS + 7)), y: n(at[1] + (dx ? 5 : side > 0 ? RADIUS + 18 : -RADIUS - 8)),
+      'text-anchor': ['end', 'middle', 'start'][dx + 1],
+    }, svgMath(atoms)));
+    xs.push(at[0] + dx * (RADIUS + 11 + width) - (dx ? 0 : width / 2), at[0] + (dx ? 0 : width / 2));
   });
-  const ring = ringRadius(m.worlds);
+  // As small as the worlds, their loops and labels allow.
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
   const title = `Countermodel with ${m.worlds} world${m.worlds > 1 ? 's' : ''}`;
-  return svg(2 * ring + 220, 2 * ring + 160, title, ...shapes);
+  return svg(Math.max(...xs) - x, Math.max(...ys) - y, title, h('g', { transform: `translate(${n(-x)} ${n(-y)})` }, ...shapes));
 }
 
 const PLACES: Record<LogicName, Point> = {
@@ -108,7 +131,7 @@ export function lattice({ status, minima }: MinimalLogic): Element {
   for (const [name, [x, y]] of Object.entries(PLACES) as [LogicName, Point][]) {
     const weakest = minima.includes(name);
     if (weakest) shapes.push(h('rect', { x: x - 75, y: y - 16, width: 150, height: 26, fill: 'none', stroke: '#000' }));
-    shapes.push(text(x, y + 2, `${name}: ${status[name]}${weakest ? ' (weakest)' : ''}`));
+    shapes.push(h('text', { x, y: y + 2, 'text-anchor': 'middle' }, `${name}: ${status[name]}${weakest ? ' (weakest)' : ''}`));
   }
   return svg(380, 280, 'Lattice of the logics K, D, T, B, K4, S4, S5; stronger logics are higher', ...shapes);
 }

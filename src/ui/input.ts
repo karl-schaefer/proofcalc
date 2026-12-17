@@ -1,6 +1,7 @@
-/** The form's values: parsing them, sharing them as a URL, and examples. */
+/** The form's values: parsing them, sharing them as a URL, and typing symbols. */
 import { parseArgument } from '../syntax/parser.ts';
-import { SyntaxProblem } from '../syntax/lexer.ts';
+import { SyntaxProblem, tokenize } from '../syntax/lexer.ts';
+import type { TokenType } from '../syntax/lexer.ts';
 import { LOGICS } from '../logics.ts';
 import type { LogicName } from '../logics.ts';
 import type { Request } from '../features/run.ts';
@@ -61,19 +62,47 @@ export function decodeHash(hash: string): FormValues | null {
   };
 }
 
-const example = (title: string, argument: string, extra: Partial<FormValues> = {}) =>
-  ({ title, values: { ...DEFAULTS, argument, ...extra } });
+const SYMBOLS: Partial<Record<TokenType, string>> = {
+  not: '¬', and: '∧', or: '∨', imp: '→', iff: '↔', box: '□', dia: '◇', all: '∀', ex: '∃',
+  top: '⊤', bot: '⊥', neq: '≠', turnstile: '⊨',
+};
+const PREFIX: TokenType[] = ['not', 'box', 'dia', 'all', 'ex'];
 
-export const EXAMPLES = [
-  example('Modus ponens', 'p → q, p ⊨ q'),
-  example('Affirming the consequent', 'p → q, q ⊨ p'),
-  example('A redundant premise', 'p → q\nq → r\np → r\np\n∴ r'),
-  example('All men are mortal', '∀x(Hx → Mx), Hs ⊨ Ms'),
-  example('Quantifier order', '∀x ∃y Lxy ⊨ ∃y ∀x Lxy'),
-  example('Identity in a modal context', 'a = b, □Fa ⊨ □Fb'),
-  example('The Barcan formula', '∀x □Fx ⊨ □∀x Fx'),
-  example('From possibly necessary to necessary (S5)', '◇□p ⊨ □p', { logic: 'S5' }),
-  example('A modal collapse?', '□(p → □p), ◇p ⊨ □p', { logic: 'S5' }),
-  example('Necessitation needs global premises', 'p ⊨ □p', { mode: 'global' }),
-  example('Two arguments compared', '□(p → q), □p ⊨ □q', { second: '□(p → q), ◇p ⊨ ◇q' }),
-];
+/**
+ * Replaces ASCII and LaTeX spellings by symbols while the reader types. A spelling
+ * that ends at the cursor and may still grow, such as "-" into "->", is left alone.
+ */
+export function prettify(source: string, cursor: number): { text: string; cursor: number } {
+  let tokens;
+  try {
+    tokens = tokenize(source);
+  } catch (e) {
+    if (e instanceof SyntaxProblem) return { text: source, cursor }; // for example after "<" or "\for"
+    throw e;
+  }
+  let text = '';
+  let at = 0;
+  let moved = cursor;
+  for (const { type, text: spelled, pos } of tokens) {
+    const symbol = SYMBOLS[type];
+    let end = pos + spelled.length;
+    if (!symbol || !/^[ -~]+$/.test(spelled)) continue;
+    if (end === cursor && /^[-|!&]$|[A-Za-z]$/.test(spelled)) continue;
+    // "all x" and "\forall x" become "∀x".
+    if (PREFIX.includes(type) && /[A-Za-z]$/.test(spelled) && source[end] === ' ') end++;
+    text += source.slice(at, pos) + symbol;
+    if (cursor >= end) moved += symbol.length - (end - pos);
+    else if (cursor > pos) moved = text.length;
+    at = end;
+  }
+  return { text: text + source.slice(at), cursor: moved };
+}
+
+/** Whether the text contains a modal operator; null if it cannot be read yet. */
+export function mentionsModality(source: string): boolean | null {
+  try {
+    return tokenize(source).some((t) => t.type === 'box' || t.type === 'dia');
+  } catch {
+    return null;
+  }
+}

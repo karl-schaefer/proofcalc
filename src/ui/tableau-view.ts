@@ -1,103 +1,173 @@
-/** Tableaux drawn as trees: a column of lines, branches side by side below. */
+/**
+ * Proof trees. Every line has four columns, as in a textbook: its number, the
+ * formula centred on the axis of its branch, its world, and the lines it comes from.
+ */
 import type { TraceLine, TraceNode } from '../tableau/prover.ts';
-import { print } from '../syntax/print.ts';
+import { show } from '../syntax/display.ts';
+import { isModal } from '../syntax/inspect.ts';
 import { h } from './vdom.ts';
 import type { Element } from './vdom.ts';
-import { line, svg, text } from './graph.ts';
+import { line, svg } from './graph.ts';
+import { math, runs, svgMath, worldName } from './math.ts';
 
-const LINE = 20;
-export const CHAR = 8.2; // a generous estimate of the width of a 14px serif letter
-const GAP = 30;
-const FORK = 34;
+/** The width of a piece of text; the page measures it with the real font. */
+export type Measure = (text: string, italic: boolean) => number;
+export const estimate: Measure = (text) => text.length * 8.5;
 
-export function lineText(l: TraceLine): string {
-  const body = l.formula
-    ? `w${l.world}: ${print(l.sign ? l.formula : { k: 'not', a: l.formula })}`
-    : `w${l.world} R w${l.to}`;
-  const from = l.from.filter((id) => id > 0);
-  return `${l.id}. ${body}   (${l.rule}${from.length ? ' ' + from.join(', ') : ''})`;
+export interface ViewOptions {
+  /** Only the first lines, in the order in which the tree was built. */
+  step?: number;
+  /** Name the rule in every line. */
+  rules?: boolean;
+  measure?: Measure;
 }
 
-const MARKS = { closed: '× closed', open: 'open', unfinished: 'not finished', split: '' };
+const LINE = 25;
+const GAP = 26; // between neighbouring branches
+const FORK = 32;
+const COLUMN = 9;
+const MARGIN = 6;
+
+const MARK = { closed: '×', open: 'open', unfinished: '…', split: '' };
+
+export function formulaText(l: TraceLine): string {
+  if (!l.formula) return `${worldName(l.world)}R${worldName(l.to!)}`;
+  return show(l.sign ? l.formula : { k: 'not', a: l.formula });
+}
+
+function sourceText(l: TraceLine, rules: boolean): string {
+  const from = l.from.join(', ');
+  const name = rules ? l.rule : '';
+  return name || from ? `(${name}${name && from ? ' ' : ''}${from})` : '';
+}
+
+/** What a line rests on, in words. */
+export function justification(l: TraceLine): string {
+  if (l.from.length === 0) return l.rule;
+  return `from ${l.from.join(' and ')} by ${/^[a-z]/.test(l.rule) ? 'the ' : ''}${l.rule}${/rule$/.test(l.rule) ? '' : ' rule'}`;
+}
+
+const nodes = (n: TraceNode): TraceNode[] => [n, ...n.children.flatMap(nodes)];
+const allLines = (root: TraceNode): TraceLine[] => nodes(root).flatMap((n) => n.lines);
+/** World labels would only be noise in arguments without modal operators. */
+export const hasWorlds = (root: TraceNode): boolean =>
+  allLines(root).some((l) => l.to !== undefined || l.world > 0 || isModal([l.formula!]));
+export const lastLine = (root: TraceNode): number => Math.max(0, ...allLines(root).map((l) => l.id));
+
+/** A rectangle that must stay clear, relative to the axis and top of its subtree. */
+interface Area { left: number; right: number; top: number; bottom: number }
 
 export interface Box {
   node: TraceNode;
-  x: number; // centre
-  y: number; // top
-  width: number; // of the whole subtree
-  own: number; // of this node's text
-  height: number; // of this node's text
-  last: number; // highest line number in the subtree
+  /** The axis on which formulas are centred, and the top of the first line. */
+  x: number;
+  y: number;
+  height: number;
+  /** Half the width of the widest formula; width of the world column. */
+  half: number;
+  worlds: number;
+  /** Extent of this node's own lines from the axis. */
+  left: number;
+  right: number;
+  last: number;
   children: Box[];
+  areas: Area[];
 }
 
-const rowWidth = (children: Box[]) =>
-  children.reduce((sum, c) => sum + c.width, 0) + GAP * Math.max(0, children.length - 1);
+export function layout(root: TraceNode, { measure = estimate, rules = false }: ViewOptions = {}): Box {
+  const labelled = hasWorlds(root);
+  const width = (text: string, set = false) =>
+    (set ? runs(text) : [{ text, italic: false }]).reduce((sum, r) => sum + measure(r.text, r.italic), 0);
+  const widest = (texts: string[], set = false) => Math.max(0, ...texts.map((t) => width(t, set)));
 
-function measure(node: TraceNode): Box {
-  const texts = [...node.lines.map(lineText), MARKS[node.status]];
-  const own = Math.max(60, ...texts.map((t) => t.length * CHAR));
-  const children = node.children.map(measure);
-  return {
-    node, x: 0, y: 0, own,
-    width: Math.max(own, rowWidth(children)),
-    height: (node.lines.length + (MARKS[node.status] ? 1 : 0)) * LINE,
-    last: Math.max(0, ...node.lines.map((l) => l.id), ...children.map((c) => c.last)),
-    children,
+  const build = (node: TraceNode): Box => {
+    const { lines } = node;
+    const half = Math.max(8, widest([...lines.map(formulaText), MARK[node.status]], true) / 2);
+    const worlds = labelled && lines.length > 0 ? widest(lines.map((l) => worldName(l.world)), true) : 0;
+    const sources = widest(lines.map((l) => sourceText(l, rules)));
+    const left = half + COLUMN + widest(lines.map((l) => `${l.id}.`));
+    const right = half + (worlds ? COLUMN + worlds : 0) + (sources ? COLUMN + sources : 0);
+    const height = (lines.length + (MARK[node.status] ? 1 : 0)) * LINE;
+    const children = node.children.map(build);
+
+    // Each subtree moves as far to the left as the ones before it allow.
+    const placed: Area[] = [];
+    for (const child of children) {
+      let shift = placed.length > 0 ? -Infinity : 0;
+      for (const a of placed) {
+        for (const b of child.areas) if (a.top < b.bottom && b.top < a.bottom) shift = Math.max(shift, a.right + GAP - b.left);
+      }
+      child.x = shift;
+      placed.push(...child.areas.map((a) => ({ ...a, left: a.left + shift, right: a.right + shift })));
+    }
+    const middle = children.length > 0 ? (children[0].x + children.at(-1)!.x) / 2 : 0;
+    for (const child of children) child.x -= middle;
+    const top = height + FORK;
+    const areas: Area[] = [{ left: -left, right, top: 0, bottom: height }];
+    if (children.length > 0) areas.push({ left: children[0].x, right: children.at(-1)!.x, top: height, bottom: top });
+    areas.push(...placed.map((a) => (
+      { left: a.left - middle, right: a.right - middle, top: a.top + top, bottom: a.bottom + top })));
+    const last = Math.max(0, ...lines.map((l) => l.id), ...children.map((c) => c.last));
+    return { node, x: 0, y: 0, height, half, worlds, left, right, last, children, areas };
   };
-}
-
-function place(box: Box, left: number, top: number): void {
-  box.x = left + box.width / 2;
-  box.y = top;
-  let at = left + (box.width - rowWidth(box.children)) / 2;
-  for (const child of box.children) {
-    place(child, at, top + box.height + FORK);
-    at += child.width + GAP;
-  }
-}
-
-export function layout(root: TraceNode): Box {
-  const box = measure(root);
-  place(box, 10, 10);
+  const place = (box: Box, x: number, y: number): void => {
+    box.x = x;
+    box.y = y;
+    for (const child of box.children) place(child, x + child.x, y + box.height + FORK);
+  };
+  const box = build(root);
+  place(box, MARGIN - Math.min(...box.areas.map((a) => a.left)), MARGIN);
   return box;
 }
 
-export function lastLine(root: TraceNode): number {
-  return measure(root).last;
-}
+const cell = (x: number, y: number, anchor: string, kind: string, text: string): Element =>
+  h('text', { x: Math.round(x * 10) / 10, y, 'text-anchor': anchor, class: kind }, kind === 'note' ? text : svgMath(text));
 
-const bottom = (box: Box): number => Math.max(box.y + box.height, ...box.children.map(bottom));
-
-/**
- * The tableau after `step` lines, in the order the prover wrote them. The layout
- * is that of the finished tree, so nothing moves between steps.
- */
-export function tableauSvg(root: TraceNode, step = Infinity): Element {
-  const box = layout(root);
+/** The layout is that of the finished tree, so nothing moves between steps. */
+export function tableauSvg(root: TraceNode, options: ViewOptions = {}): Element {
+  const { step = Infinity, rules = false } = options;
+  const box = layout(root, options);
+  const labelled = hasWorlds(root);
   const shapes: Element[] = [];
   const draw = (b: Box) => {
-    let y = b.y + 14;
+    let y = b.y;
     for (const l of b.node.lines) {
-      if (l.id <= step) shapes.push(text(b.x, y, lineText(l)));
+      const base = y + 18;
       y += LINE;
+      if (l.id > step) continue;
+      shapes.push(h('g', { 'data-line': l.id, 'data-from': l.from.join(' ') },
+        h('title', {}, `Line ${l.id}: ${justification(l)}`),
+        h('rect', { x: Math.round(b.x - b.half - 4), y: y - LINE + 1, width: Math.round(2 * b.half + 8), height: LINE - 2, fill: 'none', 'pointer-events': 'all' }),
+        cell(b.x - b.half - COLUMN, base, 'end', 'note', `${l.id}.`),
+        cell(b.x, base, 'middle', 'formula', formulaText(l)),
+        labelled && l.formula ? cell(b.x + b.half + COLUMN, base, 'start', 'world', worldName(l.world)) : null,
+        cell(b.x + b.half + COLUMN + (b.worlds ? b.worlds + COLUMN : 0), base, 'start', 'note', sourceText(l, rules))));
     }
-    const mark = MARKS[b.node.status];
-    if (mark && step >= b.last) shapes.push(text(b.x, y, mark));
+    const mark = MARK[b.node.status];
+    if (mark && step >= (b.last || box.last)) {
+      shapes.push(cell(b.x, y + 17, 'middle', b.node.status === 'closed' ? 'mark' : 'note', mark));
+    }
     for (const child of b.children) {
-      if ((child.node.lines[0]?.id ?? 0) > step) continue;
-      shapes.push(line([b.x, b.y + b.height + 2], [child.x, child.y - 2]));
+      // A branch that was not continued has no lines and appears last.
+      if ((child.node.lines[0]?.id ?? box.last) > step) continue;
+      shapes.push(line([b.x, b.y + b.height + 3], [child.x, child.y - 1]));
       draw(child);
     }
   };
   draw(box);
-  return svg(box.width + 20, bottom(box) + 20, 'Tableau; the list below has the same lines', ...shapes);
+  const width = Math.max(...box.areas.map((a) => a.right)) + box.x + MARGIN;
+  const height = Math.max(...box.areas.map((a) => a.bottom)) + box.y + MARGIN;
+  return svg(width, height, 'Proof tree; the text version has the same lines', ...shapes);
 }
 
 /** The same content as nested lists, for reading without the drawing. */
-export function tableauList(node: TraceNode): Element {
-  return h('ul', {},
-    node.lines.map((l) => h('li', {}, lineText(l))),
-    MARKS[node.status] ? h('li', {}, MARKS[node.status]) : null,
-    node.children.map((c, i) => h('li', {}, `Branch ${i + 1}`, tableauList(c))));
+export function tableauList(root: TraceNode): Element {
+  const labelled = hasWorlds(root);
+  const words = { closed: 'The branch closes.', open: 'The branch stays open.', unfinished: 'Not continued.', split: '' };
+  const list = (node: TraceNode): Element => h('ul', {},
+    node.lines.map((l) => h('li', {}, `${l.id}. `, math(formulaText(l)),
+      labelled && l.formula ? [' at ', math(worldName(l.world))] : [], ` (${justification(l)})`)),
+    words[node.status] ? h('li', {}, words[node.status]) : null,
+    node.children.map((c, i) => h('li', {}, `Branch ${i + 1}`, list(c))));
+  return list(root);
 }

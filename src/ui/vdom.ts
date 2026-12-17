@@ -39,3 +39,6 @@ export function toDom(node: Child, doc: Document, svg = false): Node {
   for (const child of node.children) element.appendChild(toDom(child, doc, inSvg));
   return element;
 }
+
+/** All text below a node, without markup. */
+export const textOf = (node: Child): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
