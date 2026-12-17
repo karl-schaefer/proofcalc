@@ -27,19 +27,37 @@ const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? `
 const withDomains = (d?: Domains) => (d && d !== 'constant' ? ` with ${d} domains` : '');
 const WORD = { valid: 'Valid', invalid: 'Invalid', unknown: 'Unknown' };
 
-/**
- * What is wrong with the input, and where. The marked copy of the line is left out while
- * the reader is still typing; its marker is an underline, in place whatever the font.
- */
-export function errorView(source: string, message: string, pos: number, where = '', typing = false): Element {
+/** The parser's messages for readers who do not think in terms of parsers. */
+const PLAIN: [RegExp, string][] = [
+  [/^formula ends too early/, 'something is missing here'],
+  [/^expected “\)”/, 'a closing bracket is missing here'],
+  [/^unexpected “\)”/, 'this bracket was never opened'],
+  [/^unexpected “/, 'a symbol such as ∧ or → is missing before this'],
+  [/^expected a formula, found/, 'a statement is missing before this'],
+  [/^there is no conclusion/, 'the conclusion is missing'],
+  [/^more than one turnstile/, '⊨ can stand only once, before the conclusion'],
+];
+
+/** What is wrong with the input, and where. The marker is an underline, in place whatever the font. */
+export function errorView(source: string, message: string, pos: number, where = ''): Element {
   const before = source.slice(0, pos).split('\n');
   const row = before.length - 1;
   const column = before[row].length;
   const text = source.split('\n')[row];
+  const plain = PLAIN.find(([pattern]) => pattern.test(message))?.[1] ?? message;
   return h('div', {},
-    p(`Line ${row + 1}, column ${column + 1}${where}: ${message}.`),
-    typing ? null : h('p', { class: 'math' }, text.slice(0, column), h('u', {}, text[column] ?? '  '), text.slice(column + 1)));
+    p(`Line ${row + 1}${where}: ${plain}.`),
+    h('p', { class: 'math' }, text.slice(0, column), h('u', {}, text[column] ?? '  '), text.slice(column + 1)));
 }
+
+/** For readers who begin with sentences. */
+export const proseView = (): Element => h('div', {},
+  p('The calculator reads letters and symbols, not words. Choose a letter for each simple statement and join the letters:'),
+  h('dl', { class: 'words' },
+    h('dt', {}, math('p')), h('dd', {}, 'It rains.'),
+    h('dt', {}, math('p → q')), h('dd', {}, 'If it rains, the street is wet.'),
+    h('dt', {}, math('Hs')), h('dd', {}, 'Socrates is human.'),
+    h('dt', {}, math('∀x(Hx → Mx)')), h('dd', {}, 'All humans are mortal.')));
 
 // ----- the answer -----
 
@@ -55,18 +73,20 @@ export function answerView(v: Verdict, c: Context, contradictory = false): Eleme
   if (v.status === 'valid') {
     return say(contradictory
       ? 'But only because the premises contradict each other: they cannot all be true, so anything follows from them.'
-      : none ? 'The formula is a logical truth.'
-        : c.global ? 'If the premises are true at every world, so is the conclusion.' : 'The conclusion follows from the premises.');
+      : none ? 'The formula is a logical truth: it cannot be false.'
+        : c.global ? 'If the premises are true at every world, so is the conclusion.'
+          : `The conclusion follows: if the premise${many ? 's are' : ' is'} true, it must be true too.`);
   }
+  const start = none ? 'There are no premises, so the question is whether the formula must be true. It need not be. ' : 'The conclusion does not follow. ';
   const claim = none ? 'the formula is false' : `the premise${many ? 's are' : ' is'} true and the conclusion false`;
   if (isPropositional(formulasOf(c))) {
     const when = valuation(v.model, formulasOf(c));
-    return say(claim[0].toUpperCase() + claim.slice(1), ...(when.length > 0 ? [' if ', ...when] : []), '.');
+    return say(`${start}${claim[0].toUpperCase()}${claim.slice(1)}`, ...(when.length > 0 ? [' if ', ...when] : []), '.');
   }
-  if (!isModal(formulasOf(c))) return say(`In this model ${claim}.`);
+  if (!isModal(formulasOf(c))) return say(`${start}Here is a case in which ${claim}.`);
   return c.global && !none
-    ? say(`In this model the premise${many ? 's are' : ' is'} true at every world and the conclusion is false at `, math('w'), '.')
-    : say(`In this model ${claim} at `, math('w'), '.');
+    ? say(`${start}Here is a case in which the premise${many ? 's are' : ' is'} true at every world and the conclusion is false at world `, math('w'), '.')
+    : say(`${start}Here is a case in which ${claim} at world `, math('w'), '.');
 }
 
 /** The countermodel, unless the answer has already described it. */
@@ -78,7 +98,11 @@ export function tableauSummary(t: Tableau, v?: Verdict): string {
   const exists = linesOf(t.root).some((l) => l.formula?.k === 'atom' && l.formula.name === EXISTS);
   const access = (exists ? ' E!a says that a exists at the world.' : '')
     + (t.universal ? ' In S5 all worlds see each other, so the tree does not mention accessibility.' : '');
-  if (t.status === 'closed') return access.trim();
+  if (t.status === 'closed') {
+    const opposite = linesOf(t.root)[0]?.rule === 'premise' ? 'true premises and a false conclusion' : 'the formula is false';
+    return `This supposes the opposite: ${opposite}. Every branch ends in a contradiction (×), `
+      + `so that is impossible. Numbers in brackets say which lines a line comes from.${access}`;
+  }
   if (t.status === 'open') {
     const rest = 'A branch stays open although every rule has been applied, and so describes a countermodel; the model above is this one '
       + `made as small as possible. Branches after it were not continued.${access}`;
@@ -108,9 +132,9 @@ const premisesNamed = (c: Context, indices: number[], word = 'premise'): Child[]
 function consistencyView(s: Satisfiability, c: Context): Element[] {
   const one = c.argument.premises.length === 1;
   if (s.satisfiable === 'unknown') return [p(`Whether the premises can be true together is unknown (${s.reason}).`)];
-  if (s.satisfiable === 'no') return [p(one ? 'The premise is contradictory.' : 'The premises contradict each other.')];
-  return [p(one ? 'The premise can be true.' : 'The premises can all be true together.'),
-    details('Model', modelView(s.model, c.argument.premises))];
+  if (s.satisfiable === 'no') return [p(one ? 'No, the premise is contradictory.' : 'No, they contradict each other.')];
+  return [p(one ? 'Yes, the premise can be true.' : 'Yes, they can all be true together.'),
+    details('Example', modelView(s.model, c.argument.premises))];
 }
 
 function minimalSetsView({ sets, complete }: MinimalSets, c: Context, kept: number): Element[] {
@@ -185,8 +209,8 @@ function logicView(data: MinimalLogic, v: Verdict, c: Context): Element[] {
   } else if (first.logic === 'K' && (!quantified || first.domains === 'varying')) {
     text = [`Valid in every normal modal logic${quantified ? ', whatever the domains' : ''}.`];
   } else if (minima.length > 1) {
-    text = ['There are ', String(minima.length), ', none of which contains another: ', ...listed(minima.map(name)), '.', doubt];
-  } else text = [...name(first), '.', current(first) && v.status === 'valid' ? ' Nothing weaker than the chosen setting would do.' : '', doubt];
+    text = ['There are ', String(minima.length), ' weakest ones, none of which contains another: ', ...listed(minima.map(name)), '.', doubt];
+  } else text = ['At least ', ...name(first), '.', current(first) && v.status === 'valid' ? ' Nothing weaker than the chosen setting would do.' : '', doubt];
   return [p(...text), quantified
     ? details('All settings', table(['Domains', ...LOGIC_NAMES], rows.map((d) => [h('span', { title: DOMAINS[d] }, d), ...LOGIC_NAMES.map((l) => status[d]![l])])))
     : details('How the logics are related', scroll(lattice(data)), p('Stronger logics are higher; what is valid in one is valid in those above it.'))];
@@ -223,15 +247,16 @@ export function analysisView(r: Results, v: Verdict, c: Context): Element | null
   const kept = length - (r.duplicates?.length ?? 0);
   const repeated = r.duplicates?.map(([i, j]) => `Premise ${i + 1} repeats premise ${j + 1}.`).join(' ');
   const topics: [string, (Element | null)[]][] = [
-    ['Consistency', r.satisfiability ? consistencyView(r.satisfiability, c) : []],
-    ['Premises', [
+    [length === 1 ? 'Can the premise be true?' : 'Can the premises all be true?', r.satisfiability ? consistencyView(r.satisfiability, c) : []],
+    [length === 1 ? (v.status === 'invalid' ? 'Is the premise a logical truth?' : 'Is the premise needed?')
+      : v.status === 'invalid' ? 'Do the premises depend on each other?' : 'Which premises are needed?', [
       ...(r.minimalSets && v.status !== 'invalid' ? minimalSetsView(r.minimalSets, c, kept) : []),
       repeated ? p(repeated) : null,
       r.droppedPremises ? premiseTable(r.droppedPremises, r.independence, v, c) : null,
     ]],
-    ['Conclusion alone', r.conclusionAlone ? conclusionView(r.conclusionAlone, c) : []],
-    ['Weakest logic', r.minimalLogic ? logicView(r.minimalLogic, v, c) : []],
-    ['Comparison', r.comparison ? comparisonView(r.comparison, c) : []],
+    [length === 0 ? 'Is it contingent?' : 'What about the conclusion alone?', r.conclusionAlone ? conclusionView(r.conclusionAlone, c) : []],
+    ['Which logic does it need?', r.minimalLogic ? logicView(r.minimalLogic, v, c) : []],
+    ['How do the two arguments compare?', r.comparison ? comparisonView(r.comparison, c) : []],
   ];
   const told = topics.map(([topic, content]) => [topic, content.filter((x) => x !== null)] as const).filter(([, content]) => content.length > 0);
   return told.length === 0 ? null : h('dl', {}, told.flatMap(([topic, content]) => [h('dt', {}, topic), h('dd', {}, content)]));

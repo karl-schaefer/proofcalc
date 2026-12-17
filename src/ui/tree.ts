@@ -31,9 +31,9 @@ export function showTree(area: HTMLElement, { root }: Tableau): void {
   controls.append(previous, slider, next, all, naming, note);
   area.append(view, controls, toDom(details('As text', tableauList(root)), document));
 
-  // Set once the tree is on the page: the fonts are those of the stylesheet.
-  const { fontSize, fontFamily } = getComputedStyle(view);
-  if (pen) pen.font = `${fontSize} ${fontFamily}`;
+  // Set once the tree is on the page: the typeface is that of the stylesheet, the size that of its drawings.
+  const { fontFamily } = getComputedStyle(view);
+  if (pen) pen.font = `15px ${fontFamily}`;
 
   const draw = () => {
     const step = Number(slider.value);

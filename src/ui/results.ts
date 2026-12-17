@@ -40,7 +40,7 @@ function showTableau(tableau: Tableau, found: Results): void {
   const long = valid && length > DRAWN;
   // For an invalid argument the model is the answer; the tree is there for those who ask.
   const open = valid && !long;
-  const label = valid ? 'Proof' : found.validity?.status === 'invalid' ? 'Open tree' : 'Beginning of the tree';
+  const label = valid ? 'Proof' : found.validity?.status === 'invalid' ? 'Attempted proof' : 'Beginning of a proof';
   const summary = tableauSummary(tableau, found.validity);
   show(treeArea, h('details', {}, h('summary', {}, label, h('span', { class: 'note' }, ` ${length} lines`)), summary ? h('p', { class: 'note' }, summary) : null));
   const box = treeArea.firstElementChild as HTMLDetailsElement;

@@ -175,3 +175,6 @@ New: `npm run audit` and `npm run bench`, Pelletier's problems as tests, docs/AR
 
 Third redesign of the page, after a plain start page: one narrow monospace column, light and dark, text instead of boxes, examples in groups.
 Italics and thin spaces in formulas are gone (math.ts, tableau-view.ts and tree.ts became simpler); tests check the greys and their contrast.
+
+The page for readers without logic: words.ts reads arguments aloud, English input is noticed and answered, mistakes, models and proofs are explained in sentences.
+Enter starts a new line (Ctrl+Enter goes to a mistake); three beginners' examples replace the reduction law.

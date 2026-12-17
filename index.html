@@ -14,17 +14,17 @@
 <header>
 <h1><a href="./">proofcalc</a></h1>
 <button type="button" id="clear" title="Start with an empty field" hidden>new</button>
-<button type="button" id="copy" title="Copy a link to this argument" hidden>link</button>
+<button type="button" id="copy" title="Copy a link to this argument" hidden>copy link</button>
 <button type="button" id="guide" title="Examples and notation" aria-expanded="true" aria-controls="help" hidden>help</button>
 <button type="button" id="theme" title="Light or dark">theme</button>
 </header>
 <main>
 <form id="form">
-<label for="argument">Argument</label>
-<textarea id="argument" rows="1" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q, p ⊨ q"></textarea>
+<label for="argument">Your argument: one premise on each line, the conclusion last</label>
+<textarea id="argument" rows="3" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;p&#10;∴ q"></textarea>
 <div id="comparing" hidden>
 <label for="second">Second argument</label>
-<textarea id="second" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q, q ⊨ p"></textarea>
+<textarea id="second" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;q&#10;∴ p"></textarea>
 </div>
 <div id="symbols" role="group" aria-label="Insert a symbol"></div>
 <div id="message" aria-live="polite"></div>
@@ -35,6 +35,7 @@
 <label title="Local consequence: where the premises are true, the conclusion is true"><input type="radio" name="mode" value="local"><span>true at one world</span></label>
 <label title="Global consequence: if the premises are true at every world, so is the conclusion"><input type="radio" name="mode" value="global"><span>true at all worlds</span></label>
 </div></fieldset>
+<div id="meaning" class="note"></div>
 </div>
 <p class="progress"><span id="status" role="status" aria-live="polite"></span> <button type="button" id="stop" hidden>stop</button></p>
 </form>
@@ -47,16 +48,19 @@
 <button type="button" id="compare"></button>
 </section>
 <section id="help" aria-label="Examples and notation">
-<div id="examples" class="groups">
-<div><h2>How to write</h2>
-<ul>
-<li>premises ⊨ conclusion</li>
-<li>or one per line</li>
-<li>-&gt; gives →, [] gives □</li>
-<li>all x gives ∀x</li>
-</ul></div>
+<p>Find out whether a conclusion follows from its premises. You get a proof if it does and a counterexample if it does not.</p>
+<div>
+<h2>New to this?</h2>
+<p>Choose a letter for each simple statement, say p for “it rains” and q for “the street is wet”. Join the letters with the symbols above:</p>
+<dl class="words">
+<dt class="math">p → q</dt><dd>If it rains, the street is wet.</dd>
+<dt class="math">p</dt><dd>It rains.</dd>
+<dt class="math">∴ q</dt><dd>So the street is wet.</dd>
+</dl>
+<p>Click a symbol to insert it, or type the word: not, and, or, implies. The answer appears while you write.</p>
 </div>
-<details><summary>Notation</summary>
+<div id="examples" class="groups"></div>
+<details><summary>All symbols and rules</summary>
 <table>
 <thead><tr><th scope="col">Symbol</th><th scope="col">You can also type</th></tr></thead>
 <tbody>
@@ -73,7 +77,7 @@
 <tr><td>⊨ therefore</td><td>|= |- \models</td></tr>
 </tbody>
 </table>
-<p>With one formula per line, the last one is the conclusion. Shift+Enter starts a new line; Enter goes to a mistake, if there is one.</p>
+<p>You can also write everything on one line: p → q, p ⊨ q. Ctrl+Enter takes you to a mistake, if there is one.</p>
 <p>Small letters are propositions (p) or, where a term is expected, names, variables and functions: a = f(b). Capital letters are predicates: Fa, Rxy, R(a,f(b)). A letter is a variable only if a quantifier binds it. Quantifiers bind tightly: write ∀x(Fx → Gx).</p>
 <p>In modal logic a name denotes the same thing at every world. Unless domains are constant, that thing need not exist at every world, and the quantifiers range over what exists. If the premises are true at one world (local consequence), the conclusion must be true there too; if they are true at all worlds (global consequence), the conclusion must be true at all.</p>
 </details>

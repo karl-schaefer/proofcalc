@@ -2,18 +2,20 @@
 import { Controller } from '../features/controller.ts';
 import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import type { Results } from '../features/run.ts';
-import { DOMAINS, FRAMES } from '../logics.ts';
+import { DOMAINS, FRAMES, MEANINGS } from '../logics.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
 import { EXAMPLE_GROUPS, EXAMPLES } from './examples.ts';
 import { DEFAULTS, decodeHash, encodeHash, operators, readForm } from './input.ts';
 import type { FormValues } from './input.ts';
-import { errorView } from './render.ts';
+import { errorView, proseView } from './render.ts';
 import type { Context } from './render.ts';
 import { add, get, markSettings, show, showPart } from './results.ts';
 import { h } from './vdom.ts';
+import { wordsView } from './words.ts';
 
 const TYPING_PAUSE = 150;
+const ERROR_PAUSE = 700; // an unfinished formula is not yet a mistake
 const BUSY_AFTER = 300; // quicker answers need no "Working…"
 
 const form = get<HTMLFormElement>('form');
@@ -59,6 +61,8 @@ function adjust(): void {
     get('modal').hidden = !found.modal;
     get('things').hidden = !found.quantified;
   }
+  const { logic, domains } = values();
+  show(get('meaning'), h('p', {}, `${logic}: ${MEANINGS[logic]}`), get('things').hidden ? null : h('p', {}, `${domains[0].toUpperCase()}${domains.slice(1)} domains: ${DOMAINS[domains]}.`));
   compare.textContent = comparing.hidden ? '+ Compare with another argument' : '- Remove the second argument';
   copy.hidden = clear.hidden = !argument.value;
 }
@@ -72,7 +76,10 @@ function fill(v: FormValues): void {
     form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked = true;
   }
   adjust();
-  for (const field of [argument, second]) if (field.offsetParent) fit(field);
+  for (const field of [argument, second]) {
+    field.rows = field.value ? 1 : 3; // empty fields show how an argument is laid out
+    if (field.offsetParent) fit(field);
+  }
 }
 
 /** Examples and notation take the place of the results: always while there are none, else on request. */
@@ -102,35 +109,45 @@ function finished(reply: Reply): void {
   }[reply.type];
 }
 
+const exampleOf = (now: FormValues) => EXAMPLES.find((e) => e.values.argument === now.argument && e.values.second === now.second);
+
+/** What the letters stand for, if known, and the argument read aloud. */
+function showWords(now: FormValues, { argument: read }: Context): void {
+  const example = exampleOf(now);
+  const open = checked === now.argument ? get('about').querySelector('details')?.open : undefined;
+  show(get('about'), example ? h('p', { class: 'note' }, h('b', {}, `${example.title}. `), example.note) : null, wordsView(read, open));
+}
+
 /** Keeps the address, the title and the list of examples in step with the form. */
 function announce(now: FormValues): void {
-  const example = EXAMPLES.find((e) => e.values.argument === now.argument && e.values.second === now.second);
-  show(get('about'), example ? h('p', { class: 'note' }, h('b', {}, `${example.title}. `), example.note) : null);
+  const example = exampleOf(now);
   for (const a of get('examples').querySelectorAll('a')) a.setAttribute('aria-current', String(a.textContent === example?.title));
   const hash = encodeHash(now);
   if (hash !== encodeHash(decodeHash(location.hash) ?? DEFAULTS)) history.replaceState(null, '', now.argument ? hash : location.pathname);
 }
 
-/** Checks what the form holds. While typing, errors are mentioned but do not move the cursor. */
+/** Checks what the form holds. While typing, mistakes are mentioned later and do not move the cursor. */
 function run(typing = false): void {
   clearTimeout(pause);
   prover.stop();
   finished({ type: 'done', id: 0 });
   const now = values();
   announce(now);
-  show(message);
   const empty = !now.argument.trim();
   if (empty) checked = '';
   showHelp(false);
   if (empty) {
+    show(message);
     document.title = 'proofcalc: a logic calculator';
     return;
   }
   const read = readForm(now);
   if (!read.ok) {
     const inSecond = read.source !== now.argument;
-    show(message, errorView(read.source, read.message, read.pos, inSecond ? ' of the second argument' : '', typing));
-    if (!typing) {
+    const complain = () => show(message, read.prose ? proseView() : errorView(read.source, read.message, read.pos, inSecond ? ' of the second argument' : ''));
+    if (typing) pause = setTimeout(complain, ERROR_PAUSE);
+    else {
+      complain();
       const field = inSecond ? second : argument;
       field.focus();
       field.setSelectionRange(read.pos, read.pos + (/[^\n]/.test(read.source[read.pos] ?? '') ? 1 : 0));
@@ -138,6 +155,7 @@ function run(typing = false): void {
     results.classList.add('stale');
     return;
   }
+  show(message);
   const context: Context = { ...read.request, href: (setting) => encodeHash({ ...now, ...setting }) };
   document.title = `${showArgument(context.argument)} – proofcalc`;
   const found: Results = {};
@@ -160,6 +178,7 @@ function run(typing = false): void {
       // The previous results stay until there are new ones.
       results.classList.remove('stale');
       if (checked !== now.argument) markSettings();
+      showWords(now, context);
       checked = now.argument;
       showHelp(false);
     }
@@ -202,7 +221,7 @@ stop.addEventListener('click', () => prover.stop());
 guide.addEventListener('click', () => showHelp(Boolean(help.hidden)));
 copy.addEventListener('click', async () => {
   copy.textContent = await navigator.clipboard.writeText(location.href).then(() => 'copied', () => 'see address bar');
-  setTimeout(() => { copy.textContent = 'link'; }, 1500);
+  setTimeout(() => { copy.textContent = 'copy link'; }, 1500);
 });
 clear.addEventListener('click', () => {
   fill(DEFAULTS);

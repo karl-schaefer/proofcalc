@@ -3,12 +3,12 @@ import { prettify } from './input.ts';
 import { math } from './math.ts';
 import { h, toDom } from './vdom.ts';
 
-/** Symbol, what its key inserts, how it can be typed, and its name. */
+/** Symbol, what its key inserts, how it can be typed, its name, and the word below it. */
 const KEYS = [
-  ['¬', '¬', '~', 'not'], ['∧', ' ∧ ', '&', 'and'], ['∨', ' ∨ ', '|', 'or'], ['→', ' → ', '->', 'if … then'],
-  ['↔', ' ↔ ', '<->', 'if and only if'], ['∀', '∀', 'all', 'for all'], ['∃', '∃', 'some', 'there is'],
-  ['=', ' = ', '=', 'is identical to'], ['≠', ' ≠ ', '!=', 'is distinct from'],
-  ['□', '□', '[]', 'necessarily'], ['◇', '◇', '<>', 'possibly'], ['⊨', ' ⊨ ', '|=', 'therefore'],
+  ['¬', '¬', '~', 'not', 'not'], ['∧', ' ∧ ', '&', 'and', 'and'], ['∨', ' ∨ ', '|', 'or', 'or'], ['→', ' → ', '->', 'if … then', 'if–then'],
+  ['↔', ' ↔ ', '<->', 'if and only if', 'iff'], ['∀', '∀', 'all', 'for all', 'all'], ['∃', '∃', 'some', 'there is', 'some'],
+  ['=', ' = ', '=', 'is identical to', 'same'], ['≠', ' ≠ ', '!=', 'is distinct from', 'other'],
+  ['□', '□', '[]', 'necessarily', 'must'], ['◇', '◇', '<>', 'possibly', 'can'], ['⊨', ' ⊨ ', '|=', 'therefore', 'so'],
 ];
 
 /** Puts text in place of a range so that the browser's undo still works. */
@@ -38,7 +38,7 @@ export function fit(field: HTMLTextAreaElement): void {
   field.style.height = `${field.scrollHeight + 2}px`;
 }
 
-/** Connects the fields with the keys; `changed` follows every edit, `entered` the Enter key. */
+/** Connects the fields with the keys; `changed` follows every edit, `entered` Ctrl+Enter. */
 export function editor(fields: HTMLTextAreaElement[], keys: HTMLElement, changed: () => void, entered: () => void): void {
   let last = fields[0]; // the field the keys write to
   let replacing = false;
@@ -59,14 +59,14 @@ export function editor(fields: HTMLTextAreaElement[], keys: HTMLElement, changed
       changed();
     });
     field.addEventListener('keydown', (event) => {
-      // Shift+Enter starts a new line.
-      if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+      // Enter alone starts a new line, for the next premise.
+      if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
       event.preventDefault();
       entered();
     });
   }
-  for (const [symbol, inserted, typed, name] of KEYS) {
-    const key = toDom(h('button', { type: 'button', title: `${name}; type ${typed}`, 'aria-label': name }, math(symbol)), document);
+  for (const [symbol, inserted, typed, name, word] of KEYS) {
+    const key = toDom(h('button', { type: 'button', title: `${name}; type ${typed}`, 'aria-label': name }, math(symbol), h('small', {}, word)), document);
     key.addEventListener('mousedown', (event) => event.preventDefault()); // the field keeps the focus
     key.addEventListener('click', () => {
       const { selectionStart: from, selectionEnd: to, value } = last;

@@ -23,6 +23,17 @@ export const FRAMES: Record<LogicName, string> = {
   S5: 'every world sees every world',
 };
 
+/** What each logic says about necessity, for readers who do not think in terms of worlds. */
+export const MEANINGS: Record<LogicName, string> = {
+  K: 'assumes nothing about necessity, not even that what is necessary is true.',
+  D: 'what is necessary is possible. Usual for obligation.',
+  T: 'what is necessary is true.',
+  B: 'what is necessary is true, and what is true is necessarily possible.',
+  K4: 'what is necessary is necessarily necessary.',
+  S4: 'what is necessary is true, and necessarily necessary.',
+  S5: 'what is necessary is true, and what is possible is necessarily possible. Usual for metaphysical necessity.',
+};
+
 /**
  * Which individuals exist at which worlds. 'growing': whatever exists at a world also
  * exists at the worlds it sees; 'shrinking': the converse. Names and functions may

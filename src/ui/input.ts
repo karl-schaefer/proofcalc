@@ -20,11 +20,29 @@ export const TIME_LIMITS = [2, 5, 20];
 
 export type Read =
   | { ok: true; request: Request }
-  | { ok: false; source: string; message: string; pos: number };
+  | { ok: false; source: string; message: string; pos: number; prose: boolean };
+
+const SPELLED = /^(not|and|or|implies|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore)$/i;
+
+/**
+ * Whether the text is ordinary English. It has to be noticed before parsing, because
+ * "Socrates is human" would pass for the predicate S with many arguments.
+ */
+export function isProse(source: string): boolean {
+  const text = source.replace(/[#%].*|\\[A-Za-z]+/g, ' ');
+  return /[A-Za-z]{2,} +exists\b/.test(text) || [...text.matchAll(/(?=\b([A-Za-z]{2,})['’]?[a-z]* +([A-Za-z]{2,})\b)/g)]
+    .some(([, a, b]) => !SPELLED.test(a) && !SPELLED.test(b));
+}
+
+/** Words where letters should be, as in "rain → wet". */
+const hasWords = (source: string) => [...source.matchAll(/(?<![\\A-Za-z])[a-z]{2,}/g)].some(([word]) => !SPELLED.test(word));
 
 export function readForm(values: FormValues): Read {
   const arity = new Map<string, number>(); // shared, so that both arguments agree
   let source = values.argument;
+  for (const text of [values.argument, values.second]) {
+    if (isProse(text)) return { ok: false, source: text, message: 'these are ordinary words', pos: 0, prose: true };
+  }
   try {
     const argument = parseArgument(source, arity);
     source = values.second;
@@ -35,7 +53,7 @@ export function readForm(values: FormValues): Read {
     };
   } catch (e) {
     if (!(e instanceof SyntaxProblem)) throw e;
-    return { ok: false, source, message: e.message, pos: e.pos };
+    return { ok: false, source, message: e.message, pos: e.pos, prose: hasWords(source) };
   }
 }
 

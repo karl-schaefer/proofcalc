@@ -5,7 +5,7 @@ order of importance it is easy to use, has little on it, and looks made by hand.
 
 - One centred column, read from top to bottom: argument, settings, verdict, why,
   analysis. Only a drawn tree may be wider than the column.
-- One typeface for everything, Courier New, formulas included. Numerals are lowered (x₁).
+- One monospace typeface for everything, formulas included: that of the system. Numerals are lowered (x₁).
 - Text instead of boxes: no cards, panels, icons, shadows, rounded corners, gradients,
   animations or slogans. The argument stands on a line, actions are words in brackets
   (`[ help ]`), what unfolds starts with + or -, list items with -, and group names are
@@ -15,14 +15,29 @@ order of importance it is easy to use, has little on it, and looks made by hand.
   for dark. The system decides between them until the reader uses `[ theme ]`.
   Text keeps a contrast of at least 4.5 to 1.
 - The verdict is the one large thing on the page.
-- The first page shows the field, how to write, and the examples by group. These come
-  back with `[ help ]`. `[ new ]`, `[ link ]` and `[ help ]` appear when they have a use.
+- The first page says what the calculator does, shows newcomers how to write an argument
+  down, and lists the examples by group, easy ones first. This comes back with `[ help ]`.
+  `[ new ]`, `[ copy link ]` and `[ help ]` appear when they have a use.
 - One stylesheet under 50 lines. Semantic HTML, keyboard usable, readable without
   CSS, usable at 375px.
 
+## For readers without logic
+Nobody has to know a symbol or a technical term to begin.
+- The field says what goes where; each symbol has its word below it.
+- Ordinary English is noticed before it is parsed ("Socrates is human" would pass for a
+  predicate with many arguments) and answered with how to write it down.
+- Mistakes are named in plain words and marked in a copy of the line, but only after a
+  pause, because an unfinished formula is not a mistake.
+- "In words" reads the argument aloud, premise by premise, so that readers see whether
+  it says what they meant. Brackets stay where English would be ambiguous.
+- The verdict says what it means. Countermodels are sentences first ("F is true of 0"),
+  tables on request; what circles and arrows mean, and how a proof works, stands beside them.
+- Each logic and kind of domains is explained when it is chosen. The analysis consists
+  of questions and answers.
+
 ## Using it
-- The argument is checked while it is typed. There is no button to press; Enter checks
-  at once and, if there is an error, puts the cursor on it. Shift+Enter starts a line.
+- The argument is checked while it is typed. There is no button to press; Enter starts a
+  new line, for the next premise; Ctrl+Enter puts the cursor on a mistake.
 - The last results stay, faded, until there are new ones, so nothing jumps or flickers.
   "Working…" and `[ stop ]` appear only if the answer takes noticeably long.
 - ASCII and LaTeX become symbols while typing. The row below the field inserts a
@@ -32,7 +47,7 @@ order of importance it is easy to use, has little on it, and looks made by hand.
   argument is valid under it.
 - The second argument appears on request. More time is offered only when time was what
   ended the search.
-- The address always holds the current argument; `[ link ]` copies it.
+- The address always holds the current argument; `[ copy link ]` copies it.
 
 ## The answer
 1. "Valid", "Invalid" or "Unknown" in large type and one sentence, then, without a

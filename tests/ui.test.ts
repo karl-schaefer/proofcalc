@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { DEFAULTS, decodeHash, encodeHash, operators, prettify, readForm } from '../src/ui/input.ts';
+import { DEFAULTS, decodeHash, encodeHash, isProse, operators, prettify, readForm } from '../src/ui/input.ts';
 import type { FormValues } from '../src/ui/input.ts';
 import { EXAMPLE_GROUPS, EXAMPLES } from '../src/ui/examples.ts';
 import { analysisView, answerView, countermodelView, errorView, premiseTable, tableauSummary } from '../src/ui/render.ts';
@@ -10,6 +10,7 @@ import { lattice, worldGraph, worldPositions } from '../src/ui/graph.ts';
 import { estimate, formulaText, lastLine, layout, tableauList, tableauSvg } from '../src/ui/tableau-view.ts';
 import type { Box } from '../src/ui/tableau-view.ts';
 import { math, worldName } from '../src/ui/math.ts';
+import { words, wordsView } from '../src/ui/words.ts';
 import { findAll, h, textOf, toHtml } from '../src/ui/vdom.ts';
 import type { Element } from '../src/ui/vdom.ts';
 import { analyze, tableau } from '../src/features/run.ts';
@@ -56,19 +57,22 @@ test('ui-02 input errors point at the position', () => {
   const result = readForm(form('p → q,\np ∧ ⊨ q'));
   assert.ok(!result.ok);
   const view = errorView(result.source, result.message, result.pos);
-  assert.match(textOf(view), /Line 2, column 5: formula ends too early/);
+  assert.match(textOf(view), /Line 2: something is missing here\./);
   assert.match(toHtml(view), /<p class="math">p ∧ <u>⊨<\/u> q<\/p>/);
   assert.match(toHtml(errorView('p ∧', 'x', 3)), /p ∧<u>\u00a0+<\/u>/); // at the end there is nothing to underline
-  // While the reader is typing one line is enough.
-  assert.equal(textOf(errorView('p ∧', 'x', 3, '', true)), 'Line 1, column 4: x.');
+  for (const [source, plain] of [['(p ∧ q', /closing bracket is missing/], ['p ∧ q)', /never opened/], ['p q', /∧ or → is missing/], ['p ⊨', /conclusion is missing/]] as const) {
+    const read = readForm(form(source));
+    assert.ok(!read.ok);
+    assert.match(textOf(errorView(read.source, read.message, read.pos)), plain);
+  }
   const second = readForm(form('Fa ⊨ Fa', { second: 'Fab ⊨ p' }));
   assert.ok(!second.ok && second.source === 'Fab ⊨ p' && /1 and 2 arguments/.test(second.message));
 });
 
 test('ui-03 verdicts in words', () => {
-  assert.match(shown('p ⊨ p').answerHtml, /<strong>Valid\.<\/strong> The conclusion follows/);
-  assert.equal(shown('p, r ⊨ q').answer, 'Invalid. The premises are true and the conclusion false if p and r are true and q is false.');
-  assert.match(shown('□p ⊨ p').answer, /^Invalid in K\. In this model the premise is true and the conclusion false at w\./);
+  assert.match(shown('p ⊨ p').answerHtml, /<strong>Valid\.<\/strong> The conclusion follows: if the premise is true, it must be true too\./);
+  assert.equal(shown('p, r ⊨ q').answer, 'Invalid. The conclusion does not follow. The premises are true and the conclusion false if p and r are true and q is false.');
+  assert.match(shown('□p ⊨ p').answer, /^Invalid in K\. The conclusion does not follow\. Here is a case in which the premise is true and the conclusion false at world w\./);
   assert.match(shown('p ⊨ □p', { mode: 'global' }).answer, /^Valid in K\. If the premises are true at every world/);
   const unknown = textOf(answerView({ status: 'unknown', reason: 'time limit reached' }, requestFor('p ⊨ q')));
   assert.match(unknown, /^Unknown\..*time limit reached.*never guesses/);
@@ -76,7 +80,7 @@ test('ui-03 verdicts in words', () => {
 
 test('ui-04 the answer itself warns of contradictory premises', () => {
   assert.match(shown('p, ¬p ⊨ q').answer, /^Valid\. But only because the premises contradict each other/);
-  assert.match(shown('p, p → q ⊨ q').further, /The premises can all be true together\.Model/);
+  assert.match(shown('p, p → q ⊨ q').further, /Can the premises all be true\?Yes, they can all be true together\.Example/);
   assert.match(resultsFile(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
 });
 
@@ -85,13 +89,13 @@ test('ui-05 minimal premise sets by number', () => {
   assert.match(shown('p ⊨ q ∨ ¬q').further, /None: the conclusion is a logical truth/);
   assert.match(shown('p, p → q ⊨ q').further, /Both premises are needed/);
   const doubtful = analysisView({ minimalSets: { sets: [{ premises: [0, 1], certain: false }], complete: false } }, { status: 'valid' }, requestFor('p, q ⊨ p'));
-  assert.ok(!/are needed/.test(textOf(doubtful!)));
+  assert.ok(!/are needed\./.test(textOf(doubtful!)));
   assert.match(shown('p, r, p → q, r → q ⊨ q').further, /There are 2 minimal sets of premises/);
 });
 
 test('ui-06 the minimal logic and the lattice', () => {
   const { further, furtherHtml } = shown('□p ⊨ p', {}, ({ logic }) => `#${logic}`);
-  assert.match(further, /Weakest logicT \(reflexive: every world sees itself\)\./);
+  assert.match(further, /Which logic does it need\?At least T \(reflexive: every world sees itself\)\./);
   assert.ok(furtherHtml.includes('<a href="#T">T</a>'));
   for (const label of ['K: invalid', 'D: invalid', 'T: valid (weakest)', 'B: valid', 'K4: invalid', 'S4: valid', 'S5: valid']) {
     assert.ok(furtherHtml.includes(`>${label}<`), label);
@@ -99,7 +103,7 @@ test('ui-06 the minimal logic and the lattice', () => {
   assert.match(shown('◇p ⊨ □p').further, /invalid in all seven logics/);
   assert.match(shown('□p ⊨ □(p ∨ q)').further, /Valid in every normal modal logic/);
   assert.match(shown('□□p ⊨ □□p ∧ □□p').further, /every normal modal logic/);
-  assert.match(shown('□◇□◇p ⊨ □◇p').further, /There are 2, none of which contains another: B.* and K4/);
+  assert.match(shown('□◇□◇p ⊨ □◇p').further, /There are 2 weakest ones, none of which contains another: B.* and K4/);
 });
 
 test('ui-07 the world graph', () => {
@@ -121,7 +125,7 @@ test('ui-08 the model in tables', () => {
   assert.match(text, /⟨\d, \d⟩/);
   // Without modal operators there is no talk of worlds.
   const plain = shown('∀x∃y Lxy ⊨ ∃y∀x Lxy').answer;
-  assert.match(plain, /^Invalid\. In this model the premise is true and the conclusion false\.Individuals\{0, 1\}L\{⟨/);
+  assert.match(plain, /^Invalid\. .* Here is a case in which the premise is true and the conclusion false\.There are just 2 things: 0 and 1\.L relates [01] to [01] and [01] to [01]As a tableIndividuals\{0, 1\}L\{⟨/);
   assert.ok(!/World|Sees/.test(plain));
 });
 
@@ -148,7 +152,7 @@ test('ui-10 the conclusion alone', () => {
   assert.match(shown('p ⊨ q ∨ ¬q').further, /A logical truth, so the argument is valid whatever its premises are/);
   assert.match(shown('p ⊨ q ∧ ¬q').further, /The conclusion is contradictory: it cannot be true/);
   assert.match(shown('⊨ p').further, /contingent/);
-  assert.match(shown('p ⊨ q').further, /Conclusion aloneNeither a logical truth nor contradictory/);
+  assert.match(shown('p ⊨ q').further, /What about the conclusion alone\?Neither a logical truth nor contradictory/);
 });
 
 test('ui-11 comparison', () => {
@@ -195,7 +199,8 @@ test('ui-13 the tableau in modal notation', () => {
   assert.deepEqual(rows(svg).slice(0, 4), [['1.', '□p', 'w', ''], ['2.', '◇q', 'w', ''], ['3.', '¬◇(p ∧ q)', 'w', ''], ['4.', 'wRv', '(2)']]);
   assert.ok(findAll(svg, 'text').some((e) => textOf(e) === '×') && findAll(svg, 'line').length === 2);
   assert.ok(rows(tableauSvg(closed.root, { rules: true })).some((r) => r[3] === '(□ 1, 4)'));
-  assert.equal(tableauSummary(closed), '');
+  assert.match(tableauSummary(closed), /supposes the opposite: true premises.*contradiction/);
+  assert.match(tableauSummary(tableau(requestFor('⊨ p ∨ ¬p'))), /opposite: the formula is false/);
   const open = tableau(requestFor('p ∨ q ⊨ p'));
   const texts = findAll(tableauSvg(open.root), 'text').map(textOf);
   assert.ok(texts.includes('open') && !texts.includes('w')); // no worlds without modal operators
@@ -244,7 +249,7 @@ test('ui-16 worked examples', () => {
 });
 
 test('ui-17 help on the notation', () => {
-  const help = page().split('<summary>Notation</summary>')[1].split('</details>')[0];
+  const help = page().split('<summary>All symbols and rules</summary>')[1].split('</details>')[0];
   for (const symbol of ['¬', '∧', '∨', '→', '↔', '□', '◇', '∀', '∃', '≠', '⊨', 'global']) assert.ok(help.includes(symbol), symbol);
   // Every ASCII spelling offered in the table is accepted.
   assert.ok(readForm(form('- p, p ^ q, p /\\ q, p \\/ q, p => q, p <-> q, [] <> p |- not p or q and p implies q iff q')).ok);
@@ -380,9 +385,9 @@ test('ui-26 the proof comes with the answer, an open tree is drawn only on reque
   assert.match(resultsFile(), /addEventListener\('toggle', draw, \{ once: true \}\)/);
 });
 
-test('ui-27 arguments are checked while typing or with Enter, and progress is announced', () => {
+test('ui-27 arguments are checked while typing or with Ctrl+Enter, and progress is announced', () => {
   assert.match(main(), /setTimeout\(\(\) => run\(true\), TYPING_PAUSE\)/);
-  assert.match(read('src/ui/editor.ts'), /event\.key !== 'Enter' \|\| event\.shiftKey[\s\S]*entered\(\)/);
+  assert.match(read('src/ui/editor.ts'), /event\.key !== 'Enter' \|\| !\(event\.ctrlKey \|\| event\.metaKey\)[\s\S]*entered\(\)/);
   assert.match(main(), /\(\) => form\.requestSubmit\(\)/);
   assert.match(page(), /<span id="status" role="status" aria-live="polite">/);
   assert.match(main(), /status\.textContent = 'Working…'/);
@@ -445,4 +450,33 @@ test('settings of domains are named, marked and linked', () => {
 
 test('formulas are set with lowered numerals', () => {
   assert.equal(textOf(math('∀x1Fx1 ∧ ∀xFx ∧ ∀x(Fx) ∧ R(a,f(b))')), '∀x₁Fx₁ ∧ ∀xFx ∧ ∀x(Fx) ∧ R(a,f(b))');
+});
+
+test('ordinary English is noticed, not read as a formula', () => {
+  for (const text of ['Socrates is human', 'All humans are mortal', 'If it rains, the street is wet', 'God exists', 'it rains', 'if p then q', 'rain → wet']) {
+    const read = readForm(form(text));
+    assert.ok(!read.ok && read.prose, text);
+  }
+  for (const text of ['all x Fx', 'not p or q', 'p implies q and r', 'some x Fxy and Gab', '∀x ∃y Rxy', 'p # it rains today\nq', '\\forall x Fx', 'Fab\nGab', 'therefore q']) {
+    assert.ok(!isProse(text), text);
+  }
+  for (const { title, values } of EXAMPLES) assert.ok(!isProse(values.argument) && !isProse(values.second), title);
+  const unfinished = readForm(form('p ∧'));
+  assert.ok(!unfinished.ok && !unfinished.prose);
+});
+
+test('formulas are read aloud without ambiguity', () => {
+  const say = (source: string) => words(requestFor(source).argument.conclusion);
+  for (const [source, spoken] of [
+    ['p → q', 'if p, then q'], ['¬p', 'not p'], ['¬Fa', 'a is not F'], ['Rab', 'a bears R to b'], ['Babc', 'B holds of a, b and c'],
+    ['(p ∧ q) ∨ r', '(p and q) or r'], ['p ∧ (q ∨ r)', 'p and (q or r)'], ['p ∧ q ∧ r', 'p and q and r'],
+    ['(p → q) → r', 'if (if p, then q), then r'], ['¬(p ∧ q)', 'it is not the case that (p and q)'], ['a ≠ b', 'a is not the same as b'],
+    ['□p ∧ q', '(necessarily p) and q'], ['□(p ∧ q)', 'necessarily (p and q)'],
+    ['∀x∀y Rxy', 'for every x and y: x bears R to y'], ['∀x∃y Rxy', 'for every x: there is a y such that x bears R to y'],
+    ['∀xFx ∧ p', '(for every x: x is F) and p'], ['¬∃xFx', 'there is no x such that x is F'],
+  ]) assert.equal(say(source), spoken);
+  const { argument } = requestFor('Hs, ∀x1(Hx1 → Mx1) ⊨ Ms');
+  assert.equal(textOf(wordsView(argument)), 'In wordsPremise 1s is H.Premise 2For every x₁: if x₁ is H, then x₁ is M.Conclusions is M.');
+  assert.equal(wordsView(argument).attrs.open, '');
+  assert.equal(wordsView(argument, false).attrs.open, undefined);
 });

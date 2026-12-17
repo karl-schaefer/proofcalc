@@ -45,12 +45,14 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 ## Page
 
 - The design rules are in docs/spec/design.md, rewritten on request; the model was a plain monospace start page.
-- Courier New lacks some of the symbols of logic, so the browser takes them from other fonts. Widths in drawn trees are therefore measured, never counted in characters.
+- Monospace fonts lack some of the symbols of logic, so the browser takes them from other fonts. Widths in drawn trees are therefore measured, never counted in characters.
 - Drawings use `currentColor`, so they follow the theme. A chosen theme is the only thing kept in the browser; a line in the page's head applies it before the first paint.
 - Arguments are checked while they are typed. Typing and changing settings replace the history entry; examples and links add one. Old addresses with a time limit still work.
 - For invalid arguments the countermodel is shown and the open tree only on request: the model is the answer.
 - Proofs of more than 60 lines are lists of cases: the drawing of 2,900 lines needed 64,000 elements and was almost empty.
-- Eight examples, each for another feature. The ontological argument follows the Stanford Encyclopedia (“Ontological Arguments”, section 8), the problem of evil Mackie (Mind 1955, 200–201), Chisholm's paradox the Stanford Encyclopedia (“Deontic Logic”, 4.1).
+- Ten examples, each for another feature; the first three are for beginners.
+- Two neighbouring words of two or more letters are English, not a formula. Formulas have a symbol or a comma there. (`Rxy abc`, one predicate with a gap among its arguments, could be parsed but is refused.) The word “therefore” is a turnstile.
+- The ontological argument follows the Stanford Encyclopedia (“Ontological Arguments”, section 8), the problem of evil Mackie (Mind 1955, 200–201), Chisholm's paradox the Stanford Encyclopedia (“Deontic Logic”, 4.1).
 
 ## Where the page departs from frozen feature descriptions
 
