@@ -46,7 +46,7 @@ export function errorView(source: string, message: string, pos: number, where = 
 export function answerView(v: Verdict, c: Context, contradictory = false): Element {
   const many = c.argument.premises.length > 1;
   const none = c.argument.premises.length === 0;
-  const say = (...sentence: Child[]) => h('p', { class: 'answer' }, h('strong', {}, `${WORD[v.status]}${inLogic(c)}.`), ' ', sentence);
+  const say = (...sentence: Child[]) => h('p', { class: 'answer' }, h('strong', {}, WORD[v.status], inLogic(c) ? h('span', {}, inLogic(c)) : '', '.'), ' ', sentence);
   if (v.status === 'unknown') {
     return say(`The search ended without an answer (${v.reason}). No mechanical method settles every argument of this kind, `
       + 'and this calculator never guesses.');
@@ -96,10 +96,10 @@ export function tableauSummary(t: Tableau, v?: Verdict): string {
 
 // ----- the analysis -----
 
-/** "2 (¬d → r)" */
+/** "2 (¬d → r)"; with many premises the numbers are enough, since a table lists them. */
 function named(c: Context, i: number): Child[] {
   const text = show(c.argument.premises[i]);
-  return [String(i + 1), ...(text.length <= 40 ? [' (', math(text), ')'] : [])];
+  return [String(i + 1), ...(c.argument.premises.length <= 4 && text.length <= 40 ? [' (', math(text), ')'] : [])];
 }
 const premisesNamed = (c: Context, indices: number[], word = 'premise'): Child[] =>
   [indices.length > 1 ? `${word}s ` : `${word} `, ...listed(indices.map((i) => named(c, i)))];
@@ -114,8 +114,8 @@ function consistencyView(s: Satisfiability, c: Context): Element[] {
 
 function minimalSetsView({ sets, complete }: MinimalSets, c: Context, kept: number): Element[] {
   const certain = sets.every((s) => s.certain);
-  const doubt = certain ? '' : ' Perhaps even fewer would do: some searches ended without an answer.';
-  const missing = complete ? [] : [p('Not every set of premises could be examined, so there may be further minimal ones.')];
+  const doubt = certain ? '' : ` Some searches ended without an answer, so fewer${complete ? '' : ', or others,'} might do.`;
+  const missing = complete || !certain ? [] : [p('Not every set of premises could be examined, so there may be further minimal ones.')];
   if (sets.length > 1) {
     return [p(`There are ${sets.length} minimal sets of premises; each is enough by itself.${doubt}`),
       table(['Premises that suffice'], sets.map((s) => [listed(s.premises.map((i) => named(c, i)))])), ...missing];
@@ -223,8 +223,11 @@ export function analysisView(r: Results, v: Verdict, c: Context): Element | null
   const repeated = r.duplicates?.map(([i, j]) => `Premise ${i + 1} repeats premise ${j + 1}.`).join(' ');
   const topics: [string, (Element | null)[]][] = [
     ['Consistency', r.satisfiability ? consistencyView(r.satisfiability, c) : []],
-    ['Premises needed', r.minimalSets && v.status !== 'invalid' ? minimalSetsView(r.minimalSets, c, kept) : []],
-    ['Each premise', [repeated ? p(repeated) : null, r.droppedPremises ? premiseTable(r.droppedPremises, r.independence, v, c) : null]],
+    ['Premises', [
+      ...(r.minimalSets && v.status !== 'invalid' ? minimalSetsView(r.minimalSets, c, kept) : []),
+      repeated ? p(repeated) : null,
+      r.droppedPremises ? premiseTable(r.droppedPremises, r.independence, v, c) : null,
+    ]],
     ['Conclusion alone', r.conclusionAlone ? conclusionView(r.conclusionAlone, c) : []],
     ['Weakest logic', r.minimalLogic ? logicView(r.minimalLogic, v, c) : []],
     ['Comparison', r.comparison ? comparisonView(r.comparison, c) : []],

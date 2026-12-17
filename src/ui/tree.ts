@@ -52,7 +52,7 @@ export function showTree(area: HTMLElement, { root }: Tableau): void {
   /** Says where a line comes from and marks the lines it cites. */
   const explain = (id?: string) => {
     const line = id === undefined ? undefined : lines.get(id);
-    note.textContent = line ? `Line ${line.id}: ${justification(line)}` : `${total} lines`;
+    note.textContent = line ? `Line ${line.id}: ${justification(line)}` : '';
     for (const g of view.querySelectorAll('g[data-line]')) {
       g.classList.toggle('cited', line?.from.includes(Number(g.getAttribute('data-line'))) ?? false);
     }

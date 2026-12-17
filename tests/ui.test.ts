@@ -21,6 +21,7 @@ const root = `${import.meta.dirname}/..`;
 const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
 const page = () => read('index.html');
 const main = () => read('src/ui/main.ts');
+const resultsFile = () => read('src/ui/results.ts');
 const form = (argument: string, extra: Partial<FormValues> = {}): FormValues => ({ ...DEFAULTS, argument, ...extra });
 const requestFor = (argument: string, extra: Partial<FormValues> = {}): Request => {
   const result = readForm(form(argument, extra));
@@ -76,7 +77,7 @@ test('ui-03 verdicts in words', () => {
 test('ui-04 the answer itself warns of contradictory premises', () => {
   assert.match(shown('p, ¬p ⊨ q').answer, /^Valid\. But only because the premises contradict each other/);
   assert.match(shown('p, p → q ⊨ q').further, /The premises can all be true together\.Model/);
-  assert.match(main(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
+  assert.match(resultsFile(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
 });
 
 test('ui-05 minimal premise sets by number', () => {
@@ -242,7 +243,7 @@ test('ui-16 worked examples', () => {
 });
 
 test('ui-17 help on the notation', () => {
-  const help = page().split('<summary>Notation</summary>')[1].split('</details>')[0];
+  const help = page().split('<h2>Notation</h2>')[1].split('</section>')[0];
   for (const symbol of ['¬', '∧', '∨', '→', '↔', '□', '◇', '∀', '∃', '≠', '⊨', 'global']) assert.ok(help.includes(symbol), symbol);
   // Every ASCII spelling offered in the table is accepted.
   assert.ok(readForm(form('- p, p ^ q, p /\\ q, p \\/ q, p => q, p <-> q, [] <> p |- not p or q and p implies q iff q')).ok);
@@ -254,7 +255,7 @@ test('ui-18 semantic and keyboard usable', () => {
   for (const tag of ['main', 'h1', 'form', 'table']) assert.match(html, new RegExp(`<${tag}[ >]`));
   assert.ok(!/tabindex|onclick|<div[^>]*role="button"|style="/.test(html));
   assert.equal(count(html, '<main>'), 1);
-  for (const file of ['main', 'editor', 'tree']) {
+  for (const file of ['main', 'editor', 'results', 'outline', 'tree']) {
     assert.ok(!/h\('(div|span|p|li)'[^)]*\)[^\n]*addEventListener/.test(read(`src/ui/${file}.ts`)), file);
   }
 });
@@ -263,7 +264,7 @@ test('ui-19 plain design', () => {
   const css = read('style.css');
   assert.ok(css.split('\n').length < 50);
   assert.ok(!/shadow|radius|gradient|animation|transition|rgb|hsl/.test(css));
-  const greys = ['#000', '#111', '#fff', '#595959', '#999', '#ddd', '#e5e5e5', '#eee', 'inherit'];
+  const greys = ['#000', '#111', '#fff', '#595959', '#999', '#ddd', '#e5e5e5', '#eee', '#f5f5f5', 'inherit'];
   for (const colour of css.match(/#[0-9a-f]{3,8}\b/gi) ?? []) assert.ok(greys.includes(colour), colour);
   for (const [, value] of css.matchAll(/(?:^|[;{ ])(?:color|background|fill)\s*:\s*([^;}]+)/g)) {
     assert.ok(greys.includes(value.trim()), value);
@@ -307,12 +308,12 @@ test('ui-21 every imported module is part of the build', () => {
 });
 
 test('ui-22 the prover runs in a worker and can be stopped', () => {
-  for (const file of ['main', 'editor', 'tree', 'render', 'tableau-view']) {
+  for (const file of ['main', 'editor', 'results', 'outline', 'tree', 'render', 'tableau-view']) {
     assert.ok(!/from '\.\.\/(tableau\/prover|features\/(run|solve|engine|analysis|protocol))\.ts'/
       .test(read(`src/ui/${file}.ts`).replace(/^import type .*$/gm, '')), `${file} must not import the prover`);
   }
   assert.match(main(), /stop\.addEventListener\('click', \(\) => prover\.stop\(\)\);/);
-  assert.match(page(), /<button type="button" id="stop" hidden>Stop<\/button>/);
+  assert.match(page(), /<button type="button" id="stop" class="quiet" hidden>Stop<\/button>/);
   assert.match(read('src/ui/worker.ts'), /handle\(data/);
 });
 
@@ -351,7 +352,8 @@ test('ui-25 loops and two-way arrows', () => {
 test('ui-26 the proof comes with the answer, an open tree is drawn only on request', () => {
   const { results } = shown('p ⊨ p');
   assert.equal(results.tableau!.status, 'closed');
-  assert.match(main(), /addEventListener\('toggle', \(\) => showTree\(box, tableau\), \{ once: true \}\)/);
+  assert.match(resultsFile(), /const open = valid && !long;/);
+  assert.match(resultsFile(), /addEventListener\('toggle', draw, \{ once: true \}\)/);
 });
 
 test('ui-27 arguments are checked while typing or with Enter, and progress is announced', () => {

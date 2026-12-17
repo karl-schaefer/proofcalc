@@ -10,38 +10,45 @@
 <script type="module" src="ui/main.js"></script>
 </head>
 <body>
-<header><h1>proofcalc</h1> <p>Proofs and countermodels for propositional, first-order and modal logic</p></header>
+<header>
+<h1><a href="./">proofcalc</a></h1>
+<p>Proofs and countermodels for propositional, first-order and modal logic</p>
+<button type="button" id="copy" class="quiet" hidden>Copy link</button>
+<button type="button" id="clear" class="quiet" hidden>Clear</button>
+<button type="button" id="guide" class="quiet" aria-expanded="true" aria-controls="help" hidden>Examples and notation</button>
+</header>
 <main>
 <form id="form">
 <label for="argument">Argument</label>
-<textarea id="argument" rows="3" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q, p ⊨ q"></textarea>
+<textarea id="argument" rows="2" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q, p ⊨ q"></textarea>
 <div id="comparing" hidden>
 <label for="second">Second argument</label>
 <textarea id="second" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q, q ⊨ p"></textarea>
 </div>
 <div id="symbols" role="group" aria-label="Insert a symbol"></div>
 <div id="message" aria-live="polite"></div>
+<p class="progress"><span id="status" role="status" aria-live="polite"></span> <button type="button" id="stop" class="quiet" hidden>Stop</button></p>
 <div id="modal" hidden>
 <fieldset><legend>Logic</legend><div id="logic" class="choice"></div><p id="frame" class="note"></p></fieldset>
 <fieldset id="things" hidden><legend>Domains</legend><div id="domains" class="choice"></div><p id="domain" class="note"></p></fieldset>
 <fieldset><legend>Premises are true</legend><div class="choice">
-<label><input type="radio" name="mode" value="local">at one world<small>local</small></label>
-<label><input type="radio" name="mode" value="global">at all worlds<small>global</small></label>
+<label><input type="radio" name="mode" value="local">at one world</label>
+<label><input type="radio" name="mode" value="global">at all worlds</label>
 </div></fieldset>
 </div>
-<p class="actions"><button type="button" id="compare" class="quiet">Compare with another argument</button> <button type="button" id="copy" class="quiet" hidden>Copy link</button> <button type="button" id="clear" class="quiet" hidden>Clear</button></p>
+<button type="button" id="compare" class="quiet">Compare with another argument</button>
 </form>
-<div id="output">
 <section id="results" aria-label="Results" hidden>
-<div id="verdict" aria-live="polite"></div>
 <div id="about"></div>
+<div id="verdict" aria-live="polite"></div>
 <div id="model"></div>
 <div id="tree"></div>
 <div id="analysis"></div>
 </section>
-<p class="progress"><span id="status" role="status" aria-live="polite"></span> <button type="button" id="stop" hidden>Stop</button></p>
-<details id="notation" open>
-<summary>Notation</summary>
+<section id="help" aria-label="Examples and notation">
+<h2>Examples</h2>
+<ul id="examples"></ul>
+<h2>Notation</h2>
 <p>Write the premises, separated by commas, then <code>⊨</code> and the conclusion; or one formula on each line, the conclusion last. Shift+Enter starts a line. The argument is checked as you type.</p>
 <table>
 <thead><tr><th scope="col">Symbol</th><th scope="col">You can also type</th></tr></thead>
@@ -58,14 +65,9 @@
 </tbody>
 </table>
 <p>Lowercase letters are propositions (<code>p</code>) or, where a term is expected, constants, variables and functions (<code>a = f(b)</code>). Capital letters are predicates: <code>Fa</code>, <code>Rxy</code>, <code>R(a,f(b))</code>. A letter is a variable only if a quantifier binds it. Quantifiers bind tightly: write <code>∀x(Fx → Gx)</code>.</p>
-<p>In modal logic a name denotes the same thing at every world. Unless domains are constant, that thing need not exist at every world, and the quantifiers range over what exists. With <em>local</em> consequence the conclusion must be true at every world where the premises are; with <em>global</em> consequence the premises are assumed at all worlds.</p>
-</details>
+<p>In modal logic a name denotes the same thing at every world. Unless domains are constant, that thing need not exist at every world, and the quantifiers range over what exists. If the premises are true <em>at one world</em> (local consequence), the conclusion must be true there too; if they are true <em>at all worlds</em> (global consequence), the conclusion must be true at all.</p>
+</section>
 <noscript><p>This calculator needs JavaScript.</p></noscript>
-</div>
-<nav aria-labelledby="examples-title">
-<h2 id="examples-title">Examples</h2>
-<ul id="examples"></ul>
-</nav>
 </main>
 </body>
 </html>

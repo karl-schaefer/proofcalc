@@ -69,3 +69,8 @@ Further conflicts with frozen feature descriptions:
 - A tree to be drawn is found by the same search, so branchings that turned out not to matter are taken out of it. Before, each of them had to be closed on all sides.
 - From `∃x x = t` follows `E!t` without a new constant, since t is the witness. docs/spec/rules.md (frozen) would introduce one.
 - Not rewritten in C++ or WebAssembly: the number of steps grows exponentially with bad choices, so better choices gain far more than faster steps, and the build would need a second toolchain.
+
+## One search for verdict and proof
+- A valid verdict brings the trace of its search, so the proof on the page is the one behind the verdict and is not searched for again.
+- When nothing is found with all premises but one, subsets of these premises get a fortieth of the time. This can only turn an answer into "unknown", and the page then says that fewer premises might do.
+- Proofs of more than 60 lines are not drawn as a tree: the drawing of 2,900 lines needed 64,000 elements and was almost empty. They have no slider (ui-14 holds for drawn trees).

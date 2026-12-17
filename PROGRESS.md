@@ -166,3 +166,6 @@
   Two columns, every question of the feature list answered, examples corrected after their sources.
 - Guided search: steps are chosen by what stands against a model of the branch. A cosmological argument with seven premises, out of reach before, takes about a second.
   Checked against the oracles and line by line in tests/guided.test.ts; reasons in docs/DECISIONS.md.
+
+Second redesign of the page (results.ts and outline.ts are new): examples and notation fill the place of the answer until there is one,
+the analysis is no longer buried under long proofs, and these are lists of cases that unfold. The verdict's own search now provides the proof.

@@ -66,7 +66,7 @@ export function editor(fields: HTMLTextAreaElement[], keys: HTMLElement, changed
     });
   }
   for (const [symbol, inserted, typed, name] of KEYS) {
-    const key = toDom(h('button', { type: 'button', title: name, 'aria-label': name }, math(symbol), h('small', {}, typed)), document);
+    const key = toDom(h('button', { type: 'button', title: `${name}; type ${typed}`, 'aria-label': name }, math(symbol)), document);
     key.addEventListener('mousedown', (event) => event.preventDefault()); // the field keeps the focus
     key.addEventListener('click', () => {
       const { selectionStart: from, selectionEnd: to, value } = last;
