@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Engine } from '../src/features/engine.ts';
 import type { Settings } from '../src/features/engine.ts';
 import {
-  compare, conclusionAlone, droppedPremises, independence, minimalLogic, satisfiability, validity,
+  conclusionAlone, droppedPremises, independence, minimalLogic, satisfiability, validity,
 } from '../src/features/analysis.ts';
 import { minimalSets } from '../src/features/minimal-sets.ts';
 import { analyze, tableau } from '../src/features/run.ts';
@@ -198,23 +198,11 @@ const contradiction = conclusionAlone(engine(), parseFormula('◇(p ∧ ¬p)'));
   assert.ok(contingent.satisfier && contingent.falsifier);
 });
 
-test('features-17 comparison of conclusions', () => {
-  const c = compare(engine(), arg('p ⊨ p ∧ p'), arg('q ⊨ p ∨ q'));
-  assert.deepEqual([c.first, c.second, c.conclusionForward, c.conclusionBackward], ['valid', 'valid', 'yes', 'no']);
-});
-
-test('features-18 comparison of premises', () => {
-  const c = compare(engine(), arg('p ∧ q ⊨ r'), arg('p, q, p ∨ s ⊨ r'));
-  assert.deepEqual([c.premisesForward, c.premisesBackward], ['yes', 'yes']);
-  const d = compare(engine(), arg('p ⊨ r'), arg('p, q ⊨ r'));
-  assert.deepEqual([d.premisesForward, d.premisesBackward], ['no', 'yes']);
-});
-
 test('features-19 the analysis emits its parts in order', () => {
-  const all = parts(request('□p, □(p → q) ⊨ □q', { second: arg('p ⊨ q') }));
+  const all = parts(request('□p, □(p → q) ⊨ □q'));
   // The answer and its proof first; an open tree, which nobody waits for, last.
   assert.equal(Object.keys(all).join(' '),
-    'validity tableau satisfiability conclusionAlone minimalLogic minimalSets droppedPremises independence comparison');
+    'validity tableau satisfiability conclusionAlone minimalLogic minimalSets droppedPremises independence');
   assert.equal(Object.keys(parts(request('p ⊨ q'))).at(-1), 'tableau');
   assert.equal(part(all, 'validity').status, 'valid');
 });
@@ -264,12 +252,11 @@ test('features-23 deadlines give unknown, not a hang', () => {
 });
 
 test('features-24 global mode applies to every feature', () => {
-  const all = parts(request('p, q ⊨ □p', { global: true, second: arg('p ⊨ □□p') }));
+  const all = parts(request('p, q ⊨ □p', { global: true }));
   assert.equal(part(all, 'validity').status, 'valid');
   assert.deepEqual(part(all, 'minimalSets').sets.map((s) => s.premises), [[0]]);
   assert.deepEqual(part(all, 'minimalLogic').minima.map((m) => m.logic), ['K']);
   assert.deepEqual(part(all, 'droppedPremises').map((d) => d.verdict.status), ['invalid', 'valid']);
-  assert.equal(part(all, 'comparison').second, 'valid');
   assert.equal(part(parts(request('p ⊨ □p')), 'validity').status, 'invalid');
 });
 

@@ -19,9 +19,9 @@ const ERROR_PAUSE = 700; // an unfinished formula is not yet a mistake
 const BUSY_AFTER = 300; // quicker answers need no "Working…"
 
 const form = get<HTMLFormElement>('form');
-const [argument, second] = ['argument', 'second'].map((id) => get<HTMLTextAreaElement>(id));
-const [compare, copy, clear, guide, stop, theme] = ['compare', 'copy', 'clear', 'guide', 'stop', 'theme'].map((id) => get<HTMLButtonElement>(id));
-const [comparing, message, status, results, help] = ['comparing', 'message', 'status', 'results', 'help'].map((id) => get(id));
+const argument = get<HTMLTextAreaElement>('argument');
+const [copy, clear, guide, stop, theme] = ['copy', 'clear', 'guide', 'stop', 'theme'].map((id) => get<HTMLButtonElement>(id));
+const [message, status, results, help] = ['message', 'status', 'results', 'help'].map((id) => get(id));
 
 const prover = new Controller(() =>
   new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }) as unknown as WorkerLike);
@@ -41,7 +41,7 @@ choice('domains', DOMAINS);
 
 /** The axioms that can be added to K, each with its frame condition. */
 for (const { letter, condition, formula, frame } of AXIOMS) {
-  add(get('logic'), h('label', { title: frame }, h('input', { type: 'checkbox', name: 'axiom', value: condition }), h('span', {}, letter), h('span', {}, condition), h('span', { class: 'note' }, formula)));
+  add(get('logic'), h('label', { title: `${formula}: ${frame}` }, h('input', { type: 'checkbox', name: 'axiom', value: condition }), h('span', {}, letter, h('small', {}, condition))));
 }
 const axioms = () => [...form.querySelectorAll<HTMLInputElement>('input[name="axiom"]')];
 
@@ -86,7 +86,8 @@ function implied(): void {
   for (const box of axioms()) {
     box.checked = all.includes(box.value as Condition);
     box.disabled = box.checked && !chosen.includes(box.value as Condition);
-    box.parentElement!.title = `${AXIOMS.find((a) => a.condition === box.value)!.frame}${box.disabled ? '; follows from what is ticked' : ''}`;
+    const { formula, frame } = AXIOMS.find((a) => a.condition === box.value)!;
+    box.parentElement!.title = `${formula}: ${frame}${box.disabled ? ' (implied)' : ''}`;
   }
 }
 
@@ -96,7 +97,6 @@ function values(): FormValues {
   const data = new FormData(form);
   return {
     argument: argument.value,
-    second: comparing.hidden ? '' : second.value,
     logic: logicName(axioms().filter((box) => box.checked).map((box) => box.value as Condition)),
     domains: data.get('domains') as FormValues['domains'],
     mode: data.get('mode') as FormValues['mode'],
@@ -104,9 +104,9 @@ function values(): FormValues {
   };
 }
 
-/** Modal settings appear with modal operators, the second field when it is wanted. */
+/** Modal settings appear with modal operators, domains with quantifiers too. */
 function adjust(): void {
-  const found = operators(`${argument.value}\n${second.value}`);
+  const found = operators(argument.value);
   if (found) {
     get('modal').hidden = !found.modal;
     get('things').hidden = !found.quantified;
@@ -117,15 +117,12 @@ function adjust(): void {
   const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
   const frame = logic === 'K' ? 'any relation' : frames(logic, chosen);
   show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`));
-  compare.textContent = comparing.hidden ? 'Compare with another argument' : 'Remove the second argument';
-  for (const field of [argument, second]) if (field.offsetParent) mark(field);
+  mark(argument);
   copy.hidden = clear.hidden = !argument.value;
 }
 
 function fill(v: FormValues): void {
   argument.value = v.argument;
-  second.value = v.second;
-  comparing.hidden = !v.second;
   seconds = v.seconds;
   const given = basis(conditionsOf(v.logic)!);
   for (const box of axioms()) {
@@ -136,10 +133,8 @@ function fill(v: FormValues): void {
     form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked = true;
   }
   adjust();
-  for (const field of [argument, second]) {
-    field.rows = field.value ? 1 : 3; // empty fields show how an argument is laid out
-    if (field.offsetParent) fit(field);
-  }
+  argument.rows = argument.value ? 1 : 3; // empty fields show how an argument is laid out
+  fit(argument);
   adjust(); // the margin needs the fitted fields
 }
 addEventListener('resize', adjust);
@@ -171,7 +166,7 @@ function finished(reply: Reply): void {
   }[reply.type];
 }
 
-const exampleOf = (now: FormValues) => EXAMPLES.find((e) => e.values.argument === now.argument && e.values.second === now.second);
+const exampleOf = (now: FormValues) => EXAMPLES.find((e) => e.values.argument === now.argument);
 
 /** The source and reading of an example. */
 function showNote(now: FormValues): void {
@@ -204,14 +199,12 @@ function run(typing = false): void {
   }
   const read = readForm(now);
   if (!read.ok) {
-    const inSecond = read.source !== now.argument;
-    const complain = () => show(message, read.prose ? proseView() : errorView(read.source, read.message, read.pos, inSecond ? ' of the second argument' : ''));
+    const complain = () => show(message, read.prose ? proseView() : errorView(read.source, read.message, read.pos));
     if (typing) pause = setTimeout(complain, ERROR_PAUSE);
     else {
       complain();
-      const field = inSecond ? second : argument;
-      field.focus();
-      field.setSelectionRange(read.pos, read.pos + (/[^\n]/.test(read.source[read.pos] ?? '') ? 1 : 0));
+      argument.focus();
+      argument.setSelectionRange(read.pos, read.pos + (/[^\n]/.test(read.source[read.pos] ?? '') ? 1 : 0));
     }
     results.classList.add('stale');
     return;
@@ -250,7 +243,7 @@ function run(typing = false): void {
   });
 }
 
-editor([argument, second], get('symbols'), () => {
+editor([argument], get('symbols'), () => {
   clearTimeout(pause);
   seconds = DEFAULTS.seconds;
   adjust();
@@ -266,17 +259,6 @@ form.addEventListener('change', (event) => {
   if (!(event.target instanceof HTMLInputElement)) return;
   adjust();
   run();
-});
-compare.addEventListener('click', () => {
-  comparing.hidden = !comparing.hidden;
-  if (comparing.hidden) second.value = '';
-  adjust();
-  if (comparing.hidden) run();
-  else {
-    fit(second);
-    second.focus();
-    second.scrollIntoView({ block: 'center' });
-  }
 });
 stop.addEventListener('click', () => prover.stop());
 guide.addEventListener('click', () => showHelp(Boolean(help.hidden)));

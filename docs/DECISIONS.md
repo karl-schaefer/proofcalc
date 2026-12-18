@@ -70,4 +70,5 @@ These are not edited; later requests took precedence.
 - ui-07: strokes have the colour of the text, so they are black only in the light theme.
 - ui-19: greys are used, and there is a dark theme.
 - ui-26: proofs of valid arguments come at once; open trees are drawn on request.
+- features.md (Compare two arguments), ui-11, ui-15 (the second argument in the address): the comparison of two arguments was removed on request, with its code and tests. Old addresses with `b=` are read without it.
 - ui-01 and design: the logic is a set of axiom checkboxes, not one radio per logic, so the keys of the logic row no longer say under which logic the argument is valid; the weakest-logic answer and its lattice (ui-06) say it.

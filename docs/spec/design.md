@@ -11,7 +11,7 @@ without looking generated.
 - Thin lines instead of cards: no shadows, rounded corners, gradients, animations,
   icons or slogans. The field is a box with the row of symbols joined below it;
   settings are rows divided by lines; choices are segmented buttons, the chosen one
-  filled; axioms are checkboxes. Actions are plain grey words (`help`), what unfolds
+  filled; axioms are toggle keys like the symbol keys. Actions are plain grey words (`help`), what unfolds
   starts with ▸ or ▾, group names are small grey capitals.
 - Five greys and no other colour: background, text, accent (formulas, the verdict, what
   is chosen or pointed at), secondary text, lines. Each has a value for light and one
@@ -33,12 +33,15 @@ The readers know logic. The page uses its vocabulary and explains little.
 - Ordinary English is noticed before it is parsed ("Socrates is human" would pass for a
   predicate with many arguments). Syntax errors are the parser's, marked in a copy of
   the line, after a pause, because an unfinished formula is not a mistake.
-- Verdicts are one line: "Countervaluation: p = 1, q = 0", "Countermodel, evaluated at
+- Verdicts are one line: "Falsifying structure: p true; q false", "Countermodel, evaluated at
   w:", "The premises are unsatisfiable." Models are tables: D, constants, function
   values, extensions, accessibility.
 - The analysis is headed by its technical names: joint satisfiability, minimal premise
   sets or independence, conclusion alone (valid, unsatisfiable or contingent, with a
-  model and a countermodel where they exist), minimal logic, comparison.
+  model and a countermodel where they exist), minimal logic. In propositional logic
+  models are structures that make sentence letters true or false: "Satisfying
+  structure", "Falsifying structure". The analysis is a list of rows, the topic on the
+  left, the answer on the right.
 
 ## Using it
 - The argument is checked while it is typed. There is no button to press; Enter starts a
@@ -49,12 +52,12 @@ The readers know logic. The page uses its vocabulary and explains little.
   symbol; pointing at one says how to type it.
 - Logic and consequence can be chosen when there are modal operators, domains when there
   are quantifiers too. The logic is K plus any of the axioms D, T, B, 4 and 5, one
-  checkbox each, named by its frame condition (serial, reflexive, symmetric, transitive,
-  euclidean) and shown with its formula. What the ticked ones imply is ticked too, greyed
+  toggle key each, showing its letter and frame condition (serial, reflexive, symmetric,
+  transitive, euclidean); its formula is the key's title. What the ticked ones imply is ticked too, greyed
   out, and goes when they go. Below stands the usual name of the result (S5 = K + T + 5,
   KD45, KB5), its frame conditions and what is implied. Domains are segmented
   buttons, each saying whether the argument is valid under it.
-- The second argument appears on request. More time is offered only when time was what
+- There is one argument at a time. More time is offered only when time was what
   ended the search.
 - The address always holds the current argument; `copy link` copies it.
 
@@ -65,7 +68,7 @@ The readers know logic. The page uses its vocabulary and explains little.
    mentioned in this sentence. "Unknown" is explained.
 2. The analysis, one question after the other: consistency of the premises, the
    premises (which are needed; is the argument valid without each, does each follow from
-   the others?), the conclusion alone, weakest logic and domains, comparison. Short answers, with models
+   the others?), the conclusion alone, weakest logic and domains. Short answers, with models
    on demand. Without its premise an invalid argument stays invalid, so that column is
    left out then.
 

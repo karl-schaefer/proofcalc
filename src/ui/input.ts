@@ -8,7 +8,6 @@ import type { Request } from '../features/run.ts';
 
 export interface FormValues {
   argument: string;
-  second: string;
   /** By its usual name: K, KD45, S5. */
   logic: string;
   domains: Domains;
@@ -16,7 +15,7 @@ export interface FormValues {
   seconds: number;
 }
 
-export const DEFAULTS: FormValues = { argument: '', second: '', logic: 'K', domains: 'constant', mode: 'local', seconds: 5 };
+export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', mode: 'local', seconds: 5 };
 export const TIME_LIMITS = [2, 5, 20];
 
 export type Read =
@@ -39,18 +38,13 @@ export function isProse(source: string): boolean {
 const hasWords = (source: string) => [...source.matchAll(/(?<![\\A-Za-z])[a-z]{2,}/g)].some(([word]) => !SPELLED.test(word));
 
 export function readForm(values: FormValues): Read {
-  const arity = new Map<string, number>(); // shared, so that both arguments agree
-  let source = values.argument;
-  for (const text of [values.argument, values.second]) {
-    if (isProse(text)) return { ok: false, source: text, message: 'these are ordinary words', pos: 0, prose: true };
-  }
+  const source = values.argument;
+  if (isProse(source)) return { ok: false, source, message: 'these are ordinary words', pos: 0, prose: true };
   try {
-    const argument = parseArgument(source, arity);
-    source = values.second;
-    const second = source.trim() ? parseArgument(source, arity) : undefined;
+    const argument = parseArgument(source);
     return {
       ok: true,
-      request: { argument, second, logic: values.logic, domains: values.domains, global: values.mode === 'global', ms: values.seconds * 1000 },
+      request: { argument, logic: values.logic, domains: values.domains, global: values.mode === 'global', ms: values.seconds * 1000 },
     };
   } catch (e) {
     if (!(e instanceof SyntaxProblem)) throw e;
@@ -60,7 +54,6 @@ export function readForm(values: FormValues): Read {
 
 export function encodeHash(v: FormValues): string {
   const params = new URLSearchParams({ a: v.argument });
-  if (v.second.trim()) params.set('b', v.second);
   if (v.logic !== DEFAULTS.logic) params.set('l', v.logic);
   if (v.domains !== DEFAULTS.domains) params.set('d', v.domains);
   if (v.mode !== DEFAULTS.mode) params.set('c', v.mode);
@@ -77,7 +70,6 @@ export function decodeHash(hash: string): FormValues | null {
   const seconds = Number(params.get('t'));
   return {
     argument,
-    second: params.get('b') ?? '',
     logic: conditionsOf(logic) ? logic : DEFAULTS.logic,
     domains: Object.hasOwn(DOMAINS, domains) ? (domains as Domains) : DEFAULTS.domains,
     mode: params.get('c') === 'global' ? 'global' : 'local',

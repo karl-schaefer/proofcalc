@@ -6,9 +6,9 @@ import { prove } from '../tableau/prover.ts';
 import type { Limits, TraceNode } from '../tableau/types.ts';
 import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
 import {
-  compare, conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, satisfiability,
+  conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, satisfiability,
 } from './analysis.ts';
-import type { Comparison, ConclusionAlone, MinimalLogic, PerPremise, Satisfiability } from './analysis.ts';
+import type { ConclusionAlone, MinimalLogic, PerPremise, Satisfiability } from './analysis.ts';
 import { minimalSets } from './minimal-sets.ts';
 import type { MinimalSets } from './minimal-sets.ts';
 import type { Query } from '../model/check.ts';
@@ -19,7 +19,6 @@ import type { Verdict } from './solve.ts';
 
 export interface Request {
   argument: Argument;
-  second?: Argument;
   /** A logic of frame conditions, by its usual name (logicName): S4, KD45. */
   logic: string;
   global: boolean;
@@ -40,13 +39,12 @@ export interface Results {
   minimalSets?: MinimalSets;
   droppedPremises?: PerPremise[];
   independence?: PerPremise[];
-  comparison?: Comparison;
 }
 
 /** Computes the parts in the order in which a reader wants them: first the answer, then its proof. */
 export function analyze(given: Request, emit: (part: Results) => void): void {
-  const { argument, second, logic, global, ms } = given;
-  const request = { ...given, domains: domainsMatter(argument, second) ? given.domains : 'constant' as const };
+  const { argument, logic, global, ms } = given;
+  const request = { ...given, domains: domainsMatter(argument) ? given.domains : 'constant' as const };
   const { premises, conclusion } = argument;
   const { trace, ...verdict } = solveWithProof(request);
   emit({ validity: verdict });
@@ -65,7 +63,6 @@ export function analyze(given: Request, emit: (part: Results) => void): void {
     emit({ droppedPremises: droppedPremises(engine, argument) });
     emit({ independence: independence(engine, premises) });
   }
-  if (second) emit({ comparison: compare(engine, argument, second) });
   if (verdict.status !== 'valid') emit({ tableau: openTree(request) });
 }
 

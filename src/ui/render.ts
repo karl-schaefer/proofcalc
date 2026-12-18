@@ -1,12 +1,12 @@
 /** Turns results into sentences and tables. */
 import type { Formula } from '../syntax/ast.ts';
-import { show, showArgument } from '../syntax/print.ts';
+import { show } from '../syntax/print.ts';
 import { domainsMatter, isModal } from '../syntax/inspect.ts';
 import { DOMAIN_NAMES, DOMAINS, frames, LOGIC_NAMES } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import type { Request, Results, Tableau } from '../features/run.ts';
 import type { Verdict } from '../features/solve.ts';
-import type { Comparison, ConclusionAlone, MinimalLogic, PerPremise, Satisfiability, Setting } from '../features/analysis.ts';
+import type { ConclusionAlone, MinimalLogic, PerPremise, Satisfiability, Setting } from '../features/analysis.ts';
 import type { MinimalSets } from '../features/minimal-sets.ts';
 import { EXISTS } from '../syntax/ast.ts';
 import { lattice } from './graph.ts';
@@ -23,9 +23,12 @@ export interface Context extends Request {
 
 const p = (...content: (Child | Child[] | null)[]) => h('p', {}, ...content);
 const formulasOf = ({ argument: { premises, conclusion } }: Context): Formula[] => [...premises, conclusion];
-const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}${domainsMatter(c.argument, c.second) ? withDomains(c.domains) : ''}` : '');
+const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}` : '');
 const withDomains = (d?: Domains) => (d && d !== 'constant' ? ` with ${d} domains` : '');
 const WORD = { valid: 'Valid', invalid: 'Invalid', unknown: 'Unknown' };
+/** In propositional logic a model is a structure that makes formulas true or false. */
+const modelWord = (c: Context, kind: 'Model' | 'Countermodel') =>
+  (isPropositional(formulasOf(c)) ? (kind === 'Model' ? 'Satisfying structure' : 'Falsifying structure') : kind);
 
 /** What is wrong with the input, and where. The marker is an underline, in place whatever the font. */
 export function errorView(source: string, message: string, pos: number, where = ''): Element {
@@ -49,7 +52,7 @@ export function answerView(v: Verdict, c: Context, contradictory = false): Eleme
   const say = (...line: Child[]) => h('p', { class: 'answer' }, h('strong', {}, WORD[v.status], inLogic(c) ? h('span', {}, inLogic(c)) : '', '.'), ' ', line);
   if (v.status === 'unknown') return say(`Search ended without a result: ${v.reason}.`);
   if (v.status === 'valid') return say(contradictory ? 'The premises are unsatisfiable.' : c.global && !none ? 'Global consequence.' : '');
-  if (isPropositional(formulasOf(c))) return say('Countervaluation: ', ...valuation(v.model, formulasOf(c)), '.');
+  if (isPropositional(formulasOf(c))) return say('Falsifying structure: ', ...valuation(v.model, formulasOf(c)), '.');
   if (!isModal(formulasOf(c))) return say('Countermodel:');
   return say('Countermodel, evaluated at ', math('w'), c.global && !none ? ' (premises true at every world):' : ':');
 }
@@ -85,7 +88,7 @@ function consistencyView(s: Satisfiability, c: Context): Element[] {
   const one = c.argument.premises.length === 1;
   if (s.satisfiable === 'unknown') return [p(`Unknown (${s.reason}).`)];
   if (s.satisfiable === 'no') return [p(one ? 'Unsatisfiable.' : 'Jointly unsatisfiable.')];
-  return [p('Satisfiable.'), details('Model', modelView(s.model, c.argument.premises))];
+  return [p('Satisfiable.'), details(modelWord(c, 'Model'), modelView(s.model, c.argument.premises))];
 }
 
 function minimalSetsView({ sets, complete }: MinimalSets, c: Context, kept: number): Element[] {
@@ -126,7 +129,7 @@ export function premiseTable(dropped: PerPremise[], independence: PerPremise[] |
     return [details('no', modelView(w.model, c.argument.premises))];
   };
   const asked = v.status !== 'invalid';
-  return table(['Premise', ...(asked ? ['Argument without it'] : []), ...(independence ? [dropped.length > 1 ? 'Entailed by the rest' : 'Valid'] : [])],
+  return table(['Premise', ...(asked ? ['Without it'] : []), ...(independence ? [dropped.length > 1 ? 'Entailed by the rest' : 'Valid'] : [])],
     dropped.map(({ premise: i, verdict }, n) => [
       [`${i + 1}. `, math(show(c.argument.premises[i]))], ...(asked ? [without(verdict)] : []),
       ...(independence ? [others(independence[n].verdict)] : []),
@@ -139,8 +142,8 @@ function conclusionView({ valid, contradictory, satisfier, falsifier }: Conclusi
     : valid === 'no' && contradictory === 'no' ? 'Contingent.' : 'Unknown.';
   const formula = [c.argument.conclusion];
   return [p(status),
-    satisfier ? details('Model', modelView(satisfier, formula)) : null,
-    falsifier ? details('Countermodel', modelView(falsifier, formula)) : null,
+    satisfier ? details(modelWord(c, 'Model'), modelView(satisfier, formula)) : null,
+    falsifier ? details(modelWord(c, 'Countermodel'), modelView(falsifier, formula)) : null,
   ].filter((x) => x !== null);
 }
 
@@ -170,30 +173,6 @@ function logicView(data: MinimalLogic, c: Context): Element[] {
     : details('Lattice', scroll(lattice(data)))];
 }
 
-/** "The two arguments have equivalent premises." and the like; empty if nothing is known to follow. */
-function relation(what: string, forward: string, backward: string): string {
-  const entail = what.endsWith('s') ? 'entail' : 'entails';
-  if (forward === 'yes' && backward === 'yes') return `The two arguments have equivalent ${what}. `;
-  if (forward === 'yes') return `The ${what} of the first argument ${entail} the ${what} of the second, but not conversely. `;
-  if (backward === 'yes') return `The ${what} of the second argument ${entail} the ${what} of the first, but not conversely. `;
-  return '';
-}
-
-function comparisonView(data: Comparison, c: Context): Element[] {
-  const second = c.second!;
-  return [
-    p(math(showArgument(second))),
-    p(h('strong', {}, `${WORD[data.second]}${inLogic(c, [...formulasOf(c), ...second.premises, second.conclusion])}.`), ' ',
-      relation('premises', data.premisesForward, data.premisesBackward)
-      + relation('conclusion', data.conclusionForward, data.conclusionBackward)),
-    details('Details', table(['Entailment', 'Holds'], [
-      ['conclusion 1 ⊨ conclusion 2', data.conclusionForward],
-      ['conclusion 2 ⊨ conclusion 1', data.conclusionBackward],
-      ['premises 1 ⊨ each of premises 2', data.premisesForward],
-      ['premises 2 ⊨ each of premises 1', data.premisesBackward],
-    ])),
-  ];
-}
 
 /** The analysis, question by question; only what has been computed and applies. */
 export function analysisView(r: Results, v: Verdict, c: Context): Element | null {
@@ -209,7 +188,6 @@ export function analysisView(r: Results, v: Verdict, c: Context): Element | null
     ]],
     [length === 0 ? 'Formula' : 'Conclusion alone', r.conclusionAlone ? conclusionView(r.conclusionAlone, c) : []],
     ['Minimal logic', r.minimalLogic ? logicView(r.minimalLogic, c) : []],
-    ['Comparison', r.comparison ? comparisonView(r.comparison, c) : []],
   ];
   const told = topics.map(([topic, content]) => [topic, content.filter((x) => x !== null)] as const).filter(([, content]) => content.length > 0);
   return told.length === 0 ? null : h('dl', {}, told.flatMap(([topic, content]) => [h('dt', {}, topic), h('dd', {}, content)]));

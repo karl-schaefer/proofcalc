@@ -15,10 +15,15 @@ export function isPropositional(formulas: Formula[]): boolean {
     && !formulas.some(speaksOfThings);
 }
 
-/** "p = 1, q = 0" */
+/** A propositional structure: "p, r true; q false". */
 export function valuation(m: Model, formulas: Formula[]): Child[] {
   const names = [...signature(formulas).preds.keys()];
-  return names.length === 0 ? ['any'] : [math(names.map((name) => `${name} = ${(m.preds[name]?.length ?? 0) > 0 ? 1 : 0}`).join(', '))];
+  const part = (value: boolean): Child[] => {
+    const some = names.filter((name) => ((m.preds[name]?.length ?? 0) > 0) === value);
+    return some.length === 0 ? [] : [math(some.join(', ')), ` ${value}`];
+  };
+  const [yes, no] = [part(true), part(false)];
+  return names.length === 0 ? ['any'] : [...yes, ...(yes.length && no.length ? ['; '] : []), ...no];
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);

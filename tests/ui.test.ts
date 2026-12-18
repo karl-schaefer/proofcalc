@@ -43,7 +43,7 @@ const model: Model = { worlds: 2, access: [[0, 0], [0, 1], [1, 0]], domain: 2, p
 
 test('ui-01 the form', () => {
   const html = page();
-  for (const id of ['argument', 'second']) assert.match(html, new RegExp(`<label for="${id}">[^<]+</label>\\s*<textarea id="${id}"`));
+  for (const id of ['argument']) assert.match(html, new RegExp(`<label for="${id}">[^<]+</label>\\s*<textarea id="${id}"`));
   assert.match(html, /<legend>Logic<\/legend><div id="logic"/);
   assert.match(html, /<legend>Domains<\/legend><div id="domains"/);
   for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}"><span>[^<]+</span>`));
@@ -68,13 +68,11 @@ test('ui-02 input errors point at the position', () => {
     assert.ok(!read.ok);
     assert.match(textOf(errorView(read.source, read.message, read.pos)), said);
   }
-  const second = readForm(form('Fa ⊨ Fa', { second: 'Fab ⊨ p' }));
-  assert.ok(!second.ok && second.source === 'Fab ⊨ p' && /1 and 2 arguments/.test(second.message));
 });
 
 test('ui-03 verdicts in words', () => {
   assert.match(shown('p ⊨ p').answerHtml, /<strong>Valid\.<\/strong>/);
-  assert.equal(shown('p, r ⊨ q').answer, 'Invalid. Countervaluation: p = 1, r = 1, q = 0.');
+  assert.equal(shown('p, r ⊨ q').answer, 'Invalid. Falsifying structure: p, r true; q false.');
   assert.match(shown('□p ⊨ p').answer, /^Invalid in K\. Countermodel, evaluated at w:/);
   assert.match(shown('p ⊨ □p', { mode: 'global' }).answer, /^Valid in K\. Global consequence\./);
   const unknown = textOf(answerView({ status: 'unknown', reason: 'time limit reached' }, requestFor('p ⊨ q')));
@@ -83,7 +81,7 @@ test('ui-03 verdicts in words', () => {
 
 test('ui-04 the answer itself warns of contradictory premises', () => {
   assert.match(shown('p, ¬p ⊨ q').answer, /^Valid\. The premises are unsatisfiable\./);
-  assert.match(shown('p, p → q ⊨ q').further, /Joint satisfiabilitySatisfiable\.Model/);
+  assert.match(shown('p, p → q ⊨ q').further, /Joint satisfiabilitySatisfiable\.Satisfying structure/);
   assert.match(resultsFile(), /answerView\(verdict, context, found\.satisfiability\?\.satisfiable === 'no'\)/);
 });
 
@@ -135,7 +133,7 @@ test('ui-08 the model in tables', () => {
 test('ui-09 per-premise results', () => {
   const { further, furtherHtml } = shown('p → q, p, r ⊨ q');
   assert.equal(count(furtherHtml, '<summary>invalid</summary>'), 2);
-  assert.ok(further.includes('Argument without it'));
+  assert.ok(further.includes('Without it'));
   assert.ok(further.includes('3. r'));
   assert.equal(count(furtherHtml, '<summary>no</summary>'), 3);
   assert.ok(shown('p, q, p ∧ q ⊨ q').further.includes('Entailed by the rest'));
@@ -156,15 +154,6 @@ test('ui-10 the conclusion alone', () => {
   assert.match(shown('p ⊨ q ∧ ¬q').further, /Conclusion aloneUnsatisfiable\./);
   assert.match(shown('⊨ p').further, /FormulaContingent\./);
   assert.match(shown('p ⊨ q').further, /Conclusion aloneContingent\./);
-});
-
-test('ui-11 comparison', () => {
-  assert.match(page(), /<textarea id="second"/);
-  const { further, furtherHtml } = shown('p ⊨ p ∧ p', { second: 'q ⊨ p ∨ q' });
-  assert.match(furtherHtml, /<td>conclusion 1 ⊨ conclusion 2<\/td><td>yes<\/td>/);
-  assert.match(furtherHtml, /<td>conclusion 2 ⊨ conclusion 1<\/td><td>no<\/td>/);
-  assert.match(further, /q ⊨ p ∨ qValid\. The conclusion of the first argument entails the conclusion of the second, but not conversely/);
-  assert.ok(!shown('p ⊨ p').further.includes('Comparison'));
 });
 
 test('ui-12 branches do not overlap', () => {
@@ -231,7 +220,7 @@ test('ui-14 step replay', () => {
 });
 
 test('ui-15 shareable URL', () => {
-  const values = form('□p → q, a = b ⊨ ∀x (Fx & G#%+)', { second: 'p ⊨ p', logic: 'S4', domains: 'growing', mode: 'global', seconds: 20 });
+  const values = form('□p → q, a = b ⊨ ∀x (Fx & G#%+)', { logic: 'S4', domains: 'growing', mode: 'global', seconds: 20 });
   assert.deepEqual(decodeHash(encodeHash(values)), values);
   assert.equal(encodeHash(form('p')), '#a=p');
   assert.equal(decodeHash(''), null);
@@ -349,8 +338,8 @@ test('ui-22 the prover runs in a worker and can be stopped', () => {
 });
 
 test('ui-23 tables have header cells and thin rules', () => {
-  const { furtherHtml } = shown('p, r, p → q, r → q ⊨ q', { second: 'p ⊨ q' });
-  for (const head of ['Premises', 'Entailment']) {
+  const { furtherHtml } = shown('p, r, p → q, r → q ⊨ q');
+  for (const head of ['Premises']) {
     assert.ok(furtherHtml.includes(`<table><thead><tr><th scope="col">${head}</th>`), head);
   }
   assert.match(read('style.css'), /th, td \{[^}]*border-bottom: 1px solid var\(--line\)/);
@@ -462,7 +451,7 @@ test('ordinary English is noticed, not read as a formula', () => {
   for (const text of ['all x Fx', 'not p or q', 'p implies q and r', 'some x Fxy and Gab', '∀x ∃y Rxy', 'p # it rains today\nq', '\\forall x Fx', 'Fab\nGab', 'therefore q']) {
     assert.ok(!isProse(text), text);
   }
-  for (const { title, values } of EXAMPLES) assert.ok(!isProse(values.argument) && !isProse(values.second), title);
+  for (const { title, values } of EXAMPLES) assert.ok(!isProse(values.argument), title);
   const unfinished = readForm(form('p ∧'));
   assert.ok(!unfinished.ok && !unfinished.prose);
 });
@@ -479,7 +468,8 @@ test('the word below each symbol key types that symbol', () => {
 });
 
 test('the conclusion alone comes with a model and a countermodel where they exist', () => {
-  assert.match(shown('p ⊨ q').further, /Conclusion aloneContingent\.Model.*Countermodel/);
-  assert.match(shown('p ⊨ q ∨ ¬q').further, /Conclusion aloneValid\.Model(?!.*Countermodel)/);
-  assert.match(shown('p ⊨ q ∧ ¬q').further, /Conclusion aloneUnsatisfiable\.Countermodel/);
+  assert.match(shown('Fa ⊨ Gb').further, /Conclusion aloneContingent\.Model.*Countermodel/); // structures only in propositional logic
+  assert.match(shown('p ⊨ q').further, /Conclusion aloneContingent\.Satisfying structure.*Falsifying structure/);
+  assert.match(shown('p ⊨ q ∨ ¬q').further, /Conclusion aloneValid\.Satisfying structure(?!.*Falsifying)/);
+  assert.match(shown('p ⊨ q ∧ ¬q').further, /Conclusion aloneUnsatisfiable\.Falsifying structure/);
 });

@@ -148,30 +148,3 @@ export function conclusionAlone(engine: Engine, conclusion: Formula): Conclusion
   };
 }
 
-export interface Comparison {
-  first: Status;
-  second: Status;
-  /** Does the one conclusion entail the other? */
-  conclusionForward: Answer;
-  conclusionBackward: Answer;
-  /** Do the one argument's premises entail all premises of the other? */
-  premisesForward: Answer;
-  premisesBackward: Answer;
-}
-
-function entailsAll(engine: Engine, premises: Formula[], others: Formula[]): Answer {
-  const answers = others.map((q) => answer(engine.ask(premises, q)));
-  if (answers.includes('no')) return 'no';
-  return answers.includes('unknown') ? 'unknown' : 'yes';
-}
-
-export function compare(engine: Engine, a: Argument, b: Argument): Comparison {
-  return {
-    first: validity(engine, a).status,
-    second: validity(engine, b).status,
-    conclusionForward: answer(engine.ask([a.conclusion], b.conclusion)),
-    conclusionBackward: answer(engine.ask([b.conclusion], a.conclusion)),
-    premisesForward: entailsAll(engine, a.premises, b.premises),
-    premisesBackward: entailsAll(engine, b.premises, a.premises),
-  };
-}

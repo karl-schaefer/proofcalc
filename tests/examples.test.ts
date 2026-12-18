@@ -38,10 +38,9 @@ for (const { title, expected, weakest } of EXAMPLES) {
 
 test('the examples show what they are said to show', () => {
   const of = (title: string) => results.get(title)!;
-  assert.equal(of('Barcan formula').comparison!.second, 'invalid');
   assert.equal(of('Chisholm’s paradox').satisfiability!.satisfiable, 'no');
   assert.deepEqual(of('Problem of evil').minimalSets!.sets, [{ premises: [0, 1, 3, 4, 5], certain: true }]);
   assert.equal(of('Problem of evil').satisfiability!.satisfiable, 'yes');
   assert.equal(of('One and one is two').droppedPremises!.filter((d) => d.verdict.status === 'invalid').length, 3);
-  assert.equal(of('Deduction theorem').comparison!.second, 'invalid');
+  assert.equal(of('Sea battle').minimalLogic!.minima.length, 0);
 });
