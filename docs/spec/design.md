@@ -72,8 +72,10 @@ The readers know logic. The page uses its vocabulary and explains little.
    on demand. Without its premise an invalid argument stays invalid, so that column is
    left out then.
 
-A few examples, each for another thing the calculator does. They are attributed, and
-their formal versions follow the literature; a note says what the letters stand for.
+A few examples, each for another thing the calculator does, in three groups: first-order
+(with function symbols), free and modal. Under each title a grey line says what it shows.
+They are attributed, and their formal versions follow the literature; a note says what
+the letters stand for.
 
 ## Proof trees
 - A proof of more than 60 lines is a list of lines with cases inside cases; a case shows

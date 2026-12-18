@@ -1,7 +1,7 @@
 /** Features 1–8 of docs/spec/features.md, each a set of queries to the engine. */
 import type { Argument, Formula } from '../syntax/ast.ts';
 import { print } from '../syntax/print.ts';
-import { hasQuantifier, isModal, signature } from '../syntax/inspect.ts';
+import { aboutExistence, isModal, signature } from '../syntax/inspect.ts';
 import { DOMAIN_NAMES, LOGIC_NAMES, LOGICS } from '../logics.ts';
 import type { Domains, LogicName } from '../logics.ts';
 import { inDomainClass, inFrameClass } from '../model/check.ts';
@@ -84,7 +84,7 @@ export function minimalLogic(engine: Engine, { premises, conclusion }: Argument)
   /** Of settings that come to the same, the one to speak of. */
   const usual = ({ logic, domains }: Setting): Setting => (!symmetric(logic) || domains === 'constant' || domains === 'varying'
     ? { logic, domains } : { logic, domains: named ? 'growing' : 'constant' });
-  const rows = formulas.some(hasQuantifier) ? DOMAIN_NAMES : DOMAIN_NAMES.slice(0, 1);
+  const rows = formulas.some(aboutExistence) ? DOMAIN_NAMES : DOMAIN_NAMES.slice(0, 1);
   const table = rows.flatMap((domains) => LOGIC_NAMES.map((logic) => ({ logic, domains })));
   const settings = table.filter((x) => usual(x).domains === x.domains);
   const known = new Map<Setting, Status>();

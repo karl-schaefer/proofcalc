@@ -131,12 +131,12 @@ function adjust(): void {
   const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
   const frame = logic === 'K' ? 'any relation' : frames(logic, chosen);
   if (get('modality').hidden) {
-    show(get('meaning'), h('p', {}, domains === 'constant' ? 'Classical first-order logic' : 'Positive free logic: names may denote what does not exist; quantifiers range over what does (E!)'));
+    show(get('meaning'), h('p', {}, domains === 'constant' ? 'Classical first-order logic' : 'Positive free logic: names may denote what does not exist; quantifiers range over what does; E!t says t exists'));
     mark(argument);
     copy.hidden = clear.hidden = !argument.value;
     return;
   }
-  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` && logic !== `K${added}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`));
+  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` && logic !== `K${added}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`, get('things').hidden || domains === 'constant' ? '' : ' · free: names may denote outside D(w); E!t says t ∈ D(w)'));
   mark(argument);
   copy.hidden = clear.hidden = !argument.value;
 }
@@ -314,7 +314,7 @@ const lists = new Map(EXAMPLE_GROUPS.map((name) => {
   return [name, group.querySelector('ul')!];
 }));
 for (const { title, group, shows, values: v } of EXAMPLES) {
-  const item = add(lists.get(group)!, h('li', {}, h('a', { href: encodeHash(v), title: shows }, title)));
+  const item = add(lists.get(group)!, h('li', {}, h('a', { href: encodeHash(v) }, title), h('small', {}, shows)));
   // An address that has not changed reports nothing.
   item.querySelector('a')!.addEventListener('click', () => {
     if (encodeHash(v) === location.hash) showHelp(false);

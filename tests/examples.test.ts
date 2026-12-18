@@ -20,7 +20,7 @@ const results = new Map(EXAMPLES.map(({ title }) => {
 }));
 
 test('there are a few examples, each for something else', () => {
-  assert.ok(EXAMPLES.length <= 10);
+  assert.ok(EXAMPLES.length <= 12);
   for (const key of ['title', 'shows'] as const) assert.equal(new Set(EXAMPLES.map((e) => e[key])).size, EXAMPLES.length);
 });
 

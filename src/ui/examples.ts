@@ -3,7 +3,7 @@ import type { Setting } from '../features/analysis.ts';
 import { DEFAULTS } from './input.ts';
 import type { FormValues } from './input.ts';
 
-export const EXAMPLE_GROUPS = ['First-order', 'Modal'] as const;
+export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal'] as const;
 
 export interface Example {
   title: string;
@@ -32,6 +32,18 @@ export const EXAMPLES: Example[] = [
   example('First-order', 'Unique inverses', 'function symbols',
     'A monoid (m, e): a left inverse b and a right inverse c of a coincide.',
     { argument: '∀x∀y∀z m(x,m(y,z)) = m(m(x,y),z)\n∀x m(e,x) = x\n∀x m(x,e) = x\nm(b,a) = e\nm(a,c) = e\nb = c' }, 'valid'),
+  example('First-order', 'Involutions', 'function countermodel',
+    'A function that undoes itself need not have a fixed point: f swaps two individuals.',
+    { argument: '∀x f(f(x)) = x ⊨ ∃x f(x) = x' }, 'invalid'),
+  example('Free', 'Pegasus', 'free logic',
+    'Existential generalization fails for empty names: p (Pegasus) may denote what does not exist (E!).',
+    { argument: 'Wp ⊨ ∃x Wx', domains: 'varying' }, 'invalid'),
+  example('Free', 'Round square', 'existence predicate',
+    'Against Meinong: if nothing is both round and square, the round square c does not exist.',
+    { argument: '¬∃x(Rx ∧ Sx)\nRc ∧ Sc\n¬E!c', domains: 'varying' }, 'valid'),
+  example('Free', 'Necessary existence', 'free modal logic',
+    'Socrates exists, so necessarily exists? Only if domains grow along R; with varying domains he is contingent.',
+    { argument: 'E!s ⊨ □E!s', domains: 'varying' }, 'invalid', [{ logic: 'K', domains: 'growing' }]),
   example('Modal', 'Ontological argument', 'weakest logic',
     'Malcolm, Hartshorne, Plantinga; g: God exists. Usually stated in S5; B suffices.',
     { argument: '◇g\n□(g → □g)\n□g', logic: 'S5' }, 'valid', [{ logic: 'B', domains: 'constant' }]),

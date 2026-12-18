@@ -190,3 +190,4 @@ The second argument and comparison removed; propositional models are satisfying 
 The field margin is found by class, so extensions such as LanguageTool that add elements beside the field no longer freeze the numbering; grammar extensions are told to leave the field alone.
 New frame conditions .2 (convergent), .3 (connected, with world identity), CD (functional), C4 (dense): S4.2, S4.3, K4.3 and 73 more names; a pass with at most four worlds finds their finite countermodels; brute-force tests over frames of four worlds.
 Positive free logic for first-order arguments: classical or free, E! for existence, checked against the classical reduction.
+Free modal logic made explicit (varying domains read as free logic, E! counts for the weakest-logic search); examples for free logic, free modal logic and function countermodels, each with a visible line on what it shows; larger small labels and a full-contrast placeholder.

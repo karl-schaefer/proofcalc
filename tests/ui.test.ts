@@ -234,7 +234,7 @@ test('ui-16 worked examples', () => {
     assert.deepEqual(decodeHash(encodeHash(values)), values);
   }
   // Examples are links, and an address fills the form.
-  assert.match(main(), /h\('a', \{ href: encodeHash\(v\), title: shows \}, title\)/);
+  assert.match(main(), /h\('a', \{ href: encodeHash\(v\) \}, title\), h\('small', \{\}, shows\)/);
   assert.match(main(), /fill\(decodeHash\(location\.hash\) \?\? DEFAULTS\);\s*run\(\);/);
   assert.match(page(), /<div id="examples" class="groups">/);
 });

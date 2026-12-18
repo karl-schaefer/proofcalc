@@ -76,3 +76,32 @@ test('free logic agrees with its classical reduction', () => {
   }
   assert.ok(tally.valid > 30 && tally.invalid > 30 && tally.unknown === 0, JSON.stringify(tally));
 });
+
+test('free modal logic (varying domains) agrees with its classical reduction', () => {
+  const random = rng(2026);
+  const tally = { valid: 0, invalid: 0, unknown: 0 };
+  const box = (f: Formula): Formula => ({ k: 'box', a: f });
+  const everywhere = [SOMETHING, box(SOMETHING)]; // within the modal depth of the formulas, every world has something
+  for (let i = 0; i < 200; i++) {
+    const make = () => randomFormula(random, { depth: 3, modalDepth: 1, preds: [['F', 1], ['E!', 1]], constants: ['a'] });
+    const premises = [make()].slice(i % 2);
+    const conclusion = make();
+    const shown = showArgument({ premises, conclusion });
+    const verdict = solve({ premises, conclusion, conditions: [], global: false, domains: 'varying' }, { ms: 1500 });
+    tally[verdict.status]++;
+    if (verdict.status === 'invalid') {
+      const { model } = verdict;
+      const all = Array.from({ length: model.domain }, (_, d) => d);
+      const exists = model.exists ?? Array.from({ length: model.worlds }, () => all); // nothing said of existence: constant
+      const classicalModel = { ...model, preds: { ...model.preds, 'E!': exists.flatMap((here, w) => here.map((d) => [w, d])) } };
+      assert.ok(exists.every((here) => here.length > 0), `${shown}: an empty world`);
+      assert.ok(premises.every((p) => holds(relativized(p), classicalModel, 0)), `${shown}: a premise is false`);
+      assert.ok(!holds(relativized(conclusion), classicalModel, 0), `${shown}: the conclusion is true`);
+    }
+    if (verdict.status === 'valid') {
+      const found = findFiniteCountermodel([...everywhere, ...premises.map(relativized)], relativized(conclusion), [], { maxWorlds: 2, maxDomain: 2 });
+      assert.equal(found, null, `${shown}: valid, but the reduction has a countermodel`);
+    }
+  }
+  assert.ok(tally.valid > 20 && tally.invalid > 20 && tally.unknown === 0, JSON.stringify(tally));
+});
