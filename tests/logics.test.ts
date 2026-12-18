@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AXIOMS, basis, closure, conditionsOf, frames, LOGICS, logicName, meaning } from '../src/logics.ts';
+import { AXIOMS, basis, closure, conditionsOf, frames, LOGICS, logicName } from '../src/logics.ts';
 import type { Condition } from '../src/logics.ts';
 import { solve } from '../src/features/solve.ts';
 import { parseArgument } from '../src/syntax/parser.ts';
@@ -29,7 +29,6 @@ test('conditions that follow from others are added, and the fewest are kept', ()
   assert.equal(frames('S5'), 'reflexive, symmetric and transitive');
   assert.equal(frames('KB5', ['symmetric', 'transitive']), 'symmetric and transitive');
   assert.equal(frames('K'), 'no condition');
-  assert.match(meaning('KD45'), /^What is necessary is possible; .* Usual for belief\.$/);
 });
 
 test('each axiom is valid exactly in the logics that contain it', () => {

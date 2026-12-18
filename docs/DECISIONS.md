@@ -52,7 +52,9 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - Proofs of more than 60 lines are lists of cases: the drawing of 2,900 lines needed 64,000 elements and was almost empty.
 - The logic is chosen axiom by axiom, as philosophers name logics (K + T + B), not from a list: all fifteen logics of the modal cube can be had. Addresses keep the usual name (`l=KD45`), so old links to the seven still work. The weakest-logic analysis still compares the seven of the spec.
 - Text is set in the system's sans-serif and formulas in a monospace; controls are real ones (a boxed field, segmented buttons, checkboxes) with thin lines and no rounding, which the frozen ui-19 forbids.
-- Ten examples, each for another feature; the first three are for beginners.
+- Seven examples for logicians, first-order and modal; the beginners' examples, "In words" and the plain-language explanations were removed when the audience was set to people who know logic.
+- No ∴: premises are numbered in the field's margin and a line marks the conclusion. ∴ is still read, for old links.
+- The words under the symbol keys are input spellings (other → ≠, must → □, so → ⊨). They are keywords only as whole words, so Rso stays R, s, o.
 - Two neighbouring words of two or more letters are English, not a formula. Formulas have a symbol or a comma there. (`Rxy abc`, one predicate with a gap among its arguments, could be parsed but is refused.) The word “therefore” is a turnstile.
 - The ontological argument follows the Stanford Encyclopedia (“Ontological Arguments”, section 8), the problem of evil Mackie (Mind 1955, 200–201), Chisholm's paradox the Stanford Encyclopedia (“Deontic Logic”, 4.1).
 

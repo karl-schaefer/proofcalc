@@ -2,7 +2,7 @@
 import { Controller } from '../features/controller.ts';
 import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import type { Results } from '../features/run.ts';
-import { AXIOMS, basis, closure, conditionsOf, DOMAINS, frames, logicName, meaning } from '../logics.ts';
+import { AXIOMS, basis, closure, conditionsOf, DOMAINS, frames, logicName } from '../logics.ts';
 import type { Condition } from '../logics.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
@@ -13,7 +13,6 @@ import { errorView, proseView } from './render.ts';
 import type { Context } from './render.ts';
 import { add, get, markSettings, show, showPart } from './results.ts';
 import { h } from './vdom.ts';
-import { wordsView } from './words.ts';
 
 const TYPING_PAUSE = 150;
 const ERROR_PAUSE = 700; // an unfinished formula is not yet a mistake
@@ -46,11 +45,38 @@ for (const { letter, condition, formula, frame } of AXIOMS) {
 }
 const axioms = () => [...form.querySelectorAll<HTMLInputElement>('input[name="axiom"]')];
 
-/** " D and B follow from these.", for the boxes ticked because others are. */
+/** " · D, B implied", for the boxes ticked because others are. */
 function follows(boxes: HTMLInputElement[]): string {
   const names = boxes.map((box) => AXIOMS.find((a) => a.condition === box.value)!.letter);
-  if (names.length === 0) return '';
-  return ` ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} follow` : `${names[0]} follows`} from these.`;
+  return names.length === 0 ? '' : ` · ${names.join(', ')} implied`;
+}
+
+/** Premises numbered in the margin and a line above the conclusion, as in natural deduction. */
+function mark(field: HTMLTextAreaElement): void {
+  const gutter = field.nextElementSibling as HTMLElement;
+  const lines = (field.value || field.placeholder).split('\n');
+  const filled = lines.flatMap((line, i) => (line.trim() ? [i] : []));
+  const turnstile = lines.findIndex((line) => /⊨|\|[=-]/.test(line));
+  const oneLine = turnstile >= 0 && !/^\s*(⊨|\|[=-])/.test(lines[turnstile]);
+  const conclusion = turnstile >= 0 ? turnstile : filled.at(-1) ?? 0;
+  const { lineHeight, paddingTop } = getComputedStyle(field);
+  const at = (i: number) => `${field.offsetTop + parseFloat(paddingTop) + i * parseFloat(lineHeight)}px`;
+  const marks: HTMLElement[] = [];
+  let n = 0;
+  for (const i of oneLine ? [] : filled.filter((i) => i < conclusion)) {
+    let depth = 0;
+    const k = 1 + [...lines[i]].filter((c) => (depth += c === '(' ? 1 : c === ')' ? -1 : 0, c === ',' && depth === 0)).length;
+    const label = Object.assign(document.createElement('span'), { textContent: k > 1 ? `${n + 1}–${n + k}` : String(n + 1) });
+    label.style.top = at(i);
+    marks.push(label);
+    n += k;
+  }
+  if (n > 0) {
+    const rule = Object.assign(document.createElement('i'), { className: 'rule' });
+    rule.style.top = at(conclusion);
+    marks.push(rule);
+  }
+  gutter.replaceChildren(...marks);
 }
 
 /** What the chosen conditions imply is ticked too, and goes when they go. */
@@ -89,9 +115,10 @@ function adjust(): void {
   const { logic, domains } = values();
   const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as Condition);
   const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
-  const accessibility = logic === 'K' ? 'any' : frames(logic, chosen);
-  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` ? ` = K${added}` : '', `: ${accessibility} accessibility. ${meaning(logic, chosen)}`, follows(axioms().filter((box) => box.disabled))), get('things').hidden ? null : h('p', {}, `${domains[0].toUpperCase()}${domains.slice(1)} domains: ${DOMAINS[domains]}.`));
-  compare.textContent = comparing.hidden ? '+ Compare with another argument' : '- Remove the second argument';
+  const frame = logic === 'K' ? 'any relation' : frames(logic, chosen);
+  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`));
+  compare.textContent = comparing.hidden ? 'Compare with another argument' : 'Remove the second argument';
+  for (const field of [argument, second]) if (field.offsetParent) mark(field);
   copy.hidden = clear.hidden = !argument.value;
 }
 
@@ -113,7 +140,9 @@ function fill(v: FormValues): void {
     field.rows = field.value ? 1 : 3; // empty fields show how an argument is laid out
     if (field.offsetParent) fit(field);
   }
+  adjust(); // the margin needs the fitted fields
 }
+addEventListener('resize', adjust);
 
 /** Examples and notation take the place of the results: always while there are none, else on request. */
 function showHelp(wanted: boolean): void {
@@ -144,11 +173,10 @@ function finished(reply: Reply): void {
 
 const exampleOf = (now: FormValues) => EXAMPLES.find((e) => e.values.argument === now.argument && e.values.second === now.second);
 
-/** What the letters stand for, if known, and the argument read aloud. */
-function showWords(now: FormValues, { argument: read }: Context): void {
+/** The source and reading of an example. */
+function showNote(now: FormValues): void {
   const example = exampleOf(now);
-  const open = checked === now.argument ? get('about').querySelector('details')?.open : undefined;
-  show(get('about'), example ? h('p', { class: 'note' }, h('b', {}, `${example.title}. `), example.note) : null, wordsView(read, open));
+  show(get('about'), example ? h('p', { class: 'note' }, h('b', {}, `${example.title}. `), example.note) : null);
 }
 
 /** Keeps the address, the title and the list of examples in step with the form. */
@@ -211,7 +239,7 @@ function run(typing = false): void {
       // The previous results stay until there are new ones.
       results.classList.remove('stale');
       if (checked !== now.argument) markSettings();
-      showWords(now, context);
+      showNote(now);
       checked = now.argument;
       showHelp(false);
     }

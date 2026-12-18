@@ -18,25 +18,27 @@ without looking generated.
   for dark. The system decides between them until the reader uses `theme`.
   Text keeps a contrast of at least 4.5 to 1.
 - The verdict is the one large thing on the page.
-- The first page says what the calculator does, shows newcomers how to write an argument
-  down, and lists the examples by group, easy ones first. This comes back with `help`.
+- The first page is the field, the examples by group and the notation. It comes back
+  with `help`.
   `new`, `copy link` and `help` appear when they have a use.
 - One stylesheet under 50 lines. Semantic HTML, keyboard usable, readable without
   CSS, usable at 375px.
 
-## For readers without logic
-Nobody has to know a symbol or a technical term to begin.
-- The field says what goes where; each symbol has its word below it.
+## For logicians
+The readers know logic. The page uses its vocabulary and explains little.
+- Premises are numbered in a margin and a line stands above the conclusion, as in
+  natural deduction; in the one-line form (p, q ⊨ r) the turnstile does this. No ∴.
+- Each symbol key has a word below it (not, and, or, implies, iff, all, some, same,
+  other, must, can, so); typing the word gives the symbol.
 - Ordinary English is noticed before it is parsed ("Socrates is human" would pass for a
-  predicate with many arguments) and answered with how to write it down.
-- Mistakes are named in plain words and marked in a copy of the line, but only after a
-  pause, because an unfinished formula is not a mistake.
-- "In words" reads the argument aloud, premise by premise, so that readers see whether
-  it says what they meant. Brackets stay where English would be ambiguous.
-- The verdict says what it means. Countermodels are sentences first ("F is true of 0"),
-  tables on request; what circles and arrows mean, and how a proof works, stands beside them.
-- Each logic and kind of domains is explained when it is chosen. The analysis consists
-  of questions and answers.
+  predicate with many arguments). Syntax errors are the parser's, marked in a copy of
+  the line, after a pause, because an unfinished formula is not a mistake.
+- Verdicts are one line: "Countervaluation: p = 1, q = 0", "Countermodel, evaluated at
+  w:", "The premises are unsatisfiable." Models are tables: D, constants, function
+  values, extensions, accessibility.
+- The analysis is headed by its technical names: joint satisfiability, minimal premise
+  sets or independence, conclusion alone (valid, unsatisfiable or contingent, with a
+  model and a countermodel where they exist), minimal logic, comparison.
 
 ## Using it
 - The argument is checked while it is typed. There is no button to press; Enter starts a
@@ -50,7 +52,7 @@ Nobody has to know a symbol or a technical term to begin.
   checkbox each, named by its frame condition (serial, reflexive, symmetric, transitive,
   euclidean) and shown with its formula. What the ticked ones imply is ticked too, greyed
   out, and goes when they go. Below stands the usual name of the result (S5 = K + T + 5,
-  KD45, KB5), its frame conditions and what it says in words. Domains are segmented
+  KD45, KB5), its frame conditions and what is implied. Domains are segmented
   buttons, each saying whether the argument is valid under it.
 - The second argument appears on request. More time is offered only when time was what
   ended the search.

@@ -23,7 +23,7 @@ export type Read =
   | { ok: true; request: Request }
   | { ok: false; source: string; message: string; pos: number; prose: boolean };
 
-const SPELLED = /^(not|and|or|implies|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore)$/i;
+const SPELLED = /^(not|and|or|implies|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore|so|same|other|must|can)$/i;
 
 /**
  * Whether the text is ordinary English. It has to be noticed before parsing, because
@@ -87,7 +87,7 @@ export function decodeHash(hash: string): FormValues | null {
 
 const SYMBOLS: Partial<Record<TokenType, string>> = {
   not: '¬', and: '∧', or: '∨', imp: '→', iff: '↔', box: '□', dia: '◇', all: '∀', ex: '∃',
-  top: '⊤', bot: '⊥', neq: '≠', turnstile: '⊨',
+  top: '⊤', bot: '⊥', eq: '=', neq: '≠', turnstile: '⊨',
 };
 const PREFIX: TokenType[] = ['not', 'box', 'dia', 'all', 'ex'];
 

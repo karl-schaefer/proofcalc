@@ -20,20 +20,22 @@
 </header>
 <main>
 <form id="form">
-<label for="argument">Premises, one per line, then the conclusion</label>
-<textarea id="argument" rows="3" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;p&#10;∴ q"></textarea>
-<div id="comparing" hidden>
+<div class="field">
+<label for="argument">Premises, one per line; conclusion last</label>
+<textarea id="argument" rows="3" wrap="off" autofocus spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;p&#10;q"></textarea><div class="gutter" aria-hidden="true"></div>
+</div>
+<div id="comparing" class="field" hidden>
 <label for="second">Second argument</label>
-<textarea id="second" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;q&#10;∴ p"></textarea>
+<textarea id="second" rows="3" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="p → q&#10;q&#10;p"></textarea><div class="gutter" aria-hidden="true"></div>
 </div>
 <div id="symbols" role="group" aria-label="Insert a symbol"></div>
 <div id="message" aria-live="polite"></div>
 <div id="modal" hidden>
 <fieldset><legend>Logic</legend><div id="logic" class="choice"></div></fieldset>
 <fieldset id="things" hidden><legend>Domains</legend><div id="domains" class="choice"></div></fieldset>
-<fieldset><legend>Premises</legend><div class="choice">
-<label title="Local consequence: where the premises are true, the conclusion is true"><input type="radio" name="mode" value="local"><span>true at one world</span></label>
-<label title="Global consequence: if the premises are true at every world, so is the conclusion"><input type="radio" name="mode" value="global"><span>true at all worlds</span></label>
+<fieldset><legend>Consequence</legend><div class="choice">
+<label title="Truth of the premises at a world guarantees truth of the conclusion there"><input type="radio" name="mode" value="local"><span>local</span></label>
+<label title="Truth of the premises at every world guarantees truth of the conclusion at every world"><input type="radio" name="mode" value="global"><span>global</span></label>
 </div></fieldset>
 <div id="meaning" class="note"></div>
 </div>
@@ -48,35 +50,28 @@
 <button type="button" id="compare"></button>
 </section>
 <section id="help" aria-label="Examples and notation">
-<div>
-<h2>How to write</h2>
-<dl class="words">
-<dt class="math">p → q</dt><dd>If it rains, the street is wet.</dd>
-<dt class="math">p</dt><dd>It rains.</dd>
-<dt class="math">∴ q</dt><dd>So the street is wet.</dd>
-</dl>
-</div>
 <div id="examples" class="groups"></div>
-<details><summary>All symbols and rules</summary>
+<details><summary>Notation</summary>
 <table>
-<thead><tr><th scope="col">Symbol</th><th scope="col">You can also type</th></tr></thead>
+<thead><tr><th scope="col">Symbol</th><th scope="col">Input</th></tr></thead>
 <tbody>
-<tr><td>¬ not</td><td>~ - ! not \neg</td></tr>
-<tr><td>∧ and</td><td>&amp; ^ /\ and \land</td></tr>
-<tr><td>∨ or</td><td>| \/ or \lor</td></tr>
-<tr><td>→ if … then</td><td>-&gt; =&gt; implies \to</td></tr>
-<tr><td>↔ if and only if</td><td>&lt;-&gt; iff \leftrightarrow</td></tr>
-<tr><td>□ necessarily</td><td>[] box \Box</td></tr>
-<tr><td>◇ possibly</td><td>&lt;&gt; dia \Diamond</td></tr>
-<tr><td>∀x for all x</td><td>all x \forall x</td></tr>
-<tr><td>∃x for some x</td><td>some x \exists x</td></tr>
-<tr><td>≠ ⊤ ⊥</td><td>!= top _|_</td></tr>
-<tr><td>⊨ therefore</td><td>|= |- \models</td></tr>
+<tr><td>¬</td><td>~ - ! not \neg</td></tr>
+<tr><td>∧</td><td>&amp; ^ /\ and \land</td></tr>
+<tr><td>∨</td><td>| \/ or \lor</td></tr>
+<tr><td>→</td><td>-&gt; =&gt; implies \to</td></tr>
+<tr><td>↔</td><td>&lt;-&gt; iff \leftrightarrow</td></tr>
+<tr><td>□</td><td>[] box must \Box</td></tr>
+<tr><td>◇</td><td>&lt;&gt; dia can \Diamond</td></tr>
+<tr><td>∀x</td><td>all x \forall x</td></tr>
+<tr><td>∃x</td><td>some x exists x \exists x</td></tr>
+<tr><td>= ≠</td><td>same, other, != \neq</td></tr>
+<tr><td>⊤ ⊥</td><td>top bot _|_</td></tr>
+<tr><td>⊨</td><td>|= |- so \models</td></tr>
 </tbody>
 </table>
-<p>You can also write everything on one line: p → q, p ⊨ q. Ctrl+Enter takes you to a mistake, if there is one.</p>
-<p>Small letters are propositions (p) or, where a term is expected, names, variables and functions: a = f(b). Capital letters are predicates: Fa, Rxy, R(a,f(b)). A letter is a variable only if a quantifier binds it. Quantifiers bind tightly: write ∀x(Fx → Gx).</p>
-<p>In modal logic a name denotes the same thing at every world. Unless domains are constant, that thing need not exist at every world, and the quantifiers range over what exists. If the premises are true at one world (local consequence), the conclusion must be true there too; if they are true at all worlds (global consequence), the conclusion must be true at all.</p>
+<p>One line works too: p → q, p ⊨ q. Ctrl+Enter jumps to a syntax error.</p>
+<p>Lower-case letters are sentence letters or, in term position, constants, variables and function symbols: a = f(b). Upper-case letters are predicates: Fa, Rxy, R(a,f(b)). Quantifiers bind tightly: ∀x(Fx → Gx).</p>
+<p>Local consequence preserves truth at a world, global consequence truth at every world. Constants are rigid. Except with constant domains, quantifiers range over the domain of the world of evaluation, and constants may denote objects outside it.</p>
 </details>
 </section>
 <noscript><p>This calculator needs JavaScript.</p></noscript>

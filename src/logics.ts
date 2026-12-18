@@ -15,15 +15,15 @@ export const LOGICS: Record<LogicName, Condition[]> = {
 
 export const LOGIC_NAMES = Object.keys(LOGICS) as LogicName[];
 
-/** What can be added to K: the axiom, its frame condition and what both say. */
-export interface Axiom { letter: string; condition: Condition; formula: string; frame: string; says: string }
+/** What can be added to K: the axiom and its frame condition. */
+export interface Axiom { letter: string; condition: Condition; formula: string; frame: string }
 
 export const AXIOMS: Axiom[] = [
-  { letter: 'D', condition: 'serial', formula: '□p → ◇p', frame: 'every world sees some world', says: 'what is necessary is possible' },
-  { letter: 'T', condition: 'reflexive', formula: '□p → p', frame: 'every world sees itself', says: 'what is necessary is true' },
-  { letter: 'B', condition: 'symmetric', formula: 'p → □◇p', frame: 'a world sees the worlds that see it', says: 'what is true is necessarily possible' },
-  { letter: '4', condition: 'transitive', formula: '□p → □□p', frame: 'a world sees what the worlds it sees see', says: 'what is necessary is necessarily necessary' },
-  { letter: '5', condition: 'euclidean', formula: '◇p → □◇p', frame: 'worlds seen from one world see each other', says: 'what is possible is necessarily possible' },
+  { letter: 'D', condition: 'serial', formula: '□p → ◇p', frame: 'every world sees some world' },
+  { letter: 'T', condition: 'reflexive', formula: '□p → p', frame: 'every world sees itself' },
+  { letter: 'B', condition: 'symmetric', formula: 'p → □◇p', frame: 'a world sees the worlds that see it' },
+  { letter: '4', condition: 'transitive', formula: '□p → □□p', frame: 'a world sees what the worlds it sees see' },
+  { letter: '5', condition: 'euclidean', formula: '◇p → □◇p', frame: 'worlds seen from one world see each other' },
 ];
 
 /** Frame conditions that together imply another one. */
@@ -77,15 +77,6 @@ for (let bits = 0; bits < 2 ** AXIOMS.length; bits++) {
 /** The fewest conditions of a logic named as logicName names it, as the prover takes them; undefined for other names. */
 export const conditionsOf = (name: string): Condition[] | undefined => NAMED.get(name);
 
-const USUAL: Record<string, string> = { D: ' Usual for obligation.', S4: ' Usual for knowledge.', KD45: ' Usual for belief.', S5: ' Usual for metaphysical necessity.' };
-
-/** What a logic says about necessity, by the axioms given for it, for readers who do not think in terms of worlds. */
-export function meaning(name: string, given = basis(conditionsOf(name) ?? [])): string {
-  const axioms = ordered(new Set(given)).map((c) => AXIOMS.find((a) => a.condition === c)!);
-  if (axioms.length === 0) return 'Assumes nothing about necessity, not even that what is necessary is true.';
-  const said = axioms.map((a) => a.says).join('; ');
-  return `${said[0].toUpperCase()}${said.slice(1)}.${USUAL[name] ?? ''}`;
-}
 
 /** The frame conditions of a logic in words, by those given for it: "reflexive and transitive". */
 export function frames(name: string, given = basis(conditionsOf(name) ?? [])): string {

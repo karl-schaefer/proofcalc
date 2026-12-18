@@ -4,20 +4,21 @@
 * { box-sizing: border-box; margin: 0; padding: 0; border: 0; font: inherit; color: inherit; list-style: none; }
 [hidden] { display: none !important; }
 body { max-width: 42rem; margin: 0 auto; padding: max(1.5rem, 9vh) 1.5rem 6rem; font: 16px/1.6 var(--sans); color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
-:is(textarea, .math, #symbols button, .lines, .tree, svg, td, #logic .note) { font-family: var(--mono); } #symbols small { font-family: var(--sans); }
+:is(textarea, .gutter, .math, #symbols button, .lines, .tree, svg, td, #logic .note) { font-family: var(--mono); } #symbols small { font-family: var(--sans); }
 header { display: flex; align-items: baseline; gap: 1.5rem; margin-bottom: 3.5rem; font-size: 0.9rem; }
 h1 { flex: 1; font-size: 1.1rem; letter-spacing: -0.01em; } h1, b, dt, legend, h2, thead th { font-weight: 600; }
 a, button, summary, label { cursor: pointer; text-decoration: none; background: none; }
 dd a, li a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; }
 :where(.progress, .steps, #verdict) button, #compare { padding: 0.3rem 0.85rem; border: 1px solid var(--line); font-size: 0.875rem; white-space: nowrap; }
 label[for] { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; }
-textarea { display: block; width: 100%; padding: 0.85rem 1rem; font-size: 1.2rem; line-height: 1.65; color: var(--accent); background: none; border: 1px solid var(--line); outline: none; resize: none; overflow: hidden; }
+textarea { display: block; width: 100%; padding: 0.85rem 1rem 0.85rem 3rem; font-size: 1.2rem; line-height: 1.85; white-space: pre; overflow-x: auto; color: var(--accent); background: none; border: 1px solid var(--line); outline: none; resize: none; overflow-y: hidden; }
+.field { position: relative; } .gutter { position: absolute; inset: 0; pointer-events: none; } .gutter span { position: absolute; left: 0; width: 2rem; padding-top: 0.1rem; font-size: 0.72rem; line-height: 2.22rem; text-align: right; } .rule { position: absolute; left: 3rem; right: 1rem; border-top: 1px solid var(--muted); }
 ::placeholder { color: var(--muted); opacity: 0.6; }
-h2, legend, thead th, #about dt { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; }
+h2, legend, thead th { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; }
 #symbols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; margin-bottom: 2rem; background: var(--line); border: 1px solid var(--line); border-top: 0; }
 #symbols button { padding: 0.35rem 0 0.3rem; font-size: 1.05rem; line-height: 1.3; background: var(--bg); } #symbols button:hover { background: var(--line); }
 #symbols small { display: block; font-size: 0.62rem; }
-.note, output, small, label[for], .progress, header button, summary::before, li::before, .case > summary span:last-child, #logic .note { color: var(--muted); }
+.note, output, small, label[for], .gutter, .progress, header button, summary::before, li::before, .case > summary span:last-child, #logic .note { color: var(--muted); }
 h1, b, .math, dt, .answer strong, textarea:focus, :is(a, button, summary, label):hover, #symbols :hover > small, #logic label:has(:enabled:checked) { color: var(--accent); border-color: var(--accent); text-decoration-color: currentColor; }
 :focus-visible:not(textarea), label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 #comparing, .progress { margin-top: 1rem; } .progress { min-height: 1.6rem; }
@@ -31,11 +32,10 @@ fieldset { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-item
 #results { margin-top: 2.5rem; } #results > :not(:empty), #help > * { margin-bottom: 2.5rem; }
 #analysis:not(:empty) { padding-top: 2.5rem; border-top: 1px solid var(--line); } #analysis dt { font-size: 1.05rem; } .answer { margin-bottom: 0; }
 .answer strong { display: block; margin-bottom: 0.3rem; font-size: 2.3rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }
-.groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } h2 { margin-bottom: 0.5rem; }
+.groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; } h2 { margin-bottom: 0.5rem; }
 summary { width: fit-content; } td summary { white-space: nowrap; } summary::before { content: "▸ "; } [open] > summary::before { content: "▾ "; }
 dt:not(:first-child) { margin-top: 1.5rem; }
-.words { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; } .words dt { margin: 0; }
-p, table, dl, .facts, details > :not(summary) { margin-bottom: 0.6rem; }
+p, table, dl, details > :not(summary) { margin-bottom: 0.6rem; }
 table { border-collapse: collapse; font-size: 0.875rem; } .scroll { overflow: auto hidden; }
 th, td { padding: 0.35rem 1.5rem 0.35rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
 svg { display: block; fill: currentColor; color: var(--accent); font-size: 15px; }

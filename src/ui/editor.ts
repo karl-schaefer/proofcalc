@@ -3,12 +3,13 @@ import { prettify } from './input.ts';
 import { math } from './math.ts';
 import { h, toDom } from './vdom.ts';
 
-/** Symbol, what its key inserts, how it can be typed, its name, and the word below it. */
+/** Symbol, what its key inserts, its name, the word below it (typing it gives the symbol), and an ASCII spelling. */
 const KEYS = [
-  ['¬', '¬', '~', 'not', 'not'], ['∧', ' ∧ ', '&', 'and', 'and'], ['∨', ' ∨ ', '|', 'or', 'or'], ['→', ' → ', '->', 'if … then', 'if–then'],
-  ['↔', ' ↔ ', '<->', 'if and only if', 'iff'], ['∀', '∀', 'all', 'for all', 'all'], ['∃', '∃', 'some', 'there is', 'some'],
-  ['=', ' = ', '=', 'is identical to', 'same'], ['≠', ' ≠ ', '!=', 'is distinct from', 'other'],
-  ['□', '□', '[]', 'necessarily', 'must'], ['◇', '◇', '<>', 'possibly', 'can'], ['⊨', ' ⊨ ', '|=', 'therefore', 'so'],
+  ['¬', '¬', 'negation', 'not', '~'], ['∧', ' ∧ ', 'conjunction', 'and', '&'], ['∨', ' ∨ ', 'disjunction', 'or', '|'],
+  ['→', ' → ', 'conditional', 'implies', '->'], ['↔', ' ↔ ', 'biconditional', 'iff', '<->'],
+  ['∀', '∀', 'universal quantifier', 'all', '\\forall'], ['∃', '∃', 'existential quantifier', 'some', '\\exists'],
+  ['=', ' = ', 'identity', 'same', '='], ['≠', ' ≠ ', 'non-identity', 'other', '!='],
+  ['□', '□', 'necessity', 'must', '[]'], ['◇', '◇', 'possibility', 'can', '<>'], ['⊨', ' ⊨ ', 'consequence', 'so', '|='],
 ];
 
 /** Puts text in place of a range so that the browser's undo still works. */
@@ -65,8 +66,8 @@ export function editor(fields: HTMLTextAreaElement[], keys: HTMLElement, changed
       entered();
     });
   }
-  for (const [symbol, inserted, typed, name, word] of KEYS) {
-    const key = toDom(h('button', { type: 'button', title: `${name}; type ${typed}`, 'aria-label': name }, math(symbol), h('small', {}, word)), document);
+  for (const [symbol, inserted, name, word, ascii] of KEYS) {
+    const key = toDom(h('button', { type: 'button', title: `${name}: type ${word} or ${ascii}`, 'aria-label': name }, math(symbol), h('small', {}, word)), document);
     key.addEventListener('mousedown', (event) => event.preventDefault()); // the field keeps the focus
     key.addEventListener('click', () => {
       const { selectionStart: from, selectionEnd: to, value } = last;

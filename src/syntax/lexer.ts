@@ -38,7 +38,8 @@ const SYMBOLS: [string, TokenType | null][] = [
 const WORDS: Record<string, TokenType> = {
   not: 'not', and: 'and', or: 'or', implies: 'imp', iff: 'iff', box: 'box', dia: 'dia',
   diamond: 'dia', all: 'all', forall: 'all', exists: 'ex', some: 'ex', top: 'top', bot: 'bot',
-  therefore: 'turnstile', Therefore: 'turnstile',
+  therefore: 'turnstile', Therefore: 'turnstile', so: 'turnstile',
+  same: 'eq', other: 'neq', must: 'box', can: 'dia',
 };
 
 const LATEX: Record<string, TokenType | null> = {

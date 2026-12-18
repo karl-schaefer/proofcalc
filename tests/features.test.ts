@@ -181,13 +181,21 @@ test('features-14 independence of the premises', () => {
   assert.deepEqual(result.map((r) => r.verdict.status), ['invalid', 'valid', 'valid', 'invalid']);
 });
 
+const verdicts = ({ valid, contradictory }: { valid: string; contradictory: string }) => ({ valid, contradictory });
+
 test('features-15 a valid conclusion', () => {
-  assert.deepEqual(conclusionAlone(engine(), parseFormula('p ∨ ¬p')), { valid: 'yes', contradictory: 'no' });
+  const alone = conclusionAlone(engine(), parseFormula('p ∨ ¬p'));
+  assert.deepEqual(verdicts(alone), { valid: 'yes', contradictory: 'no' });
+  assert.ok(alone.satisfier && !alone.falsifier);
 });
 
 test('features-16 a contradictory conclusion', () => {
-  assert.deepEqual(conclusionAlone(engine(), parseFormula('◇(p ∧ ¬p)')), { valid: 'no', contradictory: 'yes' });
-  assert.deepEqual(conclusionAlone(engine(), parseFormula('p')), { valid: 'no', contradictory: 'no' });
+const contradiction = conclusionAlone(engine(), parseFormula('◇(p ∧ ¬p)'));
+  assert.deepEqual(verdicts(contradiction), { valid: 'no', contradictory: 'yes' });
+  assert.ok(contradiction.falsifier && !contradiction.satisfier);
+  const contingent = conclusionAlone(engine(), parseFormula('p'));
+  assert.deepEqual(verdicts(contingent), { valid: 'no', contradictory: 'no' });
+  assert.ok(contingent.satisfier && contingent.falsifier);
 });
 
 test('features-17 comparison of conclusions', () => {
@@ -267,7 +275,7 @@ test('features-24 global mode applies to every feature', () => {
 
 test('features-25 non-modal answers do not depend on the logic', () => {
   const answers = LOGIC_NAMES.map((logic) => JSON.stringify(parts(request('∀x (Fx → Gx), Fa, p ⊨ Ga', { logic })),
-    (key, value) => (key === 'model' || key === 'tableau' ? undefined : value)));
+    (key, value) => (['model', 'tableau', 'satisfier', 'falsifier'].includes(key) ? undefined : value)));
   assert.equal(new Set(answers).size, 1);
 });
 

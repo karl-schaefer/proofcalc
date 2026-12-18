@@ -132,11 +132,20 @@ export function independence(engine: Engine, premises: Formula[]): PerPremise[] 
 export interface ConclusionAlone {
   valid: Answer;
   contradictory: Answer;
+  /** A model in which the conclusion is true, unless it is contradictory. */
+  satisfier?: Model;
+  /** A model in which it is false, unless it is valid. */
+  falsifier?: Model;
 }
 
 export function conclusionAlone(engine: Engine, conclusion: Formula): ConclusionAlone {
-  const valid = answer(engine.ask([], conclusion));
-  return { valid, contradictory: valid === 'yes' ? 'no' : answer(engine.ask([], { k: 'not', a: conclusion })) };
+  const valid = engine.ask([], conclusion);
+  const negation = engine.ask([], { k: 'not', a: conclusion });
+  return {
+    valid: answer(valid), contradictory: answer(negation),
+    satisfier: negation.status === 'invalid' ? negation.model : undefined,
+    falsifier: valid.status === 'invalid' ? valid.model : undefined,
+  };
 }
 
 export interface Comparison {
