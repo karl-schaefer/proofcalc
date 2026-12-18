@@ -186,6 +186,7 @@ export class Guide {
       case 'iff': return this.#holds(w, n.a) === this.#holds(w, n.b);
       case 'box': return [...s.relation.succ[w]].every((v) => this.#holds(v, n.a));
       case 'dia': return [...s.relation.succ[w]].some((v) => this.#holds(v, n.a));
+      case 'act': return this.#holds(s.relation.find(0), n.a);
       case 'all': return this.#individualsAt(w).every(instance);
       case 'ex': return this.#individualsAt(w).some(instance);
     }
@@ -216,6 +217,7 @@ export class Guide {
           return (x === a && y === b) || (x === b && y === a);
         }) ? 0 : 1;
       }
+      case 'act': return this.#branches(s.relation.find(0), n.a, sign);
       case 'box': case 'dia':
         if ((n.k === 'box') !== sign) return Math.min(1, this.#ahead(s.worlds[w].nu, n.a, sign));
         return [...s.relation.succ[w]].reduce((product, v) => product * this.#branches(v, n.a, sign), 1);
@@ -230,7 +232,7 @@ export class Guide {
   #ahead(nu: number[], id: number, sign: boolean): number {
     const { nodes } = this.#p.store;
     for (const key of nu) if (nodes[idOf(key)].a === id) return signOf(key) === sign ? 1 : 0;
-    return ['atom', 'eq', 'box', 'dia', 'all', 'ex'].includes(nodes[id].k) ? 1
+    return ['atom', 'eq', 'box', 'dia', 'act', 'all', 'ex'].includes(nodes[id].k) ? 1
       : this.#combine(id, sign, (x, xSign) => this.#ahead(nu, x, xSign));
   }
 

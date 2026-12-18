@@ -12,6 +12,8 @@ export interface Model {
   /** A Kripke model of intuitionistic logic: what holds at a state holds at every later one. Access
    *  then lists the covering pairs, and the order ≤ is their reflexive and transitive closure. */
   persistent?: boolean;
+  /** Intuitionistic modal logic: access is the modal relation, and these are the covering pairs of ≤. */
+  order?: [number, number][];
   /** Function tables as tuples [...arguments, value]; missing entries are 0. */
   funcs: Record<string, number[][]>;
 }

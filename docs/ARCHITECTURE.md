@@ -37,7 +37,9 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `analysis` `minimal-sets` | The questions of docs/spec/features.md |
 | `proof` | The prover's trace as a tree for readers |
 | `base` | The base logic: classical, or a translation into it whose results are read back |
-| `intuitionistic` `lp` | The two translations: Gödel's into S4, and LP's into classical logic |
+| `intuitionistic` | Intuitionistic logic by Gödel's translation into S4 |
+| `intuitionistic-modal` | IK and its extensions by the standard translation into first-order logic about states |
+| `many-valued` | K3, LP and FDE by their reduction to classical logic (p true, p° for p false) |
 | `run` | All parts of an analysis in the order in which they are shown |
 | `protocol` `controller` | The worker's side and the page's side of the messages |
 | **ui/** `main` | The form, the address, and asking the worker |
@@ -45,6 +47,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `tableau-view` `tree` `outline` | Trees: layout, the drawn tree, long proofs as cases |
 | `model-view` `graph` `math` | Models, drawings, formulas as shown |
 | `editor` `input` `examples` | Typing symbols; form values and addresses; the examples |
+| `latex` `clipboard` | Proofs and models as LaTeX; buttons that copy |
 | `vdom` | Elements as plain objects: the DOM in the page, text in tests |
 
 ## What must stay true
@@ -93,7 +96,9 @@ When the branch closes, `Points.backjump` finds the next one the contradiction l
   `base.ts`, with what it fixes (logic, domains, assumptions in `Query.assume`) and how
   models and trees are read back; an evaluator of its own semantics in `tests/`.
 - **A connective**: let the compiler lead. Add it to `Formula` in `ast.ts` and mend every
-  `switch` that no longer covers all cases.
+  `switch` that no longer covers all cases. The frozen oracles switch over `Formula` too, so a
+  connective they never see may instead ride on an existing node, as @ does (`actual` on □):
+  then the prover's store gives it a kind of its own (`act`), and every `case 'box'` checks it.
 - **A rule of the prover**: `#write` if it needs no choice, else a `Task`. Teach
   `tests/proof-check.ts` the rule independently.
 - **A question about an argument**: a function on `Engine` in `analysis.ts`, a field in

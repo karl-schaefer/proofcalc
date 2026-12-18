@@ -50,9 +50,11 @@ The readers know logic. The page uses its vocabulary and explains little.
   "Working…" and `stop` appear only if the answer takes noticeably long.
 - ASCII and LaTeX become symbols while typing. The row below the field inserts a
   symbol; pointing at one says how to type it.
-- The base (classical, intuitionistic, LP) can be chosen for every argument; intuitionistic
-  only without modal operators. The meaning of the settings is said in sentences, without
-  separators such as ·.
+- The base (classical, intuitionistic, K3, LP, FDE) can be chosen for every argument.
+  Intuitionistic with modal operators is intuitionistic modal logic (IK and its extensions),
+  propositional; a choice that does not fit the argument is greyed out and says why (intuitionistic
+  with @ or with quantified modal formulas; global consequence with @). The meaning of the
+  settings is said in sentences, without separators such as ·.
 - Logic and consequence can be chosen when there are modal operators, domains when there
   are quantifiers too. The logic is K plus any of the axioms D, T, B, 4 and 5, one
   toggle key each, showing its letter and frame condition (serial, reflexive, symmetric,
@@ -63,6 +65,8 @@ The readers know logic. The page uses its vocabulary and explains little.
 - There is one argument at a time. More time is offered only when time was what
   ended the search.
 - The address always holds the current argument; `copy link` copies it.
+- Proofs and countermodels have a `LaTeX` button that copies them for a paper: proofs as
+  forest trees, models as sets.
 
 ## The answer
 1. "Valid", "Invalid" or "Unknown" in large type and one sentence, then, without a
@@ -76,7 +80,7 @@ The readers know logic. The page uses its vocabulary and explains little.
    left out then.
 
 A few examples, each for another thing the calculator does, in five groups: first-order
-(with function symbols), free, modal, intuitionistic and paraconsistent. Under each title a grey line says what it shows.
+(with function symbols), free, modal, intuitionistic and many-valued. Under each title a grey line says what it shows.
 They are attributed, and their formal versions follow the literature; a note says what
 the letters stand for.
 

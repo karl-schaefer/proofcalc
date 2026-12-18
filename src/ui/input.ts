@@ -120,13 +120,26 @@ export function prettify(source: string, cursor: number): { text: string; cursor
   return { text: text + source.slice(at), cursor: moved };
 }
 
-/** Whether the text contains modal operators and quantifiers; null if it cannot be read yet. */
-/** Which settings matter: the logic with modal operators, the domains with quantifiers or E!. */
-export function operators(source: string): { modal: boolean; quantified: boolean } | null {
+export interface Operators {
+  modal: boolean;
+  quantified: boolean;
+  /** @, which is read at the actual world. */
+  actual: boolean;
+}
+
+/**
+ * Which settings matter: the logic with modal operators, the domains with quantifiers or E!;
+ * null if the text cannot be read yet.
+ */
+export function operators(source: string): Operators | null {
   try {
     const tokens = tokenize(source);
     const types = new Set(tokens.map((t) => t.type));
-    return { modal: types.has('box') || types.has('dia'), quantified: types.has('all') || types.has('ex') || tokens.some((t) => t.text === 'E!') };
+    return {
+      modal: types.has('box') || types.has('dia'),
+      quantified: types.has('all') || types.has('ex') || tokens.some((t) => t.text === 'E!'),
+      actual: types.has('act'),
+    };
   } catch {
     return null;
   }

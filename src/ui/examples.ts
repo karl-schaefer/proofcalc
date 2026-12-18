@@ -3,7 +3,7 @@ import type { Setting } from '../features/analysis.ts';
 import { DEFAULTS } from './input.ts';
 import type { FormValues } from './input.ts';
 
-export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal', 'Intuitionistic', 'Paraconsistent'] as const;
+export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal', 'Intuitionistic', 'Many-valued'] as const;
 
 export interface Example {
   title: string;
@@ -35,9 +35,6 @@ export const EXAMPLES: Example[] = [
   example('First-order', 'Involutions', 'function countermodel',
     'A function that undoes itself need not have a fixed point: f swaps two individuals.',
     { argument: '∀x f(f(x)) = x ⊨ ∃x f(x) = x' }, 'invalid'),
-  example('First-order', 'Drinker paradox', 'nested quantifiers',
-    'Smullyan: there is someone such that, if they drink, everyone drinks. Valid because the domain is not empty.',
-    { argument: '⊨ ∃x(Dx → ∀y Dy)' }, 'valid'),
   example('Free', 'Pegasus', 'free logic',
     'Existential generalization fails for empty names: p (Pegasus) may denote what does not exist (E!).',
     { argument: 'Wp ⊨ ∃x Wx', domains: 'varying' }, 'invalid'),
@@ -65,16 +62,28 @@ export const EXAMPLES: Example[] = [
   example('Modal', 'Diodorean necessity', 'S4.2',
     'Diodorus: necessary is what is true now and always will be. Prior found its logic to be S4.2, whose axiom .2 is ◇□p → □◇p.',
     { argument: '◇□p ⊨ □◇p', logic: 'S4.2' }, 'valid', [{ logic: 'B', domains: 'constant' }]),
+  example('Modal', 'Contingent a priori', 'actuality @',
+    'Evans, Davies and Humberstone: “if p, then actually p” and its converse are valid, true at the actual world of every model, yet not necessary: at another world p may fail although actually p.',
+    { argument: '⊨ □(@p → p)', logic: 'S5' }, 'invalid', []),
   example('Intuitionistic', 'Excluded middle', 'Kripke countermodel',
     'Brouwer: p ∨ ¬p is not a law; at the root neither p nor ¬p is established, as p may be later. Its double negation ¬¬(p ∨ ¬p) is valid.',
     { argument: '⊨ p ∨ ¬p', base: 'intuitionistic' }, 'invalid'),
   example('Intuitionistic', 'Constant domains', 'growing domains',
     'The axiom CD fails when new individuals appear at later states; with constant domains it holds.',
     { argument: '∀x(Fx ∨ p) ⊨ ∀x Fx ∨ p', base: 'intuitionistic', domains: 'growing' }, 'invalid'),
-  example('Paraconsistent', 'Explosion', 'LP',
+  example('Intuitionistic', 'Modal duality', 'IK',
+    'Intuitionistic modal logic (Fischer Servi, Simpson): that p is not necessary does not make ¬p possible, so □ and ◇ are not each other’s duals.',
+    { argument: '¬□p ⊨ ◇¬p', base: 'intuitionistic' }, 'invalid'),
+  example('Many-valued', 'Borderline case', 'K3',
+    'Vagueness as a truth-value gap: if h is a borderline case of baldness, “h is bald or not bald” is neither true nor false in Kleene’s K3.',
+    { argument: '⊨ Bh ∨ ¬Bh', base: 'K3' }, 'invalid'),
+  example('Many-valued', 'Explosion', 'LP',
     'Priest’s Logic of Paradox: a contradiction p, ¬p need not make everything true; p may be both true and false.',
     { argument: 'p\n¬p\nq', base: 'LP' }, 'invalid'),
-  example('Paraconsistent', 'Russell’s paradox', 'inconsistent, not trivial',
+  example('Many-valued', 'Russell’s paradox', 'inconsistent, not trivial',
     'Naive comprehension for y = {x : x ∉ x} (M: is a member of). Classically it entails ⊥; in LP the Russell set is and is not a member of itself.',
     { argument: '∃y∀x(Mxy ↔ ¬Mxx) ⊨ ⊥', base: 'LP' }, 'invalid'),
+  example('Many-valued', 'Irrelevance', 'FDE',
+    'A contradiction entails a tautology in K3 (the premise is never true) and in LP (the conclusion always is), but not in FDE, the logic of first-degree relevant entailment.',
+    { argument: 'p ∧ ¬p ⊨ q ∨ ¬q', base: 'FDE' }, 'invalid'),
 ];

@@ -23,7 +23,7 @@ export function print(f: Formula, context = 0): string {
       if (f.a.k === 'eq') return `${printTerm(f.a.left)} ≠ ${printTerm(f.a.right)}`;
       return SYMBOL.not + print(f.a, 5);
     case 'box': case 'dia':
-      return SYMBOL[f.k] + print(f.a, 5);
+      return (f.actual ? '@' : SYMBOL[f.k]) + print(f.a, 5);
     case 'all': case 'ex':
       return `${SYMBOL[f.k]}${f.v} ${print(f.a, 5)}`;
     default: {
@@ -58,7 +58,7 @@ function side(f: Formula, parent: Binary, left: boolean): string {
 export function show(f: Formula): string {
   switch (f.k) {
     case 'not': return f.a.k === 'eq' ? `${printTerm(f.a.left)} ≠ ${printTerm(f.a.right)}` : `¬${scope(f.a)}`;
-    case 'box': case 'dia': return SYMBOL[f.k] + scope(f.a);
+    case 'box': case 'dia': return (f.actual ? '@' : SYMBOL[f.k]) + scope(f.a);
     case 'all': case 'ex': {
       // A space keeps the variable apart from a propositional letter.
       const letter = f.a.k === 'atom' && /^[a-z]/.test(f.a.name);

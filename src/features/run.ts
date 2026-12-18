@@ -6,7 +6,7 @@ import { prove } from '../tableau/prover.ts';
 import type { Limits, TraceNode } from '../tableau/types.ts';
 import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
 import type { Formula } from '../syntax/ast.ts';
-import { readBack, translation } from './base.ts';
+import { readBack, translation, unreadable } from './base.ts';
 import type { Base } from './base.ts';
 import {
   conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, satisfiability,
@@ -52,7 +52,9 @@ export interface Results {
 
 /** Computes the parts in the order in which a reader wants them: first the answer, then its proof. */
 export function analyze(given: Request, emit: (part: Results) => void): void {
-  const t = translation(given.base, given.argument, given.domains);
+  const reason = unreadable(given.base, given.argument);
+  if (reason) return emit({ validity: { status: 'unknown', reason }, tableau: unread(reason) });
+  const t = translation(given);
   if (t) return analyze(translated(given, t), (part) => emit(readBack(part, t)));
   const { argument, logic, global, ms, assume } = given;
   const request = { ...given, domains: domainsMatter(argument) ? given.domains : 'constant' as const };
@@ -85,13 +87,24 @@ export interface Tableau {
   bound?: number;
   /** Access lines are left out because all worlds see each other. */
   universal: boolean;
+  /** How to read the proof when it is one of a translation. */
+  note?: string;
 }
+
+/** No tree, for an argument the base cannot read. */
+const unread = (reason: string): Tableau => ({ status: 'unknown', reason, root: { lines: [], children: [], status: 'unfinished' }, universal: false });
 
 /** A request in classical logic that a translation makes. */
 const translated = (r: Request, t: NonNullable<ReturnType<typeof translation>>): Request => ({
   ...r, base: 'classical', argument: t.argument, ...(t.logic ? { logic: t.logic, global: false, fixedLogic: true } : {}),
   ...(t.domains ? { domains: t.domains } : {}), ...(t.assume ? { assume: t.assume } : {}),
 });
+
+/** The classical request that decides a request: itself, or its translation. */
+export function classical(request: Request): Request {
+  const t = translation(request);
+  return t ? translated(request, t) : request;
+}
 
 const queryOf = ({ argument, logic, global, domains, assume }: Request): Query =>
   ({ ...argument, conditions: conditionsOf(logic) ?? [], global, domains, assume });
@@ -132,7 +145,9 @@ function openTree(request: Request): Tableau {
 
 /** The proof, or the tree that shows why there is none. */
 export function tableau(request: Request): Tableau {
-  const t = translation(request.base, request.argument, request.domains);
+  const reason = unreadable(request.base, request.argument);
+  if (reason) return unread(reason);
+  const t = translation(request);
   if (t) return readBack(tableau(translated(request, t)), t);
   const { trace } = solveWithProof(request);
   return trace ? proof(request, trace) : openTree(request);

@@ -7,12 +7,17 @@ export type Formula =
   | { k: 'eq'; left: Term; right: Term }
   | { k: 'top' }
   | { k: 'bot' }
-  | { k: 'not' | 'box' | 'dia'; a: Formula }
+  // actual: @A, “actually A”, true wherever A is true at the actual world. It rides on the
+  // modal node so that the frozen oracles, which never see it, keep their type.
+  | { k: 'not' | 'box' | 'dia'; a: Formula; actual?: true }
   | { k: 'and' | 'or' | 'imp' | 'iff'; a: Formula; b: Formula }
   | { k: 'all' | 'ex'; v: string; a: Formula };
 
 /** The predicate of tableau lines such as E!a, which say that a exists at a world. Only without constant domains. */
 export const EXISTS = 'E!';
+
+export const actually = (a: Formula): Formula => ({ k: 'box', a, actual: true });
+export const isActual = (f: Formula): boolean => (f.k === 'box' || f.k === 'dia') && f.actual === true;
 
 export interface Argument {
   premises: Formula[];

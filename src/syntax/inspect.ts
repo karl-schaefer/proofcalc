@@ -1,5 +1,5 @@
 import type { Argument, Formula, Term } from './ast.ts';
-import { EXISTS } from './ast.ts';
+import { EXISTS, isActual } from './ast.ts';
 
 export function subformulas(f: Formula): Formula[] {
   if ('b' in f) return [f.a, f.b];
@@ -8,7 +8,12 @@ export function subformulas(f: Formula): Formula[] {
 
 export function modalDepth(f: Formula): number {
   const inner = Math.max(0, ...subformulas(f).map(modalDepth));
-  return f.k === 'box' || f.k === 'dia' ? inner + 1 : inner;
+  return (f.k === 'box' || f.k === 'dia') && !f.actual ? inner + 1 : inner; // @ needs no other world
+}
+
+/** Does the formula say what is actually the case: @A? */
+export function hasActuality(f: Formula): boolean {
+  return isActual(f) || subformulas(f).some(hasActuality);
 }
 
 export function isModal(formulas: Formula[]): boolean {

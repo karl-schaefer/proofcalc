@@ -403,11 +403,12 @@ test('symbols replace what is typed as soon as it is unambiguous', () => {
 });
 
 test('modal settings appear with modal operators', () => {
-  assert.deepEqual(operators('[]p |= p'), { modal: true, quantified: false });
-  assert.deepEqual(operators('∀x Fx ⊨ Fa'), { modal: false, quantified: true });
+  assert.deepEqual(operators('[]p |= p'), { modal: true, quantified: false, actual: false });
+  assert.deepEqual(operators('∀x Fx ⊨ Fa'), { modal: false, quantified: true, actual: false });
+  assert.deepEqual(operators('◇p ⊨ @p'), { modal: true, quantified: false, actual: true }); // @ asks for local consequence
   assert.equal(operators('p <'), null); // cannot be read yet: leave things as they are
   assert.match(page(), /<div id="modal" hidden>/);
-  assert.deepEqual(operators('Fa ⊨ E!a'), { modal: false, quantified: true }); // E! makes the domains matter
+  assert.deepEqual(operators('Fa ⊨ E!a'), { modal: false, quantified: true, actual: false }); // E! makes the domains matter
 });
 
 test('an unfinished tree beside a countermodel is explained', () => {

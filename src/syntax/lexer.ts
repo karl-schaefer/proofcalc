@@ -1,5 +1,5 @@
 export type TokenType =
-  | 'name' | 'not' | 'and' | 'or' | 'imp' | 'iff' | 'box' | 'dia' | 'all' | 'ex'
+  | 'name' | 'not' | 'and' | 'or' | 'imp' | 'iff' | 'box' | 'dia' | 'act' | 'all' | 'ex'
   | 'top' | 'bot' | 'eq' | 'neq' | '(' | ')' | ',' | '.' | ':' | 'turnstile' | 'newline' | 'end';
 
 export interface Token {
@@ -22,7 +22,7 @@ const SYMBOLS: [string, TokenType | null][] = [
   ['<->', 'iff'], ['<=>', 'iff'], ['↔', 'iff'], ['≡', 'iff'], ['⟷', 'iff'],
   ['->', 'imp'], ['=>', 'imp'], ['→', 'imp'], ['⊃', 'imp'], ['⟶', 'imp'],
   ['<>', 'dia'], ['◇', 'dia'], ['♢', 'dia'], ['⋄', 'dia'],
-  ['[]', 'box'], ['□', 'box'], ['◻', 'box'],
+  ['[]', 'box'], ['□', 'box'], ['◻', 'box'], ['@', 'act'],
   ['|=', 'turnstile'], ['|-', 'turnstile'], ['⊨', 'turnstile'], ['⊢', 'turnstile'], ['∴', 'turnstile'],
   ['_|_', 'bot'], ['⊥', 'bot'], ['⊤', 'top'],
   ['!=', 'neq'], ['≠', 'neq'], ['=', 'eq'],
@@ -39,7 +39,7 @@ const WORDS: Record<string, TokenType> = {
   not: 'not', and: 'and', or: 'or', implies: 'imp', iff: 'iff', box: 'box', dia: 'dia',
   diamond: 'dia', all: 'all', forall: 'all', exists: 'ex', some: 'ex', top: 'top', bot: 'bot',
   therefore: 'turnstile', Therefore: 'turnstile', so: 'turnstile',
-  same: 'eq', other: 'neq', must: 'box', can: 'dia',
+  same: 'eq', other: 'neq', must: 'box', can: 'dia', actually: 'act',
 };
 
 const LATEX: Record<string, TokenType | null> = {

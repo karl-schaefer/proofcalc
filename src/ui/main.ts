@@ -1,15 +1,16 @@
 /** The page: reads the form, asks the prover's worker and keeps the address up to date. */
-import { BASES } from '../features/base.ts';
+import { BASES, unreadable } from '../features/base.ts';
 import { Controller } from '../features/controller.ts';
 import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import type { Results } from '../features/run.ts';
 import { AXIOMS, basis, closure, conditionsOf, DOMAINS, frames, logicName } from '../logics.ts';
 import type { FrameCondition } from '../logics.ts';
+import { parseArgument } from '../syntax/parser.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
 import { EXAMPLE_GROUPS, EXAMPLES } from './examples.ts';
 import { DEFAULTS, decodeHash, encodeHash, operators, readForm } from './input.ts';
-import type { FormValues } from './input.ts';
+import type { FormValues, Operators } from './input.ts';
 import { errorView, proseView } from './render.ts';
 import type { Context } from './render.ts';
 import { add, get, markSettings, show, showPart } from './results.ts';
@@ -156,13 +157,26 @@ get('base').addEventListener('change', () => {
 const BASE_NOTE: Record<FormValues['base'], string> = {
   classical: '',
   intuitionistic: 'Intuitionistic logic: Kripke models, in which what holds at a state holds at every later one.',
+  K3: 'K3: a sentence may be neither true nor false, and validity preserves truth.',
   LP: 'LP: a sentence may be true, false or both, and validity preserves truth.',
+  FDE: 'FDE: a sentence may be true, false, both or neither, and validity preserves truth.',
 };
 
 /** What the settings mean, in sentences. */
-function meaning(found: { modal: boolean; quantified: boolean }, v: FormValues): Child[] {
+function meaning(found: Operators, v: FormValues): Child[] {
+  const actual = found.actual ? ' @A: A is true at the actual world, w.' : '';
+  return [...settings(found, v), actual];
+}
+
+function settings(found: Operators, v: FormValues): Child[] {
   const free = 'names may denote what does not exist, quantifiers range over what does, and E!t says that t exists.';
   const base = BASE_NOTE[v.base];
+  if (v.base === 'intuitionistic' && found.modal) {
+    const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as FrameCondition);
+    const frame = v.logic === 'K' ? 'any relation' : frames(v.logic, chosen);
+    return [h('b', {}, `I${v.logic}`), ': intuitionistic modal logic (Fischer Servi, Simpson). States are ordered by ≤ and related by R, which is ', frame,
+      '; if x ≤ y and xRz, then yRu and z ≤ u for some u, and if xRy and y ≤ z, then x ≤ u and uRz for some u. □A holds at a state if every state that a later state sees has A; ◇A if a state it sees has A.'];
+  }
   if (v.base === 'intuitionistic') {
     if (!found.quantified) return [base];
     return [base, v.domains === 'constant'
@@ -182,21 +196,38 @@ function meaning(found: { modal: boolean; quantified: boolean }, v: FormValues):
   return [h('b', {}, v.logic), `${named}: ${frame}.`, follows(axioms().filter((box) => box.disabled)), domains, base && ` ${base}`];
 }
 
+/** Why intuitionistic logic cannot read the argument, as a title; '' if it can or the text cannot be read yet. */
+function intuitionisticProblem(): string {
+  try {
+    const why = unreadable('intuitionistic', parseArgument(argument.value));
+    return why ? why[0].toUpperCase() + why.slice(1) : '';
+  } catch {
+    return '';
+  }
+}
+
 /** The settings that matter to the argument, and what they mean. */
 function adjust(): void {
   const found = operators(argument.value);
   if (found) {
-    const intuitionistic = radio('base', 'intuitionistic');
-    intuitionistic.disabled = found.modal; // there is no intuitionistic modal logic here
-    intuitionistic.parentElement!.title = found.modal ? 'Not with modal operators' : BASES.intuitionistic;
-    if (found.modal && intuitionistic.checked) radio('base', 'classical').checked = true;
+    // Each choice that does not fit the argument is disabled, with the reason as its title.
+    const unfit: [HTMLInputElement, string, string][] = [
+      [radio('base', 'intuitionistic'), intuitionisticProblem(), 'classical'],
+      [radio('mode', 'global'), found.actual ? '@ is read at the actual world: local consequence' : '', 'local'],
+    ];
+    for (const [input, why, instead] of unfit) {
+      input.disabled = why !== '';
+      input.dataset.title ??= input.parentElement!.title; // the title it has when it fits
+      input.parentElement!.title = why || input.dataset.title;
+      if (why && input.checked) radio(input.name, instead).checked = true;
+    }
     get('modal').hidden = !argument.value.trim(); // the base matters to every argument
     get('modality').hidden = get('consequence').hidden = !found.modal;
     get('things').hidden = !found.quantified;
     domainChoices(found.modal ? 'modal' : values().base === 'intuitionistic' ? 'intuitionistic' : 'first-order');
   }
   implied();
-  show(get('meaning'), h('p', {}, ...meaning(found ?? { modal: false, quantified: false }, values())));
+  show(get('meaning'), h('p', {}, ...meaning(found ?? { modal: false, quantified: false, actual: false }, values())));
   mark(argument);
   copy.hidden = clear.hidden = !argument.value;
 }

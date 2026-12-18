@@ -1,6 +1,6 @@
 /** One query: valid, invalid with a checked countermodel, or unknown. */
 import type { FrameCondition } from '../logics.ts';
-import { hasQuantifier, isModal } from '../syntax/inspect.ts';
+import { hasActuality, hasQuantifier, isModal } from '../syntax/inspect.ts';
 import { prove } from '../tableau/prover.ts';
 import { DEFAULT_LIMITS } from '../tableau/types.ts';
 import type { Branch, Limits, Options, Result, TraceNode } from '../tableau/types.ts';
@@ -49,9 +49,16 @@ export function solve(query: Query, limits: Partial<Limits> = {}, trace = false)
   const accept = (branch: Branch) => isCountermodel(extractModel(branch, conditions), query);
   const options: Options = { conditions, global, domains };
   let reason = 'no verdict';
+  // The search makes the conclusion false at the actual world. With global consequence it may
+  // be false elsewhere only, so with @ a closed search proves nothing; countermodels still count.
+  const provable = !(global && [...premises, ...(conclusion ? [conclusion] : [])].some(hasActuality));
 
   const ordinary = (time: number, how: Options = {}): Verdict | null => {
     const result = prove(premises, conclusion, { ...options, trace, ...how, limits: { ...how.limits, ...limits, ms: time } });
+    if (result.status === 'closed' && !provable) {
+      reason = '@ with global consequence';
+      return null;
+    }
     if (result.status === 'closed') return trace ? { status: 'valid', trace: result.trace } : { status: 'valid' };
     if (result.status === 'unknown') reason = result.reason;
     return countermodel(result, query);

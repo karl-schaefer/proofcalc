@@ -17,8 +17,8 @@ export function svg(width: number, height: number, title: string, ...children: E
   }, h('title', {}, title), ...children);
 }
 
-export const line = ([x1, y1]: Point, [x2, y2]: Point): Element =>
-  h('line', { x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), stroke: 'currentColor' });
+export const line = ([x1, y1]: Point, [x2, y2]: Point, dashed = false): Element =>
+  h('line', { x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), stroke: 'currentColor', ...(dashed ? { 'stroke-dasharray': '4 3' } : {}) });
 
 export const text = (x: number, y: number, content: string): Element =>
   h('text', { x: n(x), y: n(y), 'text-anchor': 'middle' }, typeset(content));
@@ -69,26 +69,34 @@ function loop(at: Point, angle: number): Element[] {
   ];
 }
 
+/** The worlds with their arrows; in intuitionistic modal models R solid and ≤ dashed. */
 export function worldGraph(m: Model): Element {
   const positions = worldPositions(m.worlds);
   const arrows = new Set(m.access.map(([a, b]) => `${a},${b}`));
+  const order = new Set((m.order ?? []).map(([a, b]) => `${a},${b}`));
   const shapes: Element[] = [];
-  for (const [a, b] of m.access) {
+  const draw = ([a, b]: [number, number], kinds: Set<string>, dashed: boolean) => {
     const from = positions[a];
     if (a === b) {
       shapes.push(...loop(from.at, from.out));
-      continue;
+      return;
     }
     // A pair of opposite arrows is one line with two heads.
-    const both = arrows.has(`${b},${a}`);
-    if (both && a > b) continue;
+    const both = kinds.has(`${b},${a}`);
+    if (both && a > b) return;
     const to = positions[b];
     const angle = Math.atan2(to.at[1] - from.at[1], to.at[0] - from.at[0]);
-    const start: Point = [from.at[0] + RADIUS * Math.cos(angle), from.at[1] + RADIUS * Math.sin(angle)];
-    const end: Point = [to.at[0] - RADIUS * Math.cos(angle), to.at[1] - RADIUS * Math.sin(angle)];
-    shapes.push(line(start, end), head(end, angle));
+    // Where both relations join the same worlds, the two lines run side by side.
+    const shared = (dashed ? arrows : order).has(`${a},${b}`) || (dashed ? arrows : order).has(`${b},${a}`);
+    const side = shared ? (dashed ? -3.5 : 3.5) * (a < b ? 1 : -1) : 0;
+    const [ox, oy] = [-Math.sin(angle) * side, Math.cos(angle) * side];
+    const start: Point = [from.at[0] + RADIUS * Math.cos(angle) + ox, from.at[1] + RADIUS * Math.sin(angle) + oy];
+    const end: Point = [to.at[0] - RADIUS * Math.cos(angle) + ox, to.at[1] - RADIUS * Math.sin(angle) + oy];
+    shapes.push(line(start, end, dashed), head(end, angle));
     if (both) shapes.push(head(start, angle + Math.PI));
-  }
+  };
+  for (const pair of m.access) draw(pair, arrows, false);
+  for (const pair of m.order ?? []) draw(pair, order, true);
   const xs: number[] = [];
   const ys: number[] = [];
   positions.forEach(({ at, out }, w) => {
@@ -104,7 +112,7 @@ export function worldGraph(m: Model): Element {
     }
     if (atoms === '') return;
     // The atoms stand below, above or beside the world, wherever no arrow or loop is in the way.
-    const busy = m.access.flatMap(([a, b]) => {
+    const busy = [...m.access, ...(m.order ?? [])].flatMap(([a, b]) => {
       if (a !== w && b !== w) return [];
       if (a === b) return [out];
       const other = positions[a === w ? b : a].at;

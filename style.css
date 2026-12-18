@@ -9,7 +9,7 @@ header { display: flex; align-items: baseline; gap: 1.5rem; margin-bottom: 3.5re
 h1 { flex: 1; font-size: 1.1rem; letter-spacing: -0.01em; } h1, b, dt, legend, h2, thead th { font-weight: 600; }
 a, button, summary, label { cursor: pointer; text-decoration: none; background: none; }
 dd a, li a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; }
-:where(.progress, .steps, #verdict) button, #compare { padding: 0.3rem 0.85rem; border: 1px solid var(--line); font-size: 0.875rem; white-space: nowrap; }
+:where(.progress, .steps, #verdict, #model) button, #compare { padding: 0.3rem 0.85rem; border: 1px solid var(--line); font-size: 0.875rem; white-space: nowrap; }
 label[for] { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; }
 textarea { display: block; width: 100%; padding: 0.85rem 1rem 0.85rem 3rem; font-size: 1.2rem; line-height: 1.85; white-space: pre; overflow-x: auto; color: var(--accent); background: none; border: 1px solid var(--line); outline: none; resize: none; overflow-y: hidden; }
 .field { position: relative; } .gutter { position: absolute; inset: 0; pointer-events: none; } .gutter span { position: absolute; left: 0; width: 2rem; padding-top: 0.1rem; font-size: 0.72rem; line-height: 2.22rem; text-align: right; } .rule { position: absolute; left: 3rem; right: 1rem; border-top: 1px solid var(--muted); }
@@ -28,7 +28,7 @@ fieldset { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-item
 #logic { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 1px; max-width: 30rem; background: var(--line); border: 1px solid var(--line); } #logic label { grid-column: span 4; } #logic label:nth-child(n + 6) { grid-column: span 5; } #logic span { display: block; padding: 0.35rem 0 0.3rem; font-weight: 600; text-align: center; background: var(--bg); }
 #logic small { display: block; width: auto; margin: 0; font-size: 0.72rem; font-weight: 400; } #logic :checked + span { color: var(--bg); background: var(--accent); } #logic :disabled + span { color: var(--accent); background: var(--line); } #logic :checked + span small { color: inherit; }
 #meaning { padding: 0.7rem 0 0 7rem; border-top: 1px solid var(--line); font-size: 0.875rem; }
-.choice small { display: inline-block; width: 1ch; margin-left: 0.4rem; } .stale, button:disabled, [type="radio"]:disabled + span { opacity: 0.35; }
+.choice small { display: inline-block; width: 1ch; margin-left: 0.4rem; } #base small { display: none; } .stale, button:disabled, [type="radio"]:disabled + span { opacity: 0.35; }
 #results { margin-top: 2.5rem; } #results > :not(:empty), #help > * { margin-bottom: 2.5rem; }
 #analysis dl { display: grid; grid-template-columns: 11rem minmax(0, 1fr); border-bottom: 1px solid var(--line); } #analysis :is(dt, dd) { margin: 0; padding: 1rem 0; border-top: 1px solid var(--line); } #analysis dt { color: var(--muted); font-size: 0.875rem; } .answer { margin-bottom: 0; }
 .answer strong { display: block; margin-bottom: 0.3rem; font-size: 2.3rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }

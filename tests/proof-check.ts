@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import type { Formula, Term } from '../src/syntax/ast.ts';
+import { isActual } from '../src/syntax/ast.ts';
 import type { FrameCondition, Domains } from '../src/logics.ts';
 import type { TraceLine, TraceNode } from '../src/tableau/types.ts';
 
@@ -32,7 +33,7 @@ function instance(f: Formula, v: string, g: Formula): { term: Term | null } | nu
       case 'eq': return b.k === 'eq' && term(a.left, b.left) && term(a.right, b.right);
       case 'top': case 'bot': return true;
       case 'all': case 'ex': return (b.k === 'all' || b.k === 'ex') && a.v === b.v && (a.v === v ? same(a, b) : go(a.a, b.a));
-      case 'not': case 'box': case 'dia': return 'a' in b && go(a.a, b.a);
+      case 'not': case 'box': case 'dia': return 'a' in b && isActual(a) === isActual(b) && go(a.a, b.a);
       default: return 'b' in b && go(a.a, b.a) && go(a.b, b.b);
     }
   };
@@ -199,6 +200,10 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       return;
     }
     const signed = (h: Formula) => (positive ? h : not(h));
+    if (l.rule === '@') { // what is actually so holds at the actual world, world 0
+      assert.ok(isActual(inner) && l.world === 0 && same(f, signed((inner as { a: Formula }).a)), about);
+      return;
+    }
     if (l.world === a.world && inner.k !== 'box' && inner.k !== 'dia') {
       if (parts(g).some((h) => same(h, f))) return;
       if (alternatives(g)?.some((side) => side.some((h) => same(h, f)))) return; // checked at the branching
@@ -216,7 +221,7 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       }
       return;
     }
-    assert.ok(inner.k === 'box' || inner.k === 'dia', about);
+    assert.ok((inner.k === 'box' || inner.k === 'dia') && !isActual(inner), about);
     if ((inner.k === 'box') === positive) {
       assert.ok(universal || (b?.world === a.world && b.to === l.world), about);
       assert.ok(same(f, signed(inner.a)) || (conditions.includes('transitive') && same(f, g)), about);

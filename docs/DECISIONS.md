@@ -48,6 +48,14 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - `proof.ts` merges lines printed alike, completes citations, drops unused lines and renames constants and worlds. S5 trees omit accessibility, as textbooks do, except with global premises.
 - If the ordinary tree of an invalid argument never ends, that of the finite pass is shown and its rule explained; failing that, the beginning of the tree.
 
+## Logics added on request (December 2026)
+
+- K3 and FDE beside LP, by one reduction: p° marks where p is false (K3: ¬p ∧ p°, LP: ¬p ∨ p°, FDE: p°). Each is checked against its own semantics by brute force over small frames.
+- The actuality operator @: @A at any world puts A at world 0, which the search and the checker treat as actual. It rides on the □ node (`actual: true`) so that the frozen oracles keep compiling; the store gives it its own kind. With global consequence a closed search proves nothing (the conclusion might fail only at a non-actual world), so the answer is then unknown unless there is a countermodel, and the page offers local consequence only.
+- Intuitionistic modal logic is IK (Fischer Servi, Plotkin–Stirling, Simpson) plus frame conditions on R (IT, IS4, IS5, …), propositional. The prover has one relation, so the argument goes into first-order logic about states, with ≤, R, persistence, F1 and F2 as axioms (`Query.assume`). Proofs are those of the translation; models are read back with ≤ dashed and R solid. IS4's 4 axiom needs a witness of F2 and takes a few seconds. Quantified intuitionistic modal logic and @ in intuitionistic logic have no settled semantics here: unknown with a reason, and greyed out on the page.
+- Relevance logic was asked for and then withdrawn; FDE is its first-degree fragment.
+- LaTeX export: proofs as `forest` trees and models as sets, from the same text the page shows.
+
 ## Page
 
 - The design rules are in docs/spec/design.md, rewritten on request; the model was a plain monospace start page.

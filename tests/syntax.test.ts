@@ -109,7 +109,7 @@ test('syntax-15 error positions', () => {
     try { parseFormula(s); } catch (e) { return (e as SyntaxProblem).pos; }
     return -1;
   };
-  assert.equal(at('p ∧ @'), 4);
+  assert.equal(at('p ∧ §'), 4);
   assert.equal(at('p ∧'), 3);
   assert.equal(at('(p q)'), 3);
 });

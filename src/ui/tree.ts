@@ -3,6 +3,8 @@ import type { Tableau } from '../features/run.ts';
 import { estimate, justification, lastLine, linesOf, tableauList, tableauSvg } from './tableau-view.ts';
 import type { Measure } from './tableau-view.ts';
 import { details, h, toDom } from './vdom.ts';
+import { copyButton } from './clipboard.ts';
+import { tableauLatex } from './latex.ts';
 import type { Element as Markup } from './vdom.ts';
 
 /** Trees shrink this far before they scroll. */
@@ -28,7 +30,7 @@ export function showTree(area: HTMLElement, { root }: Tableau): void {
   const rules = naming.querySelector('input')!;
   const note = document.createElement('output');
   const controls = make<HTMLElement>(h('div', { class: 'steps' }));
-  controls.append(previous, slider, next, all, naming, note);
+  controls.append(previous, slider, next, all, naming, copyButton('LaTeX', () => tableauLatex(root), () => controls), note);
   area.append(view, controls, toDom(details('As text', tableauList(root)), document));
 
   // Set once the tree is on the page: the typeface is that of the stylesheet, the size that of its drawings.

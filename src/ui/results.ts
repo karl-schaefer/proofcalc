@@ -9,6 +9,8 @@ import { showOutline } from './outline.ts';
 import { analysisView, answerView, countermodelView, tableauSummary } from './render.ts';
 import type { Context } from './render.ts';
 import { showTree } from './tree.ts';
+import { copyButton } from './clipboard.ts';
+import { modelLatex } from './latex.ts';
 import { linesOf } from './tableau-view.ts';
 import { h, toDom } from './vdom.ts';
 import type { Child } from './vdom.ts';
@@ -72,6 +74,11 @@ function showAnswer(found: Results, context: Context, retry: (seconds: number) =
 export function showPart(part: Results, found: Results, context: Context, retry: (seconds: number) => void): void {
   if (part.validity) {
     show(modelArea, countermodelView(part.validity, context));
+    const { validity: v } = part;
+    if (v.status === 'invalid') {
+      const { premises, conclusion } = context.argument;
+      modelArea.append(copyButton('LaTeX', () => modelLatex(v.model, [...premises, conclusion])));
+    }
     show(treeArea);
   }
   if (part.validity || part.satisfiability) showAnswer(found, context, retry);

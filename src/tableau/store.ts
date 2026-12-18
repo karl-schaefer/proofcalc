@@ -1,5 +1,6 @@
 /** Hash-consed formulas and terms, so that equality is equality of ids. */
 import type { Formula, Term } from '../syntax/ast.ts';
+import { actually } from '../syntax/ast.ts';
 
 export interface TermNode {
   isVar: boolean;
@@ -8,7 +9,7 @@ export interface TermNode {
 }
 
 export interface Node {
-  k: Formula['k'];
+  k: Formula['k'] | 'act'; // act: @, true at a world if its part is true at world 0
   name: string; // predicate or bound variable
   args: number[]; // term ids (atom, eq)
   a: number;
@@ -38,7 +39,7 @@ export class Store {
     return id;
   }
 
-  node(k: Formula['k'], name = '', args: number[] = [], a = -1, b = -1): number {
+  node(k: Node['k'], name = '', args: number[] = [], a = -1, b = -1): number {
     // Formulas without terms are by far the most frequent; numbers make faster keys than strings.
     const ids = args.length > 0 ? this.#atomIds : (this.#nodeIds[k + name] ??= new Map<number | string, number>());
     const key = args.length > 0 ? `${k} ${name} ${args.join()}` : (a + 1) * 2 ** 26 + b + 1;
@@ -59,7 +60,7 @@ export class Store {
       case 'atom': return this.node('atom', f.name, f.args.map((t) => this.internTerm(t)));
       case 'eq': return this.node('eq', '', [this.internTerm(f.left), this.internTerm(f.right)]);
       case 'top': case 'bot': return this.node(f.k);
-      case 'not': case 'box': case 'dia': return this.node(f.k, '', [], this.intern(f.a));
+      case 'not': case 'box': case 'dia': return this.node(f.k !== 'not' && f.actual ? 'act' : f.k, '', [], this.intern(f.a));
       case 'all': case 'ex': return this.node(f.k, f.v, [], this.intern(f.a));
       default: return this.node(f.k, '', [], this.intern(f.a), this.intern(f.b));
     }
@@ -158,6 +159,7 @@ export class Store {
       case 'eq': return { k: 'eq', left: this.toTerm(n.args[0], rename), right: this.toTerm(n.args[1], rename) };
       case 'top': case 'bot': return { k: n.k };
       case 'not': case 'box': case 'dia': return { k: n.k, a: this.toFormula(n.a, rename) };
+      case 'act': return actually(this.toFormula(n.a, rename));
       case 'all': case 'ex': return { k: n.k, v: n.name, a: this.toFormula(n.a, rename) };
       default: return { k: n.k, a: this.toFormula(n.a, rename), b: this.toFormula(n.b, rename) };
     }

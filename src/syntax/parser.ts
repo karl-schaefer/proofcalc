@@ -1,4 +1,5 @@
 import type { Argument, Formula, Term } from './ast.ts';
+import { actually } from './ast.ts';
 import { SyntaxProblem, tokenize } from './lexer.ts';
 import type { Token, TokenType } from './lexer.ts';
 
@@ -83,6 +84,9 @@ class Parser {
       case 'not': case 'box': case 'dia':
         this.next();
         return { k: token.type, a: this.unary() };
+      case 'act':
+        this.next();
+        return actually(this.unary());
       case 'all': case 'ex':
         this.next();
         return this.quantified(token.type, false);

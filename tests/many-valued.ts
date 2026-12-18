@@ -1,4 +1,4 @@
-/** LP's own semantics: truth and falsity side by side, for checking the calculator's reduction. */
+/** The semantics of K3, LP and FDE: truth and falsity side by side, for checking the calculator's reduction. */
 import type { Formula, Term } from '../src/syntax/ast.ts';
 import type { Model } from '../src/model/model.ts';
 

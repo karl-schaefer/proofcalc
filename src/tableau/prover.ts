@@ -298,6 +298,7 @@ export class Prover {
         else { put(a, true, '¬→'); put(b, false, '¬→'); }
         break;
       case 'iff': s.beta.push({ w, key }); break;
+      case 'act': this.#put(s, 0, a, sign, '@', [number], dep); break; // world 0 is the actual world
       case 'box': case 'dia':
         if ((k === 'box') !== sign) {
           world.pi.push(key);

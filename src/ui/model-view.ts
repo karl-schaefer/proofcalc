@@ -17,18 +17,19 @@ export function isPropositional(formulas: Formula[]): boolean {
     && !formulas.some(speaksOfThings);
 }
 
-/** The value of a sentence letter at a world: true or false, and in LP also both. */
+/** The value of a sentence letter at a world: true or false, and in K3, LP and FDE also neither or both. */
 function truthValue(m: Model, name: string, w = 0): string {
   const at = (rows?: number[][]) => (rows ?? []).some((r) => r[0] === w);
   const yes = at(m.preds[name]);
   if (!m.anti) return String(yes);
-  return yes && at(m.anti[name]) ? 'both' : String(yes);
+  const no = at(m.anti[name]);
+  return yes && no ? 'both' : yes ? 'true' : no ? 'false' : 'neither';
 }
 
-/** A propositional structure: "p, r true; q false", in LP also "s both". */
+/** A propositional structure: "p, r true; q false", in K3, LP and FDE also "s both" or "t neither". */
 export function valuation(m: Model, formulas: Formula[]): Child[] {
   const names = [...signature(formulas).preds.keys()];
-  const parts = ['true', 'both', 'false'].map((value) => {
+  const parts = ['true', 'both', 'neither', 'false'].map((value) => {
     const some = names.filter((name) => truthValue(m, name) === value);
     return some.length === 0 ? [] : [...some.flatMap((name, i) => [...(i ? [', '] : []), math(name)]), ` ${value}`];
   }).filter((part) => part.length > 0);
@@ -77,8 +78,15 @@ export function modelView(m: Model, formulas: Formula[]): Element {
     const seen = m.access.filter(([a]) => a === w).map(([, b]) => b).sort((a, b) => a - b);
     return seen.length === 0 ? ['∅'] : seen.flatMap((b, i) => [...(i ? [', '] : []), math(worldName(b))]);
   };
-  return h('div', {}, scroll(worldGraph(m)), things,
-    table([...(m.persistent ? ['State', 'Next'] : ['World', 'Accessible']), ...(m.exists ? ['D(w)'] : []), ...columns.map(([name]) => math(name))], range(m.worlds).map((w) => [
-      math(worldName(w)), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...columns.map(([, cell]) => cell(w)),
+  const later = (w: number): Child[] => {
+    const next = (m.order ?? []).filter(([a]) => a === w).map(([, b]) => b).sort((a, b) => a - b);
+    return next.length === 0 ? ['∅'] : next.flatMap((b, i) => [...(i ? [', '] : []), math(worldName(b))]);
+  };
+  // Intuitionistic modal models have two relations: ≤ (dashed, its covering pairs) and R.
+  const heads = m.order ? ['State', 'Next (≤)', 'Sees (R)'] : m.persistent ? ['State', 'Next'] : ['World', 'Accessible'];
+  return h('div', {}, scroll(worldGraph(m)),
+    m.order ? h('p', { class: 'note' }, 'Dashed arrows: ≤, to the next states; solid arrows: R.') : null, things,
+    table([...heads, ...(m.exists ? ['D(w)'] : []), ...columns.map(([name]) => math(name))], range(m.worlds).map((w) => [
+      math(worldName(w)), ...(m.order ? [later(w)] : []), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...columns.map(([, cell]) => cell(w)),
     ])));
 }

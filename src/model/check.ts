@@ -33,8 +33,9 @@ function evaluator(m: Model): (f: Formula, w: number) => boolean {
       case 'or': return holds(f.a, w) || holds(f.b, w);
       case 'imp': return !holds(f.a, w) || holds(f.b, w);
       case 'iff': return holds(f.a, w) === holds(f.b, w);
-      case 'box': return successors[w].every((v) => holds(f.a, v));
-      case 'dia': return successors[w].some((v) => holds(f.a, v));
+      case 'box': case 'dia':
+        if (f.actual) return holds(f.a, 0); // world 0 is the actual world
+        return f.k === 'box' ? successors[w].every((v) => holds(f.a, v)) : successors[w].some((v) => holds(f.a, v));
       case 'all':
       case 'ex': {
         const outer = env.get(f.v);
