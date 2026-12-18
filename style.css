@@ -25,7 +25,7 @@ h1, b, .math, dt, .answer strong, textarea:focus, :is(a, button, summary, label)
 fieldset { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: baseline; padding: 0.7rem 0; border-top: 1px solid var(--line); } legend { float: left; }
 .choice { display: flex; flex-wrap: wrap; font-size: 0.875rem; } .choice input { position: absolute; opacity: 0; }
 [type="radio"] + span { display: block; margin-right: -1px; padding: 0.3rem 0.85rem; border: 1px solid var(--line); } [type="radio"]:checked + span { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-#logic { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; max-width: 30rem; background: var(--line); border: 1px solid var(--line); } #logic span { display: block; padding: 0.35rem 0 0.3rem; font-weight: 600; text-align: center; background: var(--bg); }
+#logic { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 1px; max-width: 30rem; background: var(--line); border: 1px solid var(--line); } #logic label { grid-column: span 4; } #logic label:nth-child(n + 6) { grid-column: span 5; } #logic span { display: block; padding: 0.35rem 0 0.3rem; font-weight: 600; text-align: center; background: var(--bg); }
 #logic small { display: block; width: auto; margin: 0; font-size: 0.68rem; font-weight: 400; } #logic :checked + span { color: var(--bg); background: var(--accent); } #logic :disabled + span { color: var(--accent); background: var(--line); } #logic :checked + span small { color: inherit; }
 #meaning { padding: 0.7rem 0 0 7rem; border-top: 1px solid var(--line); font-size: 0.875rem; }
 .choice small { display: inline-block; width: 1ch; margin-left: 0.4rem; } .stale, button:disabled { opacity: 0.35; }

@@ -5,8 +5,8 @@
  */
 import { EXISTS } from '../syntax/ast.ts';
 import type { Formula } from '../syntax/ast.ts';
-import type { Condition, Domains } from '../logics.ts';
-import { hasQuantifier, signature } from '../syntax/inspect.ts';
+import type { FrameCondition, Domains } from '../logics.ts';
+import { aboutExistence, signature } from '../syntax/inspect.ts';
 import { Relation } from './frame.ts';
 import { Guide } from './guide.ts';
 import { Lines } from './lines.ts';
@@ -38,10 +38,15 @@ export class Prover {
   domains: Domains;
   #premises: number[];
   #conclusion: number | null;
-  #conditions: Condition[];
+  #conditions: FrameCondition[];
   #global: boolean;
   #limits: Limits;
   #maxDomain: number | undefined;
+  #maxWorlds: number | undefined;
+  #convergent: boolean;
+  #connected: boolean;
+  #dense: boolean;
+  #functional: boolean;
   #accept: Options['accept'];
   #trace: TraceNode | undefined;
   /** All worlds but perhaps the first see each other; with an equivalence, the first as well. */
@@ -65,20 +70,24 @@ export class Prover {
     const { funcs } = signature(formulas);
     this.functions = [...funcs.values()].some((arity) => arity > 0);
     this.#reserved = new Set(funcs.keys());
-    this.domains = formulas.some(hasQuantifier) ? options.domains ?? 'constant' : 'constant';
+    this.domains = formulas.some(aboutExistence) ? options.domains ?? 'constant' : 'constant';
     this.#premises = premises.map((p) => this.store.intern(p));
     this.#conclusion = conclusion && this.store.intern(conclusion);
     this.#conditions = options.conditions ?? [];
     this.#global = options.global ?? false;
     this.#limits = { ...DEFAULT_LIMITS, ...options.limits };
     this.#maxDomain = options.maxDomain;
+    this.#maxWorlds = options.maxWorlds;
     this.#accept = options.accept;
     this.#trace = options.trace ? { lines: [], children: [], status: 'unfinished' } : undefined;
 
-    const has = (c: Condition) => this.#conditions.includes(c);
+    const has = (c: FrameCondition) => this.#conditions.includes(c);
     this.#cluster = has('euclidean') || (has('symmetric') && has('transitive'));
     this.#equivalence = this.#cluster && has('reflexive');
-    this.#blocking = !this.#cluster && (has('transitive') || (this.#global && premises.length > 0));
+    [this.#convergent, this.#connected, this.#dense, this.#functional] = (['convergent', 'connected', 'dense', 'functional'] as const).map(has);
+    // Rules that make worlds need blocking to end; the finite pass ends because worlds are few.
+    this.#blocking = !this.#cluster && options.maxWorlds === undefined
+      && (has('transitive') || (this.#global && premises.length > 0) || this.#convergent || this.#dense);
     this.#equalityBlocking = has('symmetric') || this.domains === 'shrinking';
 
     this.#guide = options.guided ? new Guide(this) : null;
@@ -201,6 +210,7 @@ export class Prover {
       for (const key of world.pi) if (!this.worldWitnessed(s, blocked, w, key)) tasks.push({ t: 'world', w, key });
       if (this.#needsSuccessor(s, blocked, w)) tasks.push({ t: 'serial', w });
     });
+    if (this.#convergent || this.#connected || this.#dense) tasks.push(...this.#frameTasks(s, blocked));
     // Something exists at every world: universal lines need at least one term.
     const awaited = (w?: number) => tasks.some((t) => t.t === 'exists' && (w === undefined || t.w === w));
     if (this.domains === 'constant') {
@@ -245,7 +255,14 @@ export class Prover {
   }
 
   /** Writes a line and applies the rules that need no choice. */
-  #write(s: State, { w, key, rule, from, dep }: Pending): void {
+  #write(s: State, pending: Pending): void {
+    let { w, dep } = pending;
+    const { key, rule, from } = pending;
+    const live = s.relation.find(w);
+    if (live !== w) { // the world has been identified with an older one
+      dep |= s.relation.findDep(w);
+      w = live;
+    }
     if (this.lines.has(w, key)) return;
     this.#written++;
     if (++s.count > this.#limits.lines) throw new BranchLimit('line limit reached');
@@ -282,8 +299,10 @@ export class Prover {
         break;
       case 'iff': s.beta.push({ w, key }); break;
       case 'box': case 'dia':
-        if ((k === 'box') !== sign) world.pi.push(key);
-        else {
+        if ((k === 'box') !== sign) {
+          world.pi.push(key);
+          if (this.#functional) for (const v of s.relation.succ[w]) this.#single(s, w, key, v);
+        } else {
           world.nu.push(key);
           for (const v of s.relation.succ[w]) this.#necessary(s, w, key, v);
         }
@@ -293,12 +312,16 @@ export class Prover {
         else s.gamma.push({ w, key, done: [] });
         break;
       case 'atom':
-        if (name !== EXISTS) s.addLiteral({ w, id, sign, dep });
-        else {
+        if (name === EXISTS && this.domains === 'constant') {
+          if (!sign) s.clash = dep; // with constant domains everything exists
+          break;
+        }
+        if (name === EXISTS && sign) {
           world.here.push(args[0]);
           if (this.domains === 'growing') for (const v of s.relation.succ[w]) this.#inherit(s, w, args[0], v);
           if (this.domains === 'shrinking') for (const v of s.relation.pred[w]) this.#inherit(s, w, args[0], v);
         }
+        s.addLiteral({ w, id, sign, dep });
         break;
       case 'eq':
         if (sign) s.addEquation(args[0], args[1], dep);
@@ -320,17 +343,34 @@ export class Prover {
 
   /** Why one world sees the other. */
   #between(s: State, w: number, v: number): Deps {
-    return s.worlds[w].dep | s.worlds[v].dep | s.clusterDep;
+    return s.worlds[w].dep | s.worlds[v].dep | s.clusterDep | s.relation.dep(w, v);
+  }
+
+  /** The line of the arrow from w to v; -1 without a trace. */
+  #arrowLine(s: State, w: number, v: number): number {
+    return s.arrowLines.get(`${w},${v}`) ?? -1;
   }
 
   /** Records new arrows, of which all but the first follow from the frame rules, and what they transmit. */
-  #arrows(s: State, added: [number, number][], rule: string, from: number[]): void {
+  #arrows(s: State, added: [number, number][], rule: string, from: number[]): number {
+    let first = -1;
     added.forEach(([x, y], i) => {
-      this.#record(s, { world: x, to: y, rule: i === 0 ? rule : 'frame rule', from, dep: this.#between(s, x, y) });
+      const id = this.#record(s, { world: x, to: y, rule: i === 0 ? rule : 'frame rule', from, dep: this.#between(s, x, y) });
+      if (s.node) s.arrowLines.set(`${x},${y}`, id);
+      if (i === 0) first = id;
       for (const key of s.worlds[x].nu) this.#necessary(s, x, key, y);
+      if (this.#functional) for (const key of s.worlds[x].pi) this.#single(s, x, key, y);
       if (this.domains === 'growing') for (const t of s.worlds[x].here) this.#inherit(s, x, t, y);
       if (this.domains === 'shrinking') for (const t of s.worlds[y].here) this.#inherit(s, y, t, x);
     });
+    return first;
+  }
+
+  /** CD: a world sees at most one world, so what is possible there is true at each world it sees. */
+  #single(s: State, w: number, key: number, v: number): void {
+    const { k, a } = this.store.nodes[idOf(key)];
+    const from = [this.#number(w, key), this.#arrowLine(s, w, v)];
+    this.#put(s, v, a, signOf(key), k === 'dia' ? '◇ (CD)' : '¬□ (CD)', from, this.#dep(w, key) | this.#between(s, w, v));
   }
 
   /** What the necessity `key` at w says about v, which w sees. */
@@ -351,10 +391,13 @@ export class Prover {
 
   /** For each world what blocks it: then the model needs no successors of its own for it. */
   blockers(s: State): Blocked[] {
-    const result: Blocked[] = s.worlds.map(() => null);
+    // A world identified with an older one is that world.
+    const result: Blocked[] = s.worlds.map((_, w) => (s.relation.find(w) === w ? null : s.relation.find(w)));
     if (!this.#blocking) return result;
     for (let w = 1; w < s.worlds.length; w++) {
-      const { keys, parent } = s.worlds[w];
+      if (result[w] !== null) continue;
+      const { keys } = s.worlds[w];
+      const parent = s.relation.find(s.worlds[w].parent);
       if (result[parent] !== null) {
         result[w] = 'indirect';
         continue;
@@ -369,6 +412,39 @@ export class Prover {
       }
     }
     return result;
+  }
+
+  /**
+   * What the frame rules .2, .3 and C4 still ask for. The rules that make worlds are applied
+   * only where a necessity would hold there, except in the finite pass: elsewhere the new
+   * world would make no line false, and the countermodel is checked anyway.
+   */
+  #frameTasks(s: State, blocked: Blocked[]): Task[] {
+    const tasks: Task[] = [];
+    const { succ } = s.relation;
+    const all = this.#maxWorlds !== undefined;
+    s.worlds.forEach(({ nu }, w) => {
+      if (blocked[w] !== null) return;
+      const next = [...succ[w]].filter((v) => blocked[v] === null);
+      next.forEach((u, i) => next.slice(i).forEach((v) => {
+        if (this.#convergent && (all || s.worlds[u].nu.length + s.worlds[v].nu.length > 0) && !this.#common(s, u, v)) {
+          tasks.push({ t: 'converge', w, u, v });
+        }
+        if (this.#connected && u !== v && !succ[u].has(v) && !succ[v].has(u)) tasks.push({ t: 'connect', w, u, v });
+      }));
+      if (this.#dense && (all || nu.length > 0)) for (const v of next) if (!this.#intermediate(s, w, v)) tasks.push({ t: 'dense', w, v });
+    });
+    return tasks;
+  }
+
+  #common(s: State, u: number, v: number): boolean {
+    for (const x of s.relation.succ[u]) if (s.relation.succ[v].has(x)) return true;
+    return false;
+  }
+
+  #intermediate(s: State, w: number, v: number): boolean {
+    for (const u of s.relation.succ[w]) if (s.relation.succ[u].has(v)) return true;
+    return false;
   }
 
   worldWitnessed(s: State, blocked: Blocked[], w: number, key: number): boolean {
@@ -470,7 +546,8 @@ export class Prover {
     switch (task.t) {
       case 'split': this.#split(s, task.beta); break;
       case 'settle': this.#settle(s); break;
-      case 'all': this.#instantiate(s, task.w, task.key, task.terms); break;
+      case 'all': if (s.relation.find(task.w) === task.w) this.#instantiate(s, task.w, task.key, task.terms); break;
+      case 'converge': case 'connect': case 'dense': this.#frame(s, task); break;
       default: {
         // Since the task was set, the world may have been blocked or the witness found.
         const blocked = this.blockers(s);
@@ -484,6 +561,98 @@ export class Prover {
         } else if (!this.termWitnessed(s, task.w, task.key)) this.#exemplify(s, task.w, task.key);
       }
     }
+  }
+
+  /** Applies a frame rule if it is still needed. */
+  #frame(s: State, task: Extract<Task, { t: 'converge' | 'connect' | 'dense' }>): void {
+    const { succ } = s.relation;
+    const { w } = task;
+    const blocked = this.blockers(s);
+    const fit = (x: number) => blocked[x] === null && succ[w].has(x);
+    if (blocked[w] !== null) return;
+    if (task.t === 'dense') {
+      if (fit(task.v) && !this.#intermediate(s, w, task.v)) this.#densify(s, w, task.v);
+      return;
+    }
+    const { u, v } = task;
+    if (!fit(u) || !fit(v)) return;
+    if (task.t === 'converge') {
+      if (!this.#common(s, u, v)) this.#converge(s, w, u, v);
+    } else if (!succ[u].has(v) && !succ[v].has(u)) this.#connect(s, w, u, v);
+  }
+
+  /**
+   * A world for a rule that needs one: a new one, or in the finite pass also any old one,
+   * each on its own branch.
+   */
+  #reach(s: State, parent: number, dep: Deps, use: (s: State, v: number, extra: Deps) => void): void {
+    if (this.#maxWorlds === undefined) {
+      use(s, this.#newWorld(s, parent, dep), 0n); // the arrows to a new world depend on what the world does
+      return;
+    }
+    const live = s.worlds.flatMap((_, w) => (s.relation.find(w) === w ? [w] : []));
+    const choices = live.length < this.#maxWorlds ? [...live, null] : live;
+    const node = s.node;
+    const states = s.split(choices.length);
+    this.#points.add(dep, states, node);
+    states.forEach((state, i) => {
+      const choice = choices[i];
+      if (choice === null) use(state, this.#newWorld(state, parent, dep | state.bit), 0n);
+      else use(state, choice, dep | state.bit);
+    });
+  }
+
+  /** .2: two worlds that w sees both see some world. */
+  #converge(s: State, w: number, u: number, v: number): void {
+    const from = [this.#arrowLine(s, w, u), this.#arrowLine(s, w, v)];
+    this.#reach(s, u, this.#between(s, w, u) | this.#between(s, w, v), (state, x, extra) => {
+      const ux = this.#arrows(state, state.relation.add(u, x, extra), '.2', from);
+      this.#arrows(state, state.relation.add(v, x, extra), '.2', [...from, ux]);
+    });
+  }
+
+  /** C4: between w and a world it sees lies a world. */
+  #densify(s: State, w: number, v: number): void {
+    const from = [this.#arrowLine(s, w, v)];
+    this.#reach(s, w, this.#between(s, w, v), (state, x, extra) => {
+      const wx = this.#arrows(state, state.relation.add(w, x, extra), 'C4', from);
+      this.#arrows(state, state.relation.add(x, v, extra), 'C4', [...from, wx]);
+    });
+  }
+
+  /** .3: of two worlds that w sees, one sees the other, or they are the same; with reflexivity the last is included in the others. */
+  #connect(s: State, w: number, u: number, v: number): void {
+    const from = [this.#arrowLine(s, w, u), this.#arrowLine(s, w, v)];
+    const dep = this.#between(s, w, u) | this.#between(s, w, v);
+    const sides = this.#conditions.includes('reflexive') ? ['uv', 'vu'] : ['uv', 'same', 'vu'];
+    const node = s.node;
+    const states = s.split(sides.length);
+    this.#points.add(dep, states, node);
+    states.forEach((state, i) => {
+      if (sides[i] === 'same') this.#identify(state, Math.min(u, v), Math.max(u, v), from, dep | state.bit);
+      else {
+        const [x, y] = sides[i] === 'uv' ? [u, v] : [v, u];
+        this.#arrows(state, state.relation.add(x, y, dep | state.bit), '.3', from);
+      }
+    });
+  }
+
+  /** The younger world becomes the older: its arrows and lines go over to it. */
+  #identify(s: State, keep: number, gone: number, from: number[], dep: Deps): void {
+    const id = this.#record(s, { world: keep, equal: gone, rule: '.3', from, dep });
+    for (const moved of s.relation.merge(keep, gone, dep)) {
+      const [[a, b], [c, d]] = [moved.was, moved.now];
+      this.#arrows(s, s.relation.add(c, d, moved.dep), '=', [id, this.#arrowLine(s, a, b)]);
+    }
+    const world = s.worlds[gone];
+    for (const key of world.keys) this.#put(s, keep, idOf(key), signOf(key), '=', [id, this.#number(gone, key)], this.#dep(gone, key) | dep);
+    world.nu = [];
+    world.pi = [];
+    world.delta = [];
+    world.here = [];
+    s.beta = s.beta.filter((b) => b.w !== gone);
+    s.gamma = s.gamma.filter((g) => g.w !== gone);
+    if (s.then?.t === 'all' && s.then.w === gone) s.then = null;
   }
 
   #split(s: State, beta: number): void {
@@ -520,16 +689,19 @@ export class Prover {
   /** Gives a world a successor: one of which the possibility `key` is true, or just any. */
   #succeed(s: State, w: number, key?: number): void {
     if (key === undefined) {
-      const v = this.#newWorld(s, w, s.worlds[w].dep);
-      this.#arrows(s, s.relation.add(w, v), 'serial', []);
+      this.#reach(s, w, s.worlds[w].dep, (state, v, extra) => this.#arrows(state, state.relation.add(w, v, extra), 'serial', []));
       return;
     }
     const { k, a } = this.store.nodes[idOf(key)];
     const symbol = k === 'dia' ? '◇' : '¬□';
     const from = [this.#number(w, key)];
-    const v = this.#newWorld(s, w, this.#dep(w, key) | s.worlds[w].dep);
-    this.#arrows(s, s.relation.add(w, v), symbol, from);
-    this.#put(s, v, a, signOf(key), symbol, from, s.worlds[v].dep);
+    const dep = this.#dep(w, key) | s.worlds[w].dep;
+    this.#reach(s, w, dep, (state, v, extra) => {
+      this.#arrows(state, state.relation.add(w, v, extra), symbol, from);
+      // In the finite pass the line depends on the choice of the world, even if the arrow was there before.
+      const old = this.#maxWorlds !== undefined;
+      this.#put(state, v, a, signOf(key), symbol, from, old ? dep | extra | this.#between(state, w, v) : state.worlds[v].dep);
+    });
   }
 
   /** Something exists at every world. */

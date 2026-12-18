@@ -5,6 +5,7 @@
 import { present, universal } from '../src/features/proof.ts';
 import { solve } from '../src/features/solve.ts';
 import { DOMAIN_NAMES, LOGIC_NAMES, LOGICS } from '../src/logics.ts';
+import type { Condition } from '../src/logics.ts';
 import type { Query } from '../src/model/check.ts';
 import type { Formula } from '../src/syntax/ast.ts';
 import { showArgument } from '../src/syntax/print.ts';
@@ -56,7 +57,7 @@ function* faults(query: ReturnType<typeof randomQuery>): Generator<string> {
   }
   if ('model' in rest && domains === 'constant') {
     count('models checked by the oracle');
-    if (!refutes(rest.model, premises, conclusion, conditions, global)) yield 'the oracle rejects the countermodel';
+    if (!refutes(rest.model, premises, conclusion, conditions as Condition[], global)) yield 'the oracle rejects the countermodel';
   }
   // These arguments are too easy for `solve` to need the guided search.
   const guided = prove(premises, conclusion, { conditions, global, domains, guided: true, trace: true, limits: { ms: 100 } });
@@ -68,7 +69,7 @@ function* faults(query: ReturnType<typeof randomQuery>): Generator<string> {
   if (domains !== 'constant') return;
   let found = null;
   try {
-    found = findFiniteCountermodel(premises, conclusion, conditions, { maxWorlds: 2, maxDomain: 2, global, maxBits: 11 });
+    found = findFiniteCountermodel(premises, conclusion, conditions as Condition[], { maxWorlds: 2, maxDomain: 2, global, maxBits: 11 });
     count('searched for countermodels by brute force');
   } catch { /* too many interpretations to enumerate */ }
   if (found) yield 'valid, but brute force finds a countermodel';

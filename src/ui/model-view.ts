@@ -1,5 +1,6 @@
 /** Countermodels in words, drawings and tables. */
 import type { Formula } from '../syntax/ast.ts';
+import { EXISTS } from '../syntax/ast.ts';
 import { hasIdentity, hasQuantifier, isModal, signature } from '../syntax/inspect.ts';
 import type { Model } from '../model/model.ts';
 import { worldGraph } from './graph.ts';
@@ -10,7 +11,8 @@ import type { Child, Element } from './vdom.ts';
 const speaksOfThings = (f: Formula) => hasQuantifier(f) || hasIdentity(f);
 
 export function isPropositional(formulas: Formula[]): boolean {
-  const { preds, funcs } = signature(formulas);
+  const { funcs } = signature(formulas);
+  const preds = new Map([...signature(formulas).preds].filter(([name]) => name !== EXISTS)); // E! is the domain of the world
   return !isModal(formulas) && funcs.size === 0 && [...preds.values()].every((arity) => arity === 0)
     && !formulas.some(speaksOfThings);
 }
@@ -50,6 +52,8 @@ export function modelView(m: Model, formulas: Formula[]): Element {
   if (funcs.size > 0 || [...preds.values()].some((arity) => arity > 0) || formulas.some(speaksOfThings)) {
     rows.push(['D', braces(range(m.domain)) + (modal && !m.exists ? ' at every world' : '')]);
   }
+  // Free logic: names may denote what does not exist; the quantifiers range over what does.
+  if (!modal && m.exists) rows.push([math(EXISTS), braces(m.exists[0])]);
   for (const [name, arity] of funcs) {
     const all = tuples(arity);
     const shown = all.slice(0, MAX_VALUES).map((t) => (arity === 0 ? '' : `${tuple(t)} ↦ `) + value(name, t));

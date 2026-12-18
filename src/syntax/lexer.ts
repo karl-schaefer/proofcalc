@@ -80,6 +80,11 @@ export function tokenize(source: string): Token[] {
       pos += word.length + 1;
       continue;
     }
+    if (rest.startsWith('E!') && rest[2] !== '=') { // the existence predicate of free logic
+      push('name', 'E!', pos);
+      pos += 2;
+      continue;
+    }
     const letters = LETTERS.exec(rest)?.[0];
     if (letters !== undefined) {
       // Keywords only at the start of a word, so that Rall is R, a, l, l.

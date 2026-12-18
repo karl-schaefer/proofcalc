@@ -1,6 +1,6 @@
 /** Other ways to ask the same question; the answers must not differ. */
 import type { Query } from '../src/model/check.ts';
-import type { Condition, Domains } from '../src/logics.ts';
+import type { Domains, FrameCondition } from '../src/logics.ts';
 import type { Formula, Term } from '../src/syntax/ast.ts';
 import { signature } from '../src/syntax/inspect.ts';
 
@@ -42,12 +42,20 @@ const world = (w: string) => atom('World', x(w));
 const sees = (w: string, v: string) => atom('Sees', x(w), x(v));
 const exists = (w: Term, t: Term) => atom('Exists', w, t);
 
-const FRAME: Record<Condition, Formula> = {
+const or = (a: Formula, b: Formula): Formula => ({ k: 'or', a, b });
+const ex = (v: string, a: Formula): Formula => ({ k: 'ex', v, a });
+const same = (a: string, b: string): Formula => ({ k: 'eq', left: x(a), right: x(b) });
+
+const FRAME: Record<FrameCondition, Formula> = {
   reflexive: all(['w'], imp(world('w'), sees('w', 'w'))),
   serial: all(['w'], imp(world('w'), { k: 'ex', v: 'v', a: sees('w', 'v') })),
   symmetric: all(['w', 'v'], imp(sees('w', 'v'), sees('v', 'w'))),
   transitive: all(['w', 'v', 'u'], imp(and(sees('w', 'v'), sees('v', 'u')), sees('w', 'u'))),
   euclidean: all(['w', 'v', 'u'], imp(and(sees('w', 'v'), sees('w', 'u')), sees('v', 'u'))),
+  convergent: all(['w', 'v', 'u'], imp(and(sees('w', 'v'), sees('w', 'u')), ex('z', and(sees('v', 'z'), sees('u', 'z'))))),
+  connected: all(['w', 'v', 'u'], imp(and(sees('w', 'v'), sees('w', 'u')), or(sees('v', 'u'), or(same('v', 'u'), sees('u', 'v'))))),
+  functional: all(['w', 'v', 'u'], imp(and(sees('w', 'v'), sees('w', 'u')), same('v', 'u'))),
+  dense: all(['w', 'v'], imp(sees('w', 'v'), ex('u', and(sees('w', 'u'), sees('u', 'v'))))),
 };
 const inherit = (from: string, to: string) =>
   all(['w', 'v', 'y'], imp(and(sees('w', 'v'), exists(x(from), x('y'))), exists(x(to), x('y'))));

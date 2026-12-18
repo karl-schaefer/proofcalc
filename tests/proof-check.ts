@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import type { Formula, Term } from '../src/syntax/ast.ts';
-import type { Condition, Domains } from '../src/logics.ts';
+import type { FrameCondition, Domains } from '../src/logics.ts';
 import type { TraceLine, TraceNode } from '../src/tableau/types.ts';
 
 const not = (a: Formula): Formula => ({ k: 'not', a });
@@ -59,9 +59,11 @@ const parts = (f: Formula): Formula[] => {
   return g.k === 'imp' ? [g.a, not(g.b)] : [];
 };
 
-function contradictory(path: TraceLine[]): boolean {
+function contradictory(path: TraceLine[], domains: Domains): boolean {
   const lines = path.filter((l) => l.formula).map((l) => ({ w: l.world, f: read(l) }));
   if (lines.some(({ f }) => f.k === 'bot' || (f.k === 'not' && f.a.k === 'top'))) return true;
+  // With constant domains everything exists.
+  if (domains === 'constant' && lines.some(({ f }) => f.k === 'not' && f.a.k === 'atom' && f.a.name === 'E!')) return true;
   // Equalities by rewriting to a fixpoint over all pairs of terms that occur.
   const terms = new Map<string, Term>();
   const add = (t: Term) => { terms.set(JSON.stringify(t), t); if (t.k === 'fn') t.args.forEach(add); };
@@ -95,7 +97,7 @@ function contradictory(path: TraceLine[]): boolean {
   });
 }
 
-export interface Given { premises: Formula[]; conclusion: Formula; conditions: Condition[]; global: boolean; universal: boolean; domains?: Domains }
+export interface Given { premises: Formula[]; conclusion: Formula; conditions: FrameCondition[]; global: boolean; universal: boolean; domains?: Domains }
 
 export function checkProof(root: TraceNode, given: Given, closed = true): void {
   const { premises, conclusion, conditions, global, universal, domains = 'constant' } = given;
@@ -106,13 +108,41 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
     const cited = l.from.map((id) => path.find((p) => p.id === id));
     assert.ok(cited.every(Boolean), `${about} cites a line not above it`);
     const [a, b] = cited as TraceLine[];
-    const worldIsNew = (w: number) => !path.some((p) => p.world === w || p.to === w);
+    const worldIsNew = (w: number) => !path.some((p) => p.world === w || p.to === w || p.equal === w);
+    const has = (c: FrameCondition) => conditions.includes(c);
+    const arrow = (p: TraceLine | undefined, x: number, y: number) => p?.to === y && p.world === x;
+    /** Two arrows from one world, as the rules .2 and .3 need them. */
+    const fork = a?.to !== undefined && b?.to !== undefined && a.world === b.world;
+    if (l.equal !== undefined) { // one side of a branching by .3, checked there
+      assert.ok(has('connected') && l.rule === '.3' && fork && [a.to, b.to].sort().join() === [l.world, l.equal].sort().join(), about);
+      return;
+    }
+    if (l.to !== undefined && l.rule === '=') { // an arrow of a world identified with another
+      const map = (w: number) => (w === a.equal ? a.world : w);
+      assert.ok(a.equal !== undefined && b.to !== undefined && l.world === map(b.world) && l.to === map(b.to), about);
+      return;
+    }
+    if (l.to !== undefined && l.rule === '.3') {
+      assert.ok(has('connected') && fork && [a.to, b.to].sort().join() === [l.world, l.to].sort().join(), about);
+      return;
+    }
+    if (l.to !== undefined && l.rule === '.2') {
+      const c = cited[2];
+      const first = l.world === a.to && worldIsNew(l.to);
+      const second = l.world === b.to && arrow(c, a.to!, l.to);
+      assert.ok(has('convergent') && fork && (first || second), about);
+      return;
+    }
+    if (l.to !== undefined && l.rule === 'C4') {
+      const first = a.to !== undefined && l.world === a.world && worldIsNew(l.to);
+      const second = a.to !== undefined && arrow(b, a.world, l.world) && l.to === a.to;
+      assert.ok(has('dense') && (first || second), about);
+      return;
+    }
     if (l.to !== undefined) {
-      const arrow = (p: TraceLine | undefined, x: number, y: number) => p?.to === y && p.world === x;
       const { world: x, to: y } = l;
       const witness = a?.formula && a.world === x && worldIsNew(y)
         && (read(a).k === 'dia' || (read(a).k === 'not' && (read(a) as { a: Formula }).a.k === 'box'));
-      const has = (c: Condition) => conditions.includes(c);
       const frame = (has('reflexive') && x === y) || (has('serial') && worldIsNew(y) && l.rule === 'serial')
         || (has('symmetric') && arrow(a, y, x))
         || (has('transitive') && a?.world === x && arrow(b, a.to!, y))
@@ -131,6 +161,17 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       assert.ok(domains !== 'varying' && same(read(a), f) && (universal || (b?.world === x && b.to === y)), about);
       return;
     }
+    if (l.rule === '=') { // a line of a world identified with another
+      assert.ok(a.equal !== undefined && b?.formula && b.world === a.equal && l.world === a.world && same(read(b), f), about);
+      return;
+    }
+    if (l.rule === '◇ (CD)' || l.rule === '¬□ (CD)') { // what is possible is true at the one world seen
+      const g = read(a);
+      const inner = g.k === 'not' ? g.a : g;
+      const body = g.k === 'not' && inner.k === 'box' ? not(inner.a) : inner.k === 'dia' && g.k !== 'not' ? inner.a : null;
+      assert.ok(has('functional') && body && same(body, f) && arrow(b, a.world, l.world), about);
+      return;
+    }
     if (l.from.length === 0) {
       const start = l.world === 0 || global;
       assert.ok((start && premises.some((p) => same(p, f))) || (l.world === 0 && same(f, not(conclusion))), about);
@@ -146,7 +187,13 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
     const g = read(a);
     const inner = g.k === 'not' ? g.a : g;
     const positive = g.k !== 'not';
-    if (thing) { // the first of the two lines a witness rule writes
+    /** E!t from ∃x E!t: an instance of a quantifier that binds nothing, not the line that t exists. */
+    const vacuous = (): boolean => {
+      const h = read(a);
+      const q = h.k === 'not' ? h.a : h;
+      return (q.k === 'ex' || q.k === 'all') && instance(h.k === 'not' ? not(q.a) : q.a, q.v, f)?.term === null;
+    };
+    if (thing && (l.rule === '∃' || l.rule === '¬∀') && !vacuous()) { // the first of the two lines a witness rule writes
       assert.ok(l.world === a.world && (inner.k === 'ex') === positive && (inner.k === 'ex' || inner.k === 'all'), about);
       assert.ok(isNamed(g, thing) || (thing.k === 'fn' && !constantsIn([premises, conclusion, path]).has(thing.name)), about);
       return;
@@ -186,10 +233,18 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
       path.push(l);
     }
     if (node.children.length === 0) {
-      if (closed) assert.ok(contradictory(path), `a branch ending in line ${path.at(-1)?.id} is not closed`);
+      if (closed) assert.ok(contradictory(path, domains), `a branch ending in line ${path.at(-1)?.id} is not closed`);
       return;
     }
-    if (closed) {
+    const firsts = node.children.map((c) => c.lines[0]);
+    if (closed && firsts[0].rule === '.3') { // uRv | vRu, and u = v unless reflexive
+      const [a, b] = firsts[0].from.map((id) => path.find((p) => p.id === id)!);
+      const [u, v] = [a.to!, b.to!];
+      const sides = [`${u}R${v}`, `${v}R${u}`, ...(conditions.includes('reflexive') ? [] : [`${Math.min(u, v)}=${Math.max(u, v)}`])];
+      const shown = firsts.map((l) => (l.equal !== undefined ? `${l.world}=${l.equal}` : `${l.world}R${l.to}`));
+      assert.ok(firsts.every((l) => l.rule === '.3' && l.from.join() === firsts[0].from.join()), 'branching by .3');
+      assert.deepEqual([...shown].sort(), [...sides].sort(), 'branching by .3');
+    } else if (closed) {
       const source = path.find((l) => l.id === node.children[0].lines[0].from[0])!;
       const sides = alternatives(read(source))!;
       assert.equal(node.children.length, sides.length);

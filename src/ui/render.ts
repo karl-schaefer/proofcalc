@@ -23,7 +23,8 @@ export interface Context extends Request {
 
 const p = (...content: (Child | Child[] | null)[]) => h('p', {}, ...content);
 const formulasOf = ({ argument: { premises, conclusion } }: Context): Formula[] => [...premises, conclusion];
-const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}` : '');
+const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}`
+  : domainsMatter(c.argument) && c.domains && c.domains !== 'constant' ? ' in free logic' : '');
 const withDomains = (d?: Domains) => (d && d !== 'constant' ? ` with ${d} domains` : '');
 const WORD = { valid: 'Valid', invalid: 'Invalid', unknown: 'Unknown' };
 /** In propositional logic a model is a structure that makes formulas true or false. */
@@ -64,7 +65,7 @@ export const countermodelView = (v: Verdict, c: Context): Element | null =>
 /** What the drawn tree is, where that is not obvious. */
 export function tableauSummary(t: Tableau, v?: Verdict): string {
   const exists = linesOf(t.root).some((l) => l.formula?.k === 'atom' && l.formula.name === EXISTS);
-  const notes = [exists ? 'E!a: a exists at the world.' : '', t.universal ? 'Universal accessibility (S5) is left implicit.' : ''].filter(Boolean).join(' ');
+  const notes = [exists ? `E!a: a exists${linesOf(t.root).some((l) => l.world > 0 || l.to !== undefined) ? ' at the world' : ''}.` : '', t.universal ? 'Universal accessibility (S5) is left implicit.' : ''].filter(Boolean).join(' ');
   if (t.status === 'closed') return notes;
   if (t.status === 'open') {
     const bound = t.bound === undefined ? '' : `Domain bounded to ${t.bound} individual${t.bound === 1 ? '' : 's'}; new terms may denote old ones. `;

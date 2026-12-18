@@ -21,6 +21,9 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - B means reflexive and symmetric (KTB).
 - The designated world of a countermodel is world 0; with global consequence premises hold at every world.
 - docs/spec/semantics.md (frozen) describes constant domains. With the others, quantifiers range over what exists at the world, something exists at every world, and names and functions are rigid but may denote what does not exist at a world, so `∀xFx ⊨ Fa` then fails. In tableaux the line `E!a` says that a exists at a world.
+- Without modal operators the same choice is classical or free logic: constant domains, or positive free logic with an outer domain, where E!a picks out the inner domain, quantifiers range over it, it is not empty, and names denote in the outer domain. Atomic sentences about non-existents may be true (positive). Negative and neutral free logic are not offered.
+- E! is a predicate: `E!a`, typed as such. It counts as speaking of existence, so arguments with E! and no quantifiers can also be read freely.
+- .2, .3, CD and C4 extend the axioms. docs/spec/rules.md and docs/spec/semantics.md (frozen) do not cover them; their rules are in docs/ARCHITECTURE.md and their brute-force check in tests/frames.ts, outside the frozen oracles. .3 is weak connectedness (successors of one world are comparable), so K4.3 and S4.3 are the usual logics; names: S4.2, S4.3, K4.3, K.2, K + CD, K + C4 and so on, Triv for reflexive and functional.
 - With a symmetric relation (B, S5) growing and shrinking domains come to the same, and without names also to constant ones. Only one of the equivalent settings is named as a weakest one.
 
 ## Prover

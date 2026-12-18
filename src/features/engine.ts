@@ -1,7 +1,7 @@
 /** Answers the queries of an analysis and remembers them, since its questions overlap. */
 import type { Formula } from '../syntax/ast.ts';
 import { print } from '../syntax/print.ts';
-import type { Condition, Domains } from '../logics.ts';
+import type { FrameCondition, Domains } from '../logics.ts';
 import type { Query } from '../model/check.ts';
 import { DEFAULT_LIMITS } from '../tableau/types.ts';
 import type { Limits } from '../tableau/types.ts';
@@ -9,7 +9,7 @@ import { solve } from './solve.ts';
 import type { Verdict } from './solve.ts';
 
 export interface Settings {
-  conditions: Condition[];
+  conditions: FrameCondition[];
   global: boolean;
   domains?: Domains;
   /** For each query. */
@@ -19,7 +19,7 @@ export interface Settings {
 }
 
 /** What one query does differently; `share` is the part of the usual time it gets. */
-interface Exception { conditions?: Condition[]; domains?: Domains; share?: number }
+interface Exception { conditions?: FrameCondition[]; domains?: Domains; share?: number }
 
 export class Engine {
   settings: Settings;

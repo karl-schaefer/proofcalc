@@ -40,6 +40,10 @@ export type Task =
   | { t: 'world'; w: number; key: number }
   | { t: 'exists'; w: number; key: number | null } // null: any individual will do
   | { t: 'serial'; w: number }
+  /** Frame rules about two arrows from w (.2, .3) or one (C4). */
+  | { t: 'converge'; w: number; u: number; v: number }
+  | { t: 'connect'; w: number; u: number; v: number }
+  | { t: 'dense'; w: number; v: number }
   /** An instance of a universal line, its instance in turn, and so on for each term. */
   | { t: 'all'; w: number; key: number; terms: number[] }
   | { t: 'split'; beta: number }
@@ -72,6 +76,8 @@ export class State {
   level = 0; // number of branch points above this branch
   /** Why the worlds of a cluster logic exist: there one arrow can follow from any world. */
   clusterDep: Deps = 0n;
+  /** Trace: the line of each arrow, by "from,to". */
+  arrowLines = new Map<string, number>();
   count = 0; // lines on the branch
   clash: Deps | null = null; // what a contradiction depends on
 
@@ -101,6 +107,7 @@ export class State {
     copy.#classes = this.#classes; // replaced as a whole
     copy.level = this.level;
     copy.clusterDep = this.clusterDep;
+    if (this.node) copy.arrowLines = new Map(this.arrowLines);
     copy.count = this.count;
     copy.clash = this.clash;
     return copy;

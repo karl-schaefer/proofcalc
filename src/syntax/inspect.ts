@@ -1,4 +1,5 @@
 import type { Argument, Formula, Term } from './ast.ts';
+import { EXISTS } from './ast.ts';
 
 export function subformulas(f: Formula): Formula[] {
   if ('b' in f) return [f.a, f.b];
@@ -18,10 +19,17 @@ export function hasQuantifier(f: Formula): boolean {
   return f.k === 'all' || f.k === 'ex' || subformulas(f).some(hasQuantifier);
 }
 
-/** Without modal operators or without quantifiers there is nothing for domains to change. */
+/** Does the formula say that something exists: E!t? */
+export function hasExistence(f: Formula): boolean {
+  return (f.k === 'atom' && f.name === EXISTS) || subformulas(f).some(hasExistence);
+}
+
+/** What exists matters to quantifiers and to E!. */
+export const aboutExistence = (f: Formula) => hasQuantifier(f) || hasExistence(f);
+
+/** Domains can be chosen if what exists matters: with modal operators per world, without them classical or free. */
 export function domainsMatter(...args: (Argument | undefined)[]): boolean {
-  const formulas = args.flatMap((a) => (a ? [...a.premises, a.conclusion] : []));
-  return isModal(formulas) && formulas.some(hasQuantifier);
+  return args.flatMap((a) => (a ? [...a.premises, a.conclusion] : [])).some(aboutExistence);
 }
 
 export interface Signature {

@@ -3,7 +3,7 @@ import { Controller } from '../features/controller.ts';
 import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import type { Results } from '../features/run.ts';
 import { AXIOMS, basis, closure, conditionsOf, DOMAINS, frames, logicName } from '../logics.ts';
-import type { Condition } from '../logics.ts';
+import type { FrameCondition } from '../logics.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
 import { EXAMPLE_GROUPS, EXAMPLES } from './examples.ts';
@@ -82,11 +82,11 @@ function mark(field: HTMLTextAreaElement): void {
 
 /** What the chosen conditions imply is ticked too, and goes when they go. */
 function implied(): void {
-  const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as Condition);
+  const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as FrameCondition);
   const all = closure(chosen);
   for (const box of axioms()) {
-    box.checked = all.includes(box.value as Condition);
-    box.disabled = box.checked && !chosen.includes(box.value as Condition);
+    box.checked = all.includes(box.value as FrameCondition);
+    box.disabled = box.checked && !chosen.includes(box.value as FrameCondition);
     const { formula, frame } = AXIOMS.find((a) => a.condition === box.value)!;
     box.parentElement!.title = `${formula}: ${frame}${box.disabled ? ' (implied)' : ''}`;
   }
@@ -98,26 +98,45 @@ function values(): FormValues {
   const data = new FormData(form);
   return {
     argument: argument.value,
-    logic: logicName(axioms().filter((box) => box.checked).map((box) => box.value as Condition)),
+    logic: logicName(axioms().filter((box) => box.checked).map((box) => box.value as FrameCondition)),
     domains: data.get('domains') as FormValues['domains'],
     mode: data.get('mode') as FormValues['mode'],
     seconds,
   };
 }
 
-/** Modal settings appear with modal operators, domains with quantifiers too. */
+/** Without modal operators there is one world: its domain is everything (classical) or what exists (free). */
+function freeOrClassical(on: boolean): void {
+  for (const label of get('domains').querySelectorAll('label')) {
+    const input = label.querySelector('input')!;
+    const many = input.value === 'growing' || input.value === 'shrinking';
+    label.hidden = on && many;
+    label.querySelector('span')!.firstChild!.textContent = on ? ({ constant: 'classical', varying: 'free' } as Record<string, string>)[input.value] ?? input.value : input.value;
+    if (on && many && input.checked) form.querySelector<HTMLInputElement>('input[name="domains"][value="varying"]')!.checked = true;
+  }
+}
+
+/** Modal settings appear with modal operators, domains with quantifiers or E!. */
 function adjust(): void {
   const found = operators(argument.value);
   if (found) {
-    get('modal').hidden = !found.modal;
+    get('modal').hidden = !found.modal && !found.quantified;
+    get('modality').hidden = get('consequence').hidden = !found.modal;
     get('things').hidden = !found.quantified;
+    freeOrClassical(!found.modal);
   }
   implied();
   const { logic, domains } = values();
-  const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as Condition);
+  const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as FrameCondition);
   const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
   const frame = logic === 'K' ? 'any relation' : frames(logic, chosen);
-  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`));
+  if (get('modality').hidden) {
+    show(get('meaning'), h('p', {}, domains === 'constant' ? 'Classical first-order logic' : 'Positive free logic: names may denote what does not exist; quantifiers range over what does (E!)'));
+    mark(argument);
+    copy.hidden = clear.hidden = !argument.value;
+    return;
+  }
+  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` && logic !== `K${added}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`));
   mark(argument);
   copy.hidden = clear.hidden = !argument.value;
 }
@@ -128,7 +147,7 @@ function fill(v: FormValues): void {
   const given = basis(conditionsOf(v.logic)!);
   for (const box of axioms()) {
     box.disabled = false;
-    box.checked = given.includes(box.value as Condition);
+    box.checked = given.includes(box.value as FrameCondition);
   }
   for (const [name, value] of [['domains', v.domains], ['mode', v.mode]]) {
     form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked = true;

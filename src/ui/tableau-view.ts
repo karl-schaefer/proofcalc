@@ -31,6 +31,7 @@ const MARGIN = 6;
 const MARK = { closed: '×', open: 'open', unfinished: '…', split: '' };
 
 export function formulaText(l: TraceLine): string {
+  if (l.equal !== undefined) return `${worldName(l.world)} = ${worldName(l.equal)}`;
   if (!l.formula) return `${worldName(l.world)}R${worldName(l.to!)}`;
   return show(l.sign ? l.formula : { k: 'not', a: l.formula });
 }

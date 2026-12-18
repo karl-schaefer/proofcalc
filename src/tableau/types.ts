@@ -1,6 +1,6 @@
 /** What goes into the prover and what comes out of it. */
 import type { Formula } from '../syntax/ast.ts';
-import type { Condition, Domains } from '../logics.ts';
+import type { FrameCondition, Domains } from '../logics.ts';
 
 /** When a search gives up. */
 export interface Limits {
@@ -17,13 +17,15 @@ export const DEFAULT_LIMITS: Limits = { lines: 3000, totalLines: 400000, worlds:
 export const TIME_UP = 'time limit reached';
 
 export interface Options {
-  conditions?: Condition[];
+  conditions?: FrameCondition[];
   global?: boolean;
   domains?: Domains;
   limits?: Partial<Limits>;
   trace?: boolean;
   /** Finite pass: at most this many individuals, and every term stands for one of them. */
   maxDomain?: number;
+  /** Finite pass: at most this many worlds; a world that is needed may be an old one. */
+  maxWorlds?: number;
   /**
    * Picks each step by what the model the branch describes is at odds with, instead of
    * going round all lines in turn. Slower for each step, but finds deeper proofs.
@@ -65,10 +67,11 @@ export interface TraceNode {
 export interface TraceLine {
   id: number;
   world: number;
-  /** A formula line, or for an access line the world reached. */
+  /** A formula line, an access line (to: the world reached) or an identity of worlds (equal). */
   sign?: boolean;
   formula?: Formula;
   to?: number;
+  equal?: number;
   rule: string;
   from: number[];
   /** Only for the prover. */

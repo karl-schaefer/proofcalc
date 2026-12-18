@@ -6,7 +6,7 @@ import { solve } from '../src/features/solve.ts';
 import { parseArgument, parseFormula } from '../src/syntax/parser.ts';
 import { print } from '../src/syntax/print.ts';
 import { LOGICS, LOGIC_NAMES } from '../src/logics.ts';
-import type { Condition, LogicName } from '../src/logics.ts';
+import type { Condition, FrameCondition, LogicName } from '../src/logics.ts';
 import { agreesWithKripke, CONDITIONS } from './support.ts';
 import { randomFormula, rng } from './oracles/random.ts';
 
@@ -21,7 +21,7 @@ const compare = (logic: LogicName, seed: number, count = 2000) => {
   assert.ok(tally.valid > 20 && tally.invalid > 20);
 };
 /** The number of worlds on the open branch of a satisfiability search. */
-const worldsFor = (source: string, conditions: Condition[]) => {
+const worldsFor = (source: string, conditions: FrameCondition[]) => {
   const result = prove([parseFormula(source)], null, { conditions });
   assert.ok(result.status === 'open', `${source}: ${result.status}`);
   return result.branch.worlds.length;
@@ -56,7 +56,7 @@ test('modal-09 all 32 combinations of frame conditions', () => {
 });
 
 test('modal-10 blocking ends infinite chains', () => {
-  for (const conditions of [['transitive'], ['reflexive', 'transitive'], ['serial', 'transitive']] as Condition[][]) {
+  for (const conditions of [['transitive'], ['reflexive', 'transitive'], ['serial', 'transitive']] as FrameCondition[][]) {
     for (const source of ['□◇p', '□◇p ∧ □◇¬p', '□◇◇p ∧ ◇□◇q']) assert.ok(worldsFor(source, conditions) <= 12);
   }
   assert.equal(verdict('□◇p, ◇⊤ ⊨ ◇p', 'K4'), 'valid');
@@ -113,7 +113,7 @@ test('modal-16 textbook theorems of the named logics', () => {
 });
 
 test('modal-17 the relation is closed under the frame rules', () => {
-  const build = (conditions: Condition[], edges: [number, number][]) => {
+  const build = (conditions: FrameCondition[], edges: [number, number][]) => {
     const r = new Relation(conditions);
     for (let i = 0; i < 3; i++) r.addWorld();
     for (const [a, b] of edges) r.add(a, b);

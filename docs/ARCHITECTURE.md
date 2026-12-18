@@ -69,12 +69,24 @@ When the branch closes, `Points.backjump` finds the next one the contradiction l
 
 ## Changing things
 
-- **A logic**: any set of the five frame conditions can be chosen on the page; `logics.ts`
+- **A logic**: any set of the nine frame conditions can be chosen on the page; `logics.ts`
   names it (`logicName`), closes it (`closure`) and gives the prover the fewest
   (`conditionsOf`). The analysis compares only the seven in `LOGICS`; to add one there,
   give it its place in `STRONGER` (`analysis.ts`) and `PLACES`, `LATTICE_EDGES` (`graph.ts`).
-  A new frame condition needs `AXIOMS` and `IMPLIES`, `frame.ts`, `check.ts` and a
-  thought about blocking.
+  A new frame condition needs `AXIOMS` and `IMPLIES`, `frame.ts` or a rule in the prover,
+  `check.ts`, `tests/frames.ts` and a thought about blocking.
+- **Frame conditions** come in two kinds. `Condition` holds the five of the modal cube, which the
+  frozen oracles know and `Relation` closes arrows under. `FrameCondition` adds four that ask
+  for worlds or identities and are rules of the prover:
+  - .2 convergent: two successors of a world get a common successor (`converge` task);
+  - .3 connected: of two successors u, v, uRv or u = v or vRu, a three-way branching; u = v
+    merges the worlds (`#identify`, the trace line `u = v`, lines carried over by `=`);
+  - CD functional: a world has at most one successor, so ◇A and ¬□A put A at every successor;
+  - C4 dense: an arrow wRv gets a world between (`dense` task).
+  Convergence and density create worlds without end, so these logics also have a pass with at
+  most 1 to 4 worlds (`maxWorlds`), where a new world may be one already there; like the
+  bounded domain it can only refute. Every arrow carries its own deps (`Relation.dep`), and
+  so do merged worlds (`findDep`); a line written at a world depends on both.
 - **A connective**: let the compiler lead. Add it to `Formula` in `ast.ts` and mend every
   `switch` that no longer covers all cases.
 - **A rule of the prover**: `#write` if it needs no choice, else a `Task`. Teach
@@ -90,6 +102,11 @@ When the branch closes, `Points.backjump` finds the next one the contradiction l
 | `npm run check`, `npm test` | always; under a minute |
 | `npm run audit -- <seed> <seconds>` | after changes to `tableau/`, `model/` or `solve.ts` |
 | `npm run bench` | before and after changes for speed |
+
+`tests/frames.test.ts` compares the four newer conditions with brute force over all frames of
+up to four worlds (`tests/frames.ts`, its own definitions beside the frozen oracles), checks
+their proofs and that the pass with few worlds misses no small countermodel. `tests/free.test.ts`
+compares free logic with its classical reduction (∀x A as ∀x(E!x → A), plus ∃x E!x).
 
 The audit solves random arguments under all settings and checks each answer in up to five
 ways that share little or nothing with the prover: the model checker of the oracles, brute

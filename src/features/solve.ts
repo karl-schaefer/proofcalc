@@ -1,4 +1,5 @@
 /** One query: valid, invalid with a checked countermodel, or unknown. */
+import type { FrameCondition } from '../logics.ts';
 import { hasQuantifier } from '../syntax/inspect.ts';
 import { prove } from '../tableau/prover.ts';
 import { DEFAULT_LIMITS } from '../tableau/types.ts';
@@ -15,6 +16,10 @@ export type Verdict =
   | { status: 'unknown'; reason: string };
 
 export const MAX_FINITE_DOMAIN = 4;
+export const MAX_FINITE_WORLDS = 4;
+
+/** Conditions whose rules can go on making worlds or need a finished frame: their countermodels come from the finite pass. */
+const OPEN_ENDED: FrameCondition[] = ['convergent', 'connected', 'functional', 'dense'];
 
 /** The verdict an open branch justifies, after its model has passed the checker. */
 export function countermodel(result: Result, query: Query): Verdict | null {
@@ -64,7 +69,31 @@ export function solve(query: Query, limits: Partial<Limits> = {}, trace = false)
     return null;
   };
 
+  /** Looks for a model with at most 1, 2, … worlds, and few individuals. */
+  const few = (until: number): Verdict | null => {
+    for (let n = 1; n <= MAX_FINITE_WORLDS; n++) {
+      const left = until - Date.now();
+      if (left <= 0) break;
+      const result = prove(premises, conclusion, {
+        ...options, maxWorlds: n, maxDomain: quantified ? 2 : undefined, limits: { ...limits, ms: left, lines: 1500, terms: 30 },
+      });
+      const found = countermodel(result, query);
+      if (found?.status === 'invalid') return found;
+    }
+    return null;
+  };
+  /** An answer, or null to go on; a countermodel that failed the check leaves the question open. */
+  const settled = (v: Verdict | null) => {
+    if (v?.status === 'unknown') reason = v.reason;
+    return v?.status === 'unknown' ? null : v;
+  };
+
   const quantified = [...premises, ...(conclusion ? [conclusion] : [])].some(hasQuantifier);
+  if (conditions.some((c) => OPEN_ENDED.includes(c))) {
+    const verdict = settled(ordinary(ms / 3, { limits: QUICK })) ?? few(Date.now() + ms / 3)
+      ?? settled(ordinary(deadline - Date.now(), quantified ? { guided: true, accept } : {}));
+    return verdict ?? { status: 'unknown', reason };
+  }
   const verdict = quantified
     ? ordinary(ms / 4, { limits: QUICK }) ?? finite(Date.now() + ms / 4, QUICK, 3)
       ?? ordinary((deadline - Date.now()) * 2 / 3, { guided: true, accept }) ?? finite(deadline)

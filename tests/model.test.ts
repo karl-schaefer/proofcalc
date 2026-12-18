@@ -68,7 +68,7 @@ test('model-04 blocked worlds are redirected', () => {
   assert.ok(result.branch.worlds.some((w) => typeof w.blockedBy === 'number'));
   const m = extractModel(result.branch, q.conditions);
   assert.ok(m.worlds < result.branch.worlds.length);
-  assert.ok(refutes(m, q.premises, q.conclusion!, q.conditions));
+  assert.ok(refutes(m, q.premises, q.conclusion!, q.conditions as Condition[]));
 });
 
 test('model-05 serial dead ends get a loop', () => {

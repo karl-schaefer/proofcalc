@@ -2,8 +2,9 @@
  * The countermodel checker: the last word before anything is called invalid. It
  * shares no code with the prover.
  */
+import { EXISTS } from '../syntax/ast.ts';
 import type { Formula, Term } from '../syntax/ast.ts';
-import type { Condition, Domains } from '../logics.ts';
+import type { FrameCondition, Domains } from '../logics.ts';
 import type { Model } from './model.ts';
 
 /** A model prepared for repeated evaluation. */
@@ -21,7 +22,9 @@ function evaluator(m: Model): (f: Formula, w: number) => boolean {
 
   const holds = (f: Formula, w: number): boolean => {
     switch (f.k) {
-      case 'atom': return extensions.get(f.name)?.has([w, ...f.args.map(value)].join()) ?? false;
+      case 'atom':
+        if (f.name === EXISTS) return here(w).includes(value(f.args[0]));
+        return extensions.get(f.name)?.has([w, ...f.args.map(value)].join()) ?? false;
       case 'eq': return value(f.left) === value(f.right);
       case 'top': return true;
       case 'bot': return false;
@@ -52,7 +55,7 @@ export function holdsAt(m: Model, f: Formula, world = 0): boolean {
   return evaluator(m)(f, world);
 }
 
-export function inFrameClass(m: Model, conditions: Condition[]): boolean {
+export function inFrameClass(m: Model, conditions: FrameCondition[]): boolean {
   const arrows = new Set(m.access.map(([a, b]) => `${a},${b}`));
   const r = (a: number, b: number) => arrows.has(`${a},${b}`);
   const worlds = Array.from({ length: m.worlds }, (_, i) => i);
@@ -64,6 +67,10 @@ export function inFrameClass(m: Model, conditions: Condition[]): boolean {
       case 'symmetric': return m.access.every(([a, b]) => r(b, a));
       case 'transitive': return m.access.every(([a, b]) => worlds.every((c) => !r(b, c) || r(a, c)));
       case 'euclidean': return m.access.every(([a, b]) => worlds.every((c) => !r(a, c) || r(b, c)));
+      case 'convergent': return m.access.every(([a, b]) => worlds.every((c) => !r(a, c) || worlds.some((d) => r(b, d) && r(c, d))));
+      case 'connected': return m.access.every(([a, b]) => worlds.every((c) => !r(a, c) || b === c || r(b, c) || r(c, b)));
+      case 'functional': return m.access.every(([a, b]) => worlds.every((c) => !r(a, c) || b === c));
+      case 'dense': return m.access.every(([a, b]) => worlds.some((c) => r(a, c) && r(c, b)));
     }
   });
 }
@@ -85,7 +92,7 @@ export interface Query {
   premises: Formula[];
   /** null asks for a model of the premises only. */
   conclusion: Formula | null;
-  conditions: Condition[];
+  conditions: FrameCondition[];
   global: boolean;
   /** 'constant' if missing. */
   domains?: Domains;

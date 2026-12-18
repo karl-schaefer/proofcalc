@@ -4,15 +4,17 @@
  * tree does not need are left out, and constants and line numbers are tidied.
  */
 import type { Formula, Term } from '../syntax/ast.ts';
-import type { Condition } from '../logics.ts';
+import type { FrameCondition } from '../logics.ts';
 import type { TraceLine, TraceNode } from '../tableau/types.ts';
 import { signature } from '../syntax/inspect.ts';
 import { print, printTerm } from '../syntax/print.ts';
 
-const BRANCHING = new Set(['¬∧', '∨', '→', '↔', '¬↔']);
+const BRANCHING = new Set(['¬∧', '∨', '→', '↔', '¬↔', '.3']);
 /** The premises and the denied conclusion, with which every tree starts. */
 const isStart = (l: TraceLine) => l.rule === 'premise' || l.rule === 'negated conclusion' || (l.rule === 'global premise' && l.world === 0);
 const isAccess = (l: TraceLine) => l.to !== undefined;
+/** An access line or an identity of worlds. */
+const isRelation = (l: TraceLine) => l.to !== undefined || l.equal !== undefined;
 
 /** A line with the lines it needs without citing them, such as the arrow to its world. */
 interface Line extends TraceLine {
@@ -25,10 +27,10 @@ interface Tree { lines: Line[]; children: Tree[]; status: TraceNode['status'] }
 // ----- citations -----
 
 /** The earlier arrows that yield this one by a frame rule. */
-function arrowSources(l: TraceLine, arrows: TraceLine[], conditions: Condition[]): number[] | null {
+function arrowSources(l: TraceLine, arrows: TraceLine[], conditions: FrameCondition[]): number[] | null {
   const find = (a: number, b: number) => arrows.find((r) => r.world === a && r.to === b)?.id;
   const [x, y] = [l.world, l.to!];
-  const has = (c: Condition) => conditions.includes(c);
+  const has = (c: FrameCondition) => conditions.includes(c);
   if (has('symmetric')) {
     const back = find(y, x);
     if (back !== undefined) return [back];
@@ -46,20 +48,21 @@ function arrowSources(l: TraceLine, arrows: TraceLine[], conditions: Condition[]
   return null;
 }
 
-/** The prover writes vRv for a new world v before the arrow wRv that leads to it. */
-function arrivalsFirst(lines: TraceLine[]): TraceLine[] {
+/** The prover writes vRv for a new world v before the arrow wRv that leads to it; citations follow the swap. */
+function arrivalsFirst(lines: TraceLine[], alias: Map<number, number>): TraceLine[] {
   const result = lines.map(({ dep, ...line }): TraceLine => line);
   for (let i = 0; i + 1 < result.length; i++) {
     const [loop, arrival] = [result[i], result[i + 1]];
     if (loop.rule !== 'reflexive' || arrival.to !== loop.to || arrival.world === arrival.to) continue;
     result.splice(i, 2, { ...arrival, id: loop.id }, { ...loop, id: arrival.id });
+    alias.set(arrival.id, loop.id).set(loop.id, arrival.id);
     i++;
   }
   return result;
 }
 
 /** Merges repeated lines, gives new worlds their first line at once and completes the citations. */
-function annotate(node: TraceNode, conditions: Condition[], hideAccess: boolean, above: Line[] = [], alias = new Map<number, number>()): Tree {
+function annotate(node: TraceNode, conditions: FrameCondition[], hideAccess: boolean, above: Line[] = [], alias = new Map<number, number>()): Tree {
   const path = [...above];
   const lines: Line[] = [];
   const resolve = (id: number) => alias.get(id) ?? id;
@@ -71,7 +74,7 @@ function annotate(node: TraceNode, conditions: Condition[], hideAccess: boolean,
     lines.push(line);
     path.push(line);
   };
-  for (const raw of arrivalsFirst(node.lines)) {
+  for (const raw of arrivalsFirst(node.lines, alias)) {
     const from = raw.from.filter((id) => id > 0).map(resolve);
     // The prover derives F A from T ¬A; both are printed ¬A.
     if (raw.rule === '¬' && raw.sign === false) {
@@ -80,7 +83,7 @@ function annotate(node: TraceNode, conditions: Condition[], hideAccess: boolean,
     }
     const arrows = path.filter(isAccess);
     const source = path.find((l) => l.id === from[0]);
-    if (isAccess(raw)) {
+    if (isRelation(raw)) {
       put({ ...raw, from: raw.rule === 'frame rule' ? arrowSources(raw, arrows, conditions) ?? from : from, needs: [] });
       if (/^(◇|¬□)$/.test(raw.rule) && source) {
         const f = source.formula as { k: string; a: Formula };
@@ -281,7 +284,7 @@ function tidy(tree: Tree, argument: Formula[]): TraceNode {
       numbers.set(l.id, id);
       return {
         ...l, id, world: world(l.world), from: l.from.map((i) => numbers.get(i)!),
-        ...(isAccess(l) ? { to: world(l.to!) } : { formula: renamed(l.formula!, nameOf) }),
+        ...(isAccess(l) ? { to: world(l.to!) } : l.equal !== undefined ? { equal: world(l.equal) } : { formula: renamed(l.formula!, nameOf) }),
       };
     }),
     children: t.children.map(walk),
@@ -295,7 +298,7 @@ function tidy(tree: Tree, argument: Formula[]): TraceNode {
  * Without access lines, for S5, where all worlds of a tree see each other. With global
  * premises they stay, since a premise may be the first thing said about a new world.
  */
-export const universal = (conditions: Condition[], global: boolean) =>
+export const universal = (conditions: FrameCondition[], global: boolean) =>
   !global && conditions.includes('reflexive') && conditions.includes('euclidean');
 
 function withoutAccess(tree: Tree): Tree {
@@ -312,7 +315,7 @@ function withoutAccess(tree: Tree): Tree {
   return walk(tree);
 }
 
-export function present(root: TraceNode, closed: boolean, conditions: Condition[], global: boolean, argument: Formula[]): TraceNode {
+export function present(root: TraceNode, closed: boolean, conditions: FrameCondition[], global: boolean, argument: Formula[]): TraceNode {
   const hideAccess = universal(conditions, global);
   let tree = annotate(root, conditions, hideAccess);
   if (closed) tree = prune(tree).tree;

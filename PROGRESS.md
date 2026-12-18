@@ -188,3 +188,5 @@ A cleaner, modern look: system sans-serif, a boxed field with the symbol bar joi
 For logicians: no ∴ (numbered premises and an inference line in the field), typeable key words (other → ≠), technical verdicts and headings, model tables, models for the conclusion alone, seven expert examples; words.ts removed.
 The second argument and comparison removed; propositional models are satisfying and falsifying structures (true/false); axioms are toggle keys; the analysis is a list of rows.
 The field margin is found by class, so extensions such as LanguageTool that add elements beside the field no longer freeze the numbering; grammar extensions are told to leave the field alone.
+New frame conditions .2 (convergent), .3 (connected, with world identity), CD (functional), C4 (dense): S4.2, S4.3, K4.3 and 73 more names; a pass with at most four worlds finds their finite countermodels; brute-force tests over frames of four worlds.
+Positive free logic for first-order arguments: classical or free, E! for existence, checked against the classical reduction.

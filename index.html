@@ -28,9 +28,9 @@
 <div id="symbols" role="group" aria-label="Insert a symbol"></div>
 <div id="message" aria-live="polite"></div>
 <div id="modal" hidden>
-<fieldset><legend>Logic</legend><div id="logic" class="choice"></div></fieldset>
+<fieldset id="modality"><legend>Logic</legend><div id="logic" class="choice"></div></fieldset>
 <fieldset id="things" hidden><legend>Domains</legend><div id="domains" class="choice"></div></fieldset>
-<fieldset><legend>Consequence</legend><div class="choice">
+<fieldset id="consequence"><legend>Consequence</legend><div class="choice">
 <label title="Truth of the premises at a world guarantees truth of the conclusion there"><input type="radio" name="mode" value="local"><span>local</span></label>
 <label title="Truth of the premises at every world guarantees truth of the conclusion at every world"><input type="radio" name="mode" value="global"><span>global</span></label>
 </div></fieldset>
@@ -63,11 +63,13 @@
 <tr><td>= ≠</td><td>same, other, != \neq</td></tr>
 <tr><td>⊤ ⊥</td><td>top bot _|_</td></tr>
 <tr><td>⊨</td><td>|= |- so \models</td></tr>
+<tr><td>E!</td><td>E!a: a exists</td></tr>
 </tbody>
 </table>
 <p>One line works too: p → q, p ⊨ q. Ctrl+Enter jumps to a syntax error.</p>
 <p>Lower-case letters are sentence letters or, in term position, constants, variables and function symbols: a = f(b). Upper-case letters are predicates: Fa, Rxy, R(a,f(b)). Quantifiers bind tightly: ∀x(Fx → Gx).</p>
-<p>Local consequence preserves truth at a world, global consequence truth at every world. Constants are rigid. Except with constant domains, quantifiers range over the domain of the world of evaluation, and constants may denote objects outside it.</p>
+<p>Local consequence preserves truth at a world, global consequence truth at every world. Constants are rigid. Except with constant domains, quantifiers range over the domain of the world of evaluation (E!), and constants may denote objects outside it. Without modal operators this is positive free logic.</p>
+<p>.2 convergent: ◇□p → □◇p. .3 connected: □(p ∧ □p → q) ∨ □(q ∧ □q → p). CD functional: ◇p → □p. C4 dense: □□p → □p.</p>
 </details>
 </section>
 <noscript><p>This calculator needs JavaScript.</p></noscript>
