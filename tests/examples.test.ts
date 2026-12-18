@@ -4,7 +4,7 @@ import { EXAMPLES } from '../src/ui/examples.ts';
 import { readForm } from '../src/ui/input.ts';
 import { analyze } from '../src/features/run.ts';
 import type { Request, Results } from '../src/features/run.ts';
-import { LOGICS } from '../src/logics.ts';
+import { conditionsOf } from '../src/logics.ts';
 import { isCountermodel } from '../src/model/check.ts';
 import { checkProof } from './proof-check.ts';
 
@@ -27,7 +27,7 @@ test('there are a few examples, each for something else', () => {
 for (const { title, expected, weakest } of EXAMPLES) {
   test(`example: ${title}`, () => {
     const { argument, logic, global, domains } = request(title);
-    const conditions = LOGICS[logic];
+    const conditions = conditionsOf(logic)!;
     const { validity, tableau, minimalLogic } = results.get(title)!;
     assert.equal(validity!.status, expected);
     assert.deepEqual(minimalLogic?.minima, weakest);

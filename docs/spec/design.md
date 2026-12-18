@@ -1,11 +1,13 @@
-# Design: one narrow column of text
+# Design: one narrow column, set like a book
 
 The page does one thing: an argument goes in, and the answer appears below it. In this
 order of importance it is easy to use, has little on it, and looks made by hand.
 
 - One centred column, read from top to bottom: argument, settings, verdict, why,
   analysis. Only a drawn tree may be wider than the column.
-- One monospace typeface for everything, formulas included: that of the system. Numerals are lowered (x₁).
+- Two typefaces of the system: a book serif for what is read (sentences, the verdict,
+  questions, the name), a monospace for what is typed or exact (the field, formulas,
+  symbols, trees, tables, settings and actions). Numerals in formulas are lowered (x₁).
 - Text instead of boxes: no cards, panels, icons, shadows, rounded corners, gradients,
   animations or slogans. The argument stands on a line, actions are words in brackets
   (`[ help ]`), what unfolds starts with + or -, list items with -, and group names are
@@ -43,8 +45,12 @@ Nobody has to know a symbol or a technical term to begin.
 - ASCII and LaTeX become symbols while typing. The row below the field inserts a
   symbol; pointing at one says how to type it.
 - Logic and consequence can be chosen when there are modal operators, domains when there
-  are quantifiers too. Logics and domains are words in a row, the chosen one underlined, and each says whether the
-  argument is valid under it.
+  are quantifiers too. The logic is K plus any of the axioms D, T, B, 4 and 5, one
+  checkbox each, named by its frame condition (serial, reflexive, symmetric, transitive,
+  euclidean) and shown with its formula. What the ticked ones imply is ticked too, marked
+  [+], and goes when they go. Below stands the usual name of the result (S5 = K + T + 5,
+  KD45, KB5), its frame conditions and what it says in words. Domains are words in a
+  row, the chosen one underlined, each saying whether the argument is valid under it.
 - The second argument appears on request. More time is offered only when time was what
   ended the search.
 - The address always holds the current argument; `[ copy link ]` copies it.

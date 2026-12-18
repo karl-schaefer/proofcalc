@@ -70,9 +70,12 @@ When the branch closes, `Points.backjump` finds the next one the contradiction l
 
 ## Changing things
 
-- **A logic**: add its conditions to `LOGICS` and `FRAMES` in `logics.ts`, its place among
-  the others to `STRONGER` (`analysis.ts`) and `PLACES`, `LATTICE_EDGES` (`graph.ts`).
-  A new frame condition also needs `frame.ts`, `check.ts` and a thought about blocking.
+- **A logic**: any set of the five frame conditions can be chosen on the page; `logics.ts`
+  names it (`logicName`), closes it (`closure`) and gives the prover the fewest
+  (`conditionsOf`). The analysis compares only the seven in `LOGICS`; to add one there,
+  give it its place in `STRONGER` (`analysis.ts`) and `PLACES`, `LATTICE_EDGES` (`graph.ts`).
+  A new frame condition needs `AXIOMS` and `IMPLIES`, `frame.ts`, `check.ts` and a
+  thought about blocking.
 - **A connective**: let the compiler lead. Add it to `Formula` in `ast.ts` and mend every
   `switch` that no longer covers all cases.
 - **A rule of the prover**: `#write` if it needs no choice, else a `Task`. Teach

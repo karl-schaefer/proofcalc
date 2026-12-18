@@ -2,7 +2,8 @@
 import { Controller } from '../features/controller.ts';
 import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import type { Results } from '../features/run.ts';
-import { DOMAINS, FRAMES, MEANINGS } from '../logics.ts';
+import { AXIOMS, basis, closure, conditionsOf, DOMAINS, frames, logicName, meaning } from '../logics.ts';
+import type { Condition } from '../logics.ts';
 import { showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
 import { EXAMPLE_GROUPS, EXAMPLES } from './examples.ts';
@@ -37,8 +38,31 @@ function choice(name: string, options: Record<string, string>): void {
     add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), h('span', {}, value), h('small', {}, ' ')));
   }
 }
-choice('logic', FRAMES);
 choice('domains', DOMAINS);
+
+/** The axioms that can be added to K, each with its frame condition. */
+for (const { letter, condition, formula, frame } of AXIOMS) {
+  add(get('logic'), h('label', { title: frame }, h('input', { type: 'checkbox', name: 'axiom', value: condition }), h('span', {}, letter), h('span', {}, condition), h('span', { class: 'note' }, formula)));
+}
+const axioms = () => [...form.querySelectorAll<HTMLInputElement>('input[name="axiom"]')];
+
+/** " [+] D and B follow from these.", for the boxes ticked because others are. */
+function follows(boxes: HTMLInputElement[]): string {
+  const names = boxes.map((box) => AXIOMS.find((a) => a.condition === box.value)!.letter);
+  if (names.length === 0) return '';
+  return ` [+] ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} follow` : `${names[0]} follows`} from these.`;
+}
+
+/** What the chosen conditions imply is ticked too, and goes when they go. */
+function implied(): void {
+  const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as Condition);
+  const all = closure(chosen);
+  for (const box of axioms()) {
+    box.checked = all.includes(box.value as Condition);
+    box.disabled = box.checked && !chosen.includes(box.value as Condition);
+    box.parentElement!.title = `${AXIOMS.find((a) => a.condition === box.value)!.frame}${box.disabled ? '; follows from what is ticked' : ''}`;
+  }
+}
 
 let seconds = DEFAULTS.seconds;
 
@@ -47,7 +71,7 @@ function values(): FormValues {
   return {
     argument: argument.value,
     second: comparing.hidden ? '' : second.value,
-    logic: data.get('logic') as FormValues['logic'],
+    logic: logicName(axioms().filter((box) => box.checked).map((box) => box.value as Condition)),
     domains: data.get('domains') as FormValues['domains'],
     mode: data.get('mode') as FormValues['mode'],
     seconds,
@@ -61,8 +85,12 @@ function adjust(): void {
     get('modal').hidden = !found.modal;
     get('things').hidden = !found.quantified;
   }
+  implied();
   const { logic, domains } = values();
-  show(get('meaning'), h('p', {}, `${logic}: ${MEANINGS[logic]}`), get('things').hidden ? null : h('p', {}, `${domains[0].toUpperCase()}${domains.slice(1)} domains: ${DOMAINS[domains]}.`));
+  const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as Condition);
+  const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
+  const accessibility = logic === 'K' ? 'any' : frames(logic, chosen);
+  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` ? ` = K${added}` : '', `: ${accessibility} accessibility. ${meaning(logic, chosen)}`, follows(axioms().filter((box) => box.disabled))), get('things').hidden ? null : h('p', {}, `${domains[0].toUpperCase()}${domains.slice(1)} domains: ${DOMAINS[domains]}.`));
   compare.textContent = comparing.hidden ? '+ Compare with another argument' : '- Remove the second argument';
   copy.hidden = clear.hidden = !argument.value;
 }
@@ -72,7 +100,12 @@ function fill(v: FormValues): void {
   second.value = v.second;
   comparing.hidden = !v.second;
   seconds = v.seconds;
-  for (const [name, value] of [['logic', v.logic], ['domains', v.domains], ['mode', v.mode]]) {
+  const given = basis(conditionsOf(v.logic)!);
+  for (const box of axioms()) {
+    box.disabled = false;
+    box.checked = given.includes(box.value as Condition);
+  }
+  for (const [name, value] of [['domains', v.domains], ['mode', v.mode]]) {
     form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked = true;
   }
   adjust();

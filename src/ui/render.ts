@@ -2,7 +2,7 @@
 import type { Formula } from '../syntax/ast.ts';
 import { show, showArgument } from '../syntax/print.ts';
 import { domainsMatter, isModal } from '../syntax/inspect.ts';
-import { DOMAIN_NAMES, DOMAINS, FRAMES, LOGIC_NAMES } from '../logics.ts';
+import { DOMAIN_NAMES, DOMAINS, frames, LOGIC_NAMES } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import type { Request, Results, Tableau } from '../features/run.ts';
 import type { Verdict } from '../features/solve.ts';
@@ -196,7 +196,7 @@ function logicView(data: MinimalLogic, v: Verdict, c: Context): Element[] {
   const current = (s: Setting) => s.logic === c.logic && (!quantified || s.domains === (c.domains ?? 'constant'));
   const name = (s: Setting): Child[] => {
     const text = `${s.logic}${quantified ? ` with ${s.domains} domains` : ''}`;
-    const meaning = quantified && s.logic === 'K' ? '' : ` (${FRAMES[s.logic]})`;
+    const meaning = quantified && s.logic === 'K' ? '' : ` (${frames(s.logic)})`;
     return [current(s) || !c.href ? text : h('a', { href: c.href(s) }, text), meaning];
   };
   const doubt = certain ? '' : ' Some searches ended without an answer, so a weaker one might do.';

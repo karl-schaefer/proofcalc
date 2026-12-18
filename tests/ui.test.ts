@@ -48,9 +48,13 @@ test('ui-01 the form', () => {
   assert.match(html, /<legend>Logic<\/legend><div id="logic"/);
   assert.match(html, /<legend>Domains<\/legend><div id="domains"/);
   for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}"><span>[^<]+</span>`));
-  assert.match(main(), /choice\('logic', FRAMES\);\s*choice\('domains', DOMAINS\);/);
+  assert.match(main(), /choice\('domains', DOMAINS\);/);
+  // The logic is K plus axioms, each a checkbox named by its frame condition.
+  assert.match(main(), /for \(const \{ letter, condition, formula, frame \} of AXIOMS\)[^]*?type: 'checkbox', name: 'axiom', value: condition/);
   assert.deepEqual(requestFor('p ⊨ q', { logic: 'S4', mode: 'global', seconds: 2 }),
     { ...requestFor('p ⊨ q'), logic: 'S4', global: true, ms: 2000 });
+  assert.equal(decodeHash('#a=p&l=KD45')!.logic, 'KD45');
+  assert.equal(decodeHash('#a=p&l=S6')!.logic, 'K');
 });
 
 test('ui-02 input errors point at the position', () => {
@@ -95,7 +99,7 @@ test('ui-05 minimal premise sets by number', () => {
 
 test('ui-06 the minimal logic and the lattice', () => {
   const { further, furtherHtml } = shown('□p ⊨ p', {}, ({ logic }) => `#${logic}`);
-  assert.match(further, /Which logic does it need\?At least T \(reflexive: every world sees itself\)\./);
+  assert.match(further, /Which logic does it need\?At least T \(reflexive\)\./);
   assert.ok(furtherHtml.includes('<a href="#T">T</a>'));
   for (const label of ['K: invalid', 'D: invalid', 'T: valid (weakest)', 'B: valid', 'K4: invalid', 'S4: valid', 'S5: valid']) {
     assert.ok(furtherHtml.includes(`>${label}<`), label);

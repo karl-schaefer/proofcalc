@@ -1,7 +1,7 @@
 /** Everything there is to say about an argument, part by part. */
 import type { Argument } from '../syntax/ast.ts';
-import { LOGICS } from '../logics.ts';
-import type { Domains, LogicName } from '../logics.ts';
+import { conditionsOf } from '../logics.ts';
+import type { Domains } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
 import type { Limits, TraceNode } from '../tableau/types.ts';
 import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
@@ -20,7 +20,8 @@ import type { Verdict } from './solve.ts';
 export interface Request {
   argument: Argument;
   second?: Argument;
-  logic: LogicName;
+  /** A logic of frame conditions, by its usual name (logicName): S4, KD45. */
+  logic: string;
   global: boolean;
   /** Matters only with modal operators and quantifiers; 'constant' if missing. */
   domains?: Domains;
@@ -50,7 +51,7 @@ export function analyze(given: Request, emit: (part: Results) => void): void {
   const { trace, ...verdict } = solveWithProof(request);
   emit({ validity: verdict });
   // The answer gets the time there is; the many further questions a share each.
-  const engine = new Engine({ conditions: LOGICS[logic], global, domains: request.domains, limits: { ms: ms / 4 } });
+  const engine = new Engine({ conditions: conditionsOf(logic) ?? [], global, domains: request.domains, limits: { ms: ms / 4 } });
   engine.remember(premises, conclusion, verdict);
   if (trace) emit({ tableau: proof(request, trace) });
   const { duplicates } = distinctPremises(premises);
@@ -79,7 +80,7 @@ export interface Tableau {
 }
 
 const queryOf = ({ argument, logic, global, domains }: Request): Query =>
-  ({ ...argument, conditions: LOGICS[logic], global, domains });
+  ({ ...argument, conditions: conditionsOf(logic) ?? [], global, domains });
 
 const solveWithProof = (request: Request) => solve(queryOf(request), { ms: request.ms }, true) as Verdict & { trace?: TraceNode };
 

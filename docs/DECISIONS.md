@@ -50,6 +50,8 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - Arguments are checked while they are typed. Typing and changing settings replace the history entry; examples and links add one. Old addresses with a time limit still work.
 - For invalid arguments the countermodel is shown and the open tree only on request: the model is the answer.
 - Proofs of more than 60 lines are lists of cases: the drawing of 2,900 lines needed 64,000 elements and was almost empty.
+- The logic is chosen axiom by axiom, as philosophers name logics (K + T + B), not from a list: all fifteen logics of the modal cube can be had. Addresses keep the usual name (`l=KD45`), so old links to the seven still work. The weakest-logic analysis still compares the seven of the spec.
+- Prose is set in a serif and formulas in a monospace: a page of sentences in a monospace reads like a terminal.
 - Ten examples, each for another feature; the first three are for beginners.
 - Two neighbouring words of two or more letters are English, not a formula. Formulas have a symbol or a comma there. (`Rxy abc`, one predicate with a gap among its arguments, could be parsed but is refused.) The word “therefore” is a turnstile.
 - The ontological argument follows the Stanford Encyclopedia (“Ontological Arguments”, section 8), the problem of evil Mackie (Mind 1955, 200–201), Chisholm's paradox the Stanford Encyclopedia (“Deontic Logic”, 4.1).
@@ -66,3 +68,4 @@ These are not edited; later requests took precedence.
 - ui-07: strokes have the colour of the text, so they are black only in the light theme.
 - ui-19: greys are used, and there is a dark theme.
 - ui-26: proofs of valid arguments come at once; open trees are drawn on request.
+- ui-01 and design: the logic is a set of axiom checkboxes, not one radio per logic, so the keys of the logic row no longer say under which logic the argument is valid; the weakest-logic answer and its lattice (ui-06) say it.

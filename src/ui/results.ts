@@ -1,7 +1,8 @@
 /** The results on the page: each part is put in its place as it arrives. */
 import type { Results, Tableau } from '../features/run.ts';
 import type { MinimalLogic } from '../features/analysis.ts';
-import { DOMAIN_NAMES, LOGIC_NAMES } from '../logics.ts';
+import { DOMAIN_NAMES } from '../logics.ts';
+import type { LogicName } from '../logics.ts';
 import { TIME_UP } from '../tableau/types.ts';
 import { TIME_LIMITS } from './input.ts';
 import { showOutline } from './outline.ts';
@@ -22,16 +23,14 @@ export const show = (area: HTMLElement, ...content: (Child | null)[]) =>
 
 const [verdictArea, modelArea, treeArea, analysisArea] = ['verdict', 'model', 'tree', 'analysis'].map((id) => get(id));
 
-/** The keys say under which settings the argument is valid, the other setting being as chosen. */
-export function markSettings(data?: MinimalLogic, { logic, domains }: Partial<Context> = {}): void {
+/** The domain keys say under which domains the argument is valid in the chosen logic, if it is one of the seven compared. */
+export function markSettings(data?: MinimalLogic, { logic }: Partial<Context> = {}): void {
   const mark = (name: string, verdicts: (string | undefined)[]) => get(name).querySelectorAll('small').forEach((small, i) => {
     const verdict = verdicts[i];
     small.textContent = verdict ? { valid: '✓', invalid: '✗', unknown: '?' }[verdict]! : ' ';
     small.title = verdict ?? '';
   });
-  const row = data?.status[domains!] ?? data?.status.constant;
-  mark('logic', LOGIC_NAMES.map((l) => row?.[l]));
-  mark('domains', DOMAIN_NAMES.map((d) => data?.status[d]?.[logic!]));
+  mark('domains', DOMAIN_NAMES.map((d) => data?.status[d]?.[logic as LogicName]));
 }
 
 function showTableau(tableau: Tableau, found: Results): void {

@@ -2,14 +2,15 @@
 import { parseArgument } from '../syntax/parser.ts';
 import { SyntaxProblem, tokenize } from '../syntax/lexer.ts';
 import type { TokenType } from '../syntax/lexer.ts';
-import { DOMAINS, LOGICS } from '../logics.ts';
-import type { Domains, LogicName } from '../logics.ts';
+import { conditionsOf, DOMAINS } from '../logics.ts';
+import type { Domains } from '../logics.ts';
 import type { Request } from '../features/run.ts';
 
 export interface FormValues {
   argument: string;
   second: string;
-  logic: LogicName;
+  /** By its usual name: K, KD45, S5. */
+  logic: string;
   domains: Domains;
   mode: 'local' | 'global';
   seconds: number;
@@ -77,7 +78,7 @@ export function decodeHash(hash: string): FormValues | null {
   return {
     argument,
     second: params.get('b') ?? '',
-    logic: Object.hasOwn(LOGICS, logic) ? (logic as LogicName) : DEFAULTS.logic,
+    logic: conditionsOf(logic) ? logic : DEFAULTS.logic,
     domains: Object.hasOwn(DOMAINS, domains) ? (domains as Domains) : DEFAULTS.domains,
     mode: params.get('c') === 'global' ? 'global' : 'local',
     seconds: TIME_LIMITS.includes(seconds) ? seconds : DEFAULTS.seconds,
