@@ -6,7 +6,7 @@ import type { Results } from '../features/run.ts';
 import { AXIOMS, basis, closure, conditionsOf, DOMAINS, frames, logicName } from '../logics.ts';
 import type { FrameCondition } from '../logics.ts';
 import { parseArgument } from '../syntax/parser.ts';
-import { showArgument } from '../syntax/print.ts';
+import { show as showFormula, showArgument } from '../syntax/print.ts';
 import { editor, fit } from './editor.ts';
 import { EXAMPLE_GROUPS, EXAMPLES } from './examples.ts';
 import { DEFAULTS, decodeHash, encodeHash, operators, readForm } from './input.ts';
@@ -23,7 +23,7 @@ const BUSY_AFTER = 300; // quicker answers need no "Working…"
 
 const form = get<HTMLFormElement>('form');
 const argument = get<HTMLTextAreaElement>('argument');
-const [copy, clear, guide, stop, theme] = ['copy', 'clear', 'guide', 'stop', 'theme'].map((id) => get<HTMLButtonElement>(id));
+const [copy, clear, guide, stop, theme, print] = ['copy', 'clear', 'guide', 'stop', 'theme', 'print'].map((id) => get<HTMLButtonElement>(id));
 const [message, status, results, help] = ['message', 'status', 'results', 'help'].map((id) => get(id));
 
 const prover = new Controller(() =>
@@ -229,7 +229,7 @@ function adjust(): void {
   implied();
   show(get('meaning'), h('p', {}, ...meaning(found ?? { modal: false, quantified: false, actual: false }, values())));
   mark(argument);
-  copy.hidden = clear.hidden = !argument.value;
+  copy.hidden = clear.hidden = print.hidden = !argument.value;
 }
 
 function fill(v: FormValues): void {
@@ -377,6 +377,24 @@ copy.addEventListener('click', async () => {
   copy.textContent = await navigator.clipboard.writeText(location.href).then(() => 'copied', () => 'see address bar');
   setTimeout(() => { copy.textContent = 'copy link'; }, 1500);
 });
+/**
+ * Printing: the argument and its settings head the page, and what is folded opens: the
+ * countermodels, the analysis and a proof (not the open tree of an invalid argument).
+ */
+print.addEventListener('click', () => {
+  const read = readForm(values());
+  if (!read.ok) return;
+  const { premises, conclusion } = read.request.argument;
+  show(get('printed'), h('div', {},
+    h('p', { class: 'math' }, ...premises.flatMap((p, i) => [`${i + 1}. ${showFormula(p)}`, h('br', {})]), `⊨ ${showFormula(conclusion)}`),
+    h('p', { class: 'note' }, get('meaning').textContent ?? '')));
+  const folded = [...results.querySelectorAll('details')].filter((d) => !d.open
+    && !(d.closest('#tree') && !/^Proof/.test(d.querySelector('summary')?.textContent ?? '')));
+  for (const d of folded) d.open = true;
+  addEventListener('afterprint', () => { for (const d of folded) d.open = false; }, { once: true });
+  setTimeout(() => window.print(), 200); // opened trees are drawn first
+});
+
 clear.addEventListener('click', () => {
   fill(DEFAULTS);
   run();

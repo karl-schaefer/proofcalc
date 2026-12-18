@@ -15,6 +15,7 @@
 <h1><a href="./">proofcalc</a></h1>
 <button type="button" id="clear" title="Start with an empty field" hidden>new</button>
 <button type="button" id="copy" title="Copy a link to this argument" hidden>copy link</button>
+<button type="button" id="print" title="Print the argument with its answer, proof, model and analysis" hidden>print</button>
 <button type="button" id="guide" title="Examples and notation" aria-expanded="true" aria-controls="help" hidden>help</button>
 <button type="button" id="theme" title="Light or dark">theme</button>
 </header>
@@ -40,6 +41,7 @@
 <p class="progress"><span id="status" role="status" aria-live="polite"></span> <button type="button" id="stop" hidden>stop</button></p>
 </form>
 <section id="results" aria-label="Results" hidden>
+<div id="printed" hidden></div>
 <div id="verdict" aria-live="polite"></div>
 <div id="model"></div>
 <div id="about"></div>

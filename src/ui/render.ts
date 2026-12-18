@@ -1,7 +1,9 @@
 /** Turns results into sentences and tables. */
 import type { Formula } from '../syntax/ast.ts';
 import { show } from '../syntax/print.ts';
-import { domainsMatter, isModal } from '../syntax/inspect.ts';
+import { domainsMatter, isModal, subformulas } from '../syntax/inspect.ts';
+import { holdsAt } from '../model/check.ts';
+import type { Model } from '../model/model.ts';
 import { DOMAIN_NAMES, DOMAINS, frames, LOGIC_NAMES } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import type { Request, Results, Tableau } from '../features/run.ts';
@@ -67,6 +69,39 @@ export function answerView(v: Verdict, c: Context, contradictory = false): Eleme
 /** The countermodel, unless the answer has already described it. */
 export const countermodelView = (v: Verdict, c: Context): Element | null =>
   (v.status === 'invalid' && (!isPropositional(formulasOf(c)) || v.model.persistent) ? modelView(v.model, formulasOf(c)) : null);
+
+// ----- trying other values -----
+
+/** A countermodel can be changed by hand where its sentence letters are classical. */
+export function editable(m: Model, c: Context): boolean {
+  const classical = !c.base || c.base === 'classical';
+  return classical && !m.anti && !m.persistent && formulasOf(c).some(hasLetter);
+}
+const hasLetter = (f: Formula): boolean => (f.k === 'atom' && f.args.length === 0) || subformulas(f).some(hasLetter);
+
+/** The model with a sentence letter's value at a world turned round. */
+export function flipped(m: Model, name: string, w: number): Model {
+  const rows = m.preds[name] ?? [];
+  const has = rows.some((r) => r[0] === w);
+  return { ...m, preds: { ...m.preds, [name]: has ? rows.filter((r) => r[0] !== w) : [...rows, [w]] } };
+}
+
+/** What the changed model makes of the argument: each premise and the conclusion, and the upshot. */
+export function trialView(m: Model, c: Context): Element {
+  const { premises, conclusion } = c.argument;
+  const worlds = c.global && isModal(formulasOf(c)) ? Array.from({ length: m.worlds }, (_, w) => w) : [0];
+  const falsePremise = premises.findIndex((f) => !worlds.every((w) => holdsAt(m, f, w)));
+  const conclusionTrue = holdsAt(m, conclusion, 0);
+  const value = (b: boolean) => (b ? 'true' : 'false');
+  const parts = [
+    ...premises.map((f, i) => `premise ${i + 1} ${value(worlds.every((w) => holdsAt(m, f, w)))}`),
+    `conclusion ${value(conclusionTrue)}`,
+  ];
+  const where = isModal(formulasOf(c)) ? (worlds.length > 1 ? ' (premises at every world, conclusion at w)' : ' at w') : '';
+  const upshot = falsePremise >= 0 ? `Not a countermodel: premise ${falsePremise + 1} is false.`
+    : conclusionTrue ? 'Not a countermodel: the conclusion is true.' : 'Still a countermodel.';
+  return h('p', { class: 'note', 'aria-live': 'polite' }, `Click a value to change it. Now${where}: ${parts.join(', ')}. `, h('b', {}, upshot));
+}
 
 /** What the drawn tree is, where that is not obvious. */
 export function tableauSummary(t: Tableau, v?: Verdict): string {

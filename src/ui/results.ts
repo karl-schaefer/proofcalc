@@ -6,7 +6,9 @@ import type { LogicName } from '../logics.ts';
 import { TIME_UP } from '../tableau/types.ts';
 import { TIME_LIMITS } from './input.ts';
 import { showOutline } from './outline.ts';
-import { analysisView, answerView, countermodelView, tableauSummary } from './render.ts';
+import { analysisView, answerView, countermodelView, editable, flipped, tableauSummary, trialView } from './render.ts';
+import { modelView } from './model-view.ts';
+import type { Model } from '../model/model.ts';
 import type { Context } from './render.ts';
 import { showTree } from './tree.ts';
 import { copyButton } from './clipboard.ts';
@@ -70,11 +72,29 @@ function showAnswer(found: Results, context: Context, retry: (seconds: number) =
   }
 }
 
+/** The countermodel with values that can be changed, and what each change does to the argument. */
+function showTrial(found: Model, context: Context): void {
+  const { premises, conclusion } = context.argument;
+  const area = document.createElement('div');
+  const draw = (m: Model) => {
+    show(area, modelView(m, [...premises, conclusion], true), trialView(m, context));
+    area.onclick = (event) => {
+      const cell = (event.target as Element).closest<HTMLElement>('[data-letter]');
+      if (!cell) return;
+      draw(flipped(m, cell.dataset.letter!, Number(cell.dataset.world)));
+      area.querySelector<HTMLElement>(`[data-letter="${cell.dataset.letter}"][data-world="${cell.dataset.world}"]`)?.focus();
+    };
+  };
+  draw(found);
+  modelArea.replaceChildren(area);
+}
+
 /** Shows a part that has just been added to what was found. */
 export function showPart(part: Results, found: Results, context: Context, retry: (seconds: number) => void): void {
   if (part.validity) {
-    show(modelArea, countermodelView(part.validity, context));
     const { validity: v } = part;
+    if (v.status === 'invalid' && editable(v.model, context)) showTrial(v.model, context);
+    else show(modelArea, countermodelView(v, context));
     if (v.status === 'invalid') {
       const { premises, conclusion } = context.argument;
       modelArea.append(copyButton('LaTeX', () => modelLatex(v.model, [...premises, conclusion])));

@@ -67,6 +67,11 @@ The readers know logic. The page uses its vocabulary and explains little.
 - The address always holds the current argument; `copy link` copies it.
 - Proofs and countermodels have a `LaTeX` button that copies them for a paper: proofs as
   forest trees, models as sets.
+- `print` prints the argument, its settings, the answer, the proof or countermodel and the
+  analysis, unfolded, without the form.
+- In a classical countermodel the values of sentence letters can be clicked to change them;
+  a line says what each premise and the conclusion are then, and whether it is still a
+  countermodel.
 
 ## The answer
 1. "Valid", "Invalid" or "Unknown" in large type and one sentence, then, without a

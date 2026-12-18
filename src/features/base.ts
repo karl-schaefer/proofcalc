@@ -70,9 +70,9 @@ export function translation({ base, argument, domains, logic: name, global }: Gi
       logic: 'K', // first-order logic about states, without modal operators
       domains: 'constant',
       assume: t.axioms,
-      model: (m) => modal.stateModel(m, t.names, t.letters),
-      tree: (root) => root,
-      note: `Intuitionistic modal logic in classical first-order logic, about states: ${t.names.order}xy says that x ≤ y (y extends x), ${t.names.modal}xy that x sees y, px that p holds at x; w is the state of evaluation. The first lines are the conditions on models.`,
+      model: (m) => modal.stateModel(m, t.names, t.letters, t.reflexive),
+      tree: (root) => modal.readableTree(root, t.names, t.letters, t.axioms, t.labels),
+      note: 'Signed lines: T A, F A at a state; w ≤ v: v is a later state; wRv: w sees v. The conditions on models (≤ transitive, persistence, F1, F2, …) are cited by name.',
     };
   }
   if (base === 'intuitionistic') {

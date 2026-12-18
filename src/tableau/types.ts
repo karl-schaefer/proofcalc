@@ -76,6 +76,8 @@ export interface TraceLine {
   from: number[];
   /** Shown with T or F, and arrows as ≤ (intuitionistic proofs). */
   signed?: boolean;
+  /** In intuitionistic modal proofs: an arrow of R, not of ≤. */
+  modal?: boolean;
   /** Only for the prover. */
   dep?: Deps;
 }

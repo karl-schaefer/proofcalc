@@ -41,24 +41,35 @@ const braces = (items: (string | number)[]) => (items.length > 0 ? `{${items.joi
 const tuple = (t: number[]) => (t.length === 1 ? String(t[0]) : `⟨${t.join(', ')}⟩`);
 const MAX_VALUES = 30;
 
-/** Worlds, arrows, individuals and extensions. */
-export function modelView(m: Model, formulas: Formula[]): Element {
-  if (isPropositional(formulas) && !m.persistent) return h('p', {}, ...valuation(m, formulas));
+/** A sentence letter's value at a world, as a button that changes it when the model is editable. */
+const letterCell = (m: Model, name: string, w: number, edit: boolean): Child =>
+  (edit ? h('button', { type: 'button', 'data-letter': name, 'data-world': w, title: `Make ${name} ${truthValue(m, name, w) === 'true' ? 'false' : 'true'} at ${worldName(w)}` }, truthValue(m, name, w)) : truthValue(m, name, w));
+
+/**
+ * Worlds, arrows, individuals and extensions. With `edit`, the values of sentence letters are
+ * buttons (data-letter, data-world) that the page uses to change them.
+ */
+export function modelView(m: Model, formulas: Formula[], edit = false): Element {
+  if (isPropositional(formulas) && !m.persistent) {
+    if (!edit) return h('p', {}, ...valuation(m, formulas));
+    const letters = [...signature(formulas).preds.keys()];
+    return table(letters.map((name) => math(name)), [letters.map((name) => letterCell(m, name, 0, true))]);
+  }
   const { preds, funcs } = signature(formulas);
   const modal = isModal(formulas) || m.persistent === true; // Kripke models of intuitionistic logic have states
   const tuples = (arity: number): number[][] =>
     arity === 0 ? [[]] : tuples(arity - 1).flatMap((t) => range(m.domain).map((d) => [...t, d]));
   const extension = (rows: number[][] | undefined, w: number) => braces((rows ?? []).filter((r) => r[0] === w).map((r) => tuple(r.slice(1))));
   // Each predicate as columns: its extension, and in LP also its anti-extension (where it is false).
-  const columns: [string, (w: number) => string][] = [...preds].flatMap(([name, arity]): [string, (w: number) => string][] =>
-    arity === 0 ? [[name, (w) => truthValue(m, name, w)]]
+  const columns: [string, (w: number) => Child][] = [...preds].flatMap(([name, arity]): [string, (w: number) => Child][] =>
+    arity === 0 ? [[name, (w) => letterCell(m, name, w, edit)]]
     : m.anti ? [[`${name}⁺`, (w) => extension(m.preds[name], w)], [`${name}⁻`, (w) => extension(m.anti![name], w)]]
     : [[name, (w) => extension(m.preds[name], w)]]);
   const value = (name: string, args: number[]) =>
     m.funcs[name]?.find((r) => args.every((x, i) => r[i] === x))?.[args.length] ?? 0;
 
 
-  const rows: [Child, string][] = [];
+  const rows: [Child, Child][] = [];
   if (funcs.size > 0 || [...preds.values()].some((arity) => arity > 0) || formulas.some(speaksOfThings)) {
     rows.push(['D', braces(range(m.domain)) + (modal && !m.exists ? ' at every world' : '')]);
   }

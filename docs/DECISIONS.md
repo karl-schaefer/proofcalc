@@ -55,6 +55,15 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - Intuitionistic modal logic is IK (Fischer Servi, Plotkin–Stirling, Simpson) plus frame conditions on R (IT, IS4, IS5, …), propositional. The prover has one relation, so the argument goes into first-order logic about states, with ≤, R, persistence, F1 and F2 as axioms (`Query.assume`). Proofs are those of the translation; models are read back with ≤ dashed and R solid. IS4's 4 axiom needs a witness of F2 and takes a few seconds. Quantified intuitionistic modal logic and @ in intuitionistic logic have no settled semantics here: unknown with a reason, and greyed out on the page.
 - Relevance logic was asked for and then withdrawn; FDE is its first-degree fragment.
 - LaTeX export: proofs as `forest` trees and models as sets, from the same text the page shows.
+- IK proofs are read back from the first-order proof: Lab becomes a ≤ b, Rab becomes aRb, a translated formula at a becomes T A or F A at a; steps in between and the conditions on models are left out, and lines that rest on a condition cite it by name. The proof view keeps only lines that close branches, so the arrow to a later state opened by F → or F ¬ is put back.
+- With R reflexive (IT, IS4, IS5, not Triv), □ and ◇ look at the state itself and the reflexivity axiom is left out: every such model may be taken to have R reflexive, and R ∪ identity keeps F1, F2 and the other conditions (euclidean is replaced by symmetric and transitive). IS4's 4 axiom went from 3.3 s to 27 ms.
+- Countermodels can be edited where sentence letters are classical: their values are buttons, and a line says what each premise and the conclusion are now, and whether it is still a countermodel. Predicates and the many-valued and intuitionistic bases are not editable (their models have conditions a click could break).
+- Printing: a `print` button opens what is folded (not the open tree of an invalid argument), puts the argument and its settings on top, and leaves the form and buttons out.
+
+## Ideas for later
+
+- Fitch-style natural deduction: proofs shown in the form most philosophy courses teach, and checking a proof the reader types in. Wanted, not yet planned.
+- Quantified intuitionistic modal logic and @ in intuitionistic logic: no settled semantics, so not offered.
 
 ## Page
 

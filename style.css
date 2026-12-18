@@ -8,7 +8,7 @@ body { max-width: 42rem; margin: 0 auto; padding: max(1.5rem, 9vh) 1.5rem 6rem; 
 header { display: flex; align-items: baseline; gap: 1.5rem; margin-bottom: 3.5rem; font-size: 0.9rem; }
 h1 { flex: 1; font-size: 1.1rem; letter-spacing: -0.01em; } h1, b, dt, legend, h2, thead th { font-weight: 600; }
 a, button, summary, label { cursor: pointer; text-decoration: none; background: none; }
-dd a, li a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; }
+dd a, li a, td button { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; }
 :where(.progress, .steps, #verdict, #model) button, #compare { padding: 0.3rem 0.85rem; border: 1px solid var(--line); font-size: 0.875rem; white-space: nowrap; }
 label[for] { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; }
 textarea { display: block; width: 100%; padding: 0.85rem 1rem 0.85rem 3rem; font-size: 1.2rem; line-height: 1.85; white-space: pre; overflow-x: auto; color: var(--accent); background: none; border: 1px solid var(--line); outline: none; resize: none; overflow-y: hidden; }
@@ -44,4 +44,5 @@ svg :is(.note, .world) { fill: var(--muted); } svg .cited rect { fill: var(--lin
 .steps { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0; background: var(--bg); accent-color: var(--muted); }
 .lines li { display: grid; grid-template-columns: 5ch minmax(0, 1fr) 3ch 14ch; gap: 0 1ch; }
 .case { padding-left: 2ch; border-left: 1px solid var(--line); }
+@media print { header, form, #help, button, .steps, #model pre { display: none !important; } #printed[hidden] { display: block !important; } :root { color-scheme: light; } body { max-width: none; padding: 0; } .tree { width: auto; margin: 0; } details > summary::before { content: ""; } }
 @media (max-width: 40rem) { body { padding: 1.25rem 1rem 4rem; } header { gap: 1rem; margin-bottom: 2rem; } .groups, fieldset, #analysis dl { grid-template-columns: 1fr; } #analysis dd { padding-top: 0; border: 0; } legend { margin-bottom: 0.4rem; } #meaning { padding-left: 0; } #symbols { grid-template-columns: repeat(7, 1fr); } [type="radio"] + span { padding: 0.3rem 0.6rem; } .answer strong { font-size: 1.9rem; } .lines li { grid-template-columns: 5ch minmax(0, 1fr) 3ch; } .lines li > :last-child { display: none; } }

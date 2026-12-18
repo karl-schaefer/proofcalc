@@ -32,7 +32,11 @@ const MARK = { closed: '×', open: 'open', unfinished: '…', split: '' };
 
 export function formulaText(l: TraceLine): string {
   if (l.equal !== undefined) return `${worldName(l.world)} = ${worldName(l.equal)}`;
-  if (!l.formula) return `${worldName(l.world)}${l.signed ? ' ≤ ' : 'R'}${worldName(l.to!)}`;
+  if (!l.formula) {
+    const [a, b] = [worldName(l.world), worldName(l.to!)];
+    if (l.signed && !l.modal) return l.sign === false ? `${a} ≰ ${b}` : `${a} ≤ ${b}`;
+    return l.sign === false ? `¬${a}R${b}` : `${a}R${b}`;
+  }
   if (l.signed) return `${l.sign ? 'T' : 'F'} ${show(l.formula)}`;
   return show(l.sign ? l.formula : { k: 'not', a: l.formula });
 }
