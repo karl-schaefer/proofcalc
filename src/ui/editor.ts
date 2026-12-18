@@ -51,6 +51,9 @@ export function mark(field: HTMLTextAreaElement): void {
   const conclusion = turnstile >= 0 ? turnstile : filled.at(-1) ?? 0;
   const { lineHeight, paddingTop } = getComputedStyle(field);
   const at = (i: number) => `${field.offsetTop + parseFloat(paddingTop) + i * parseFloat(lineHeight)}px`;
+  // Long lines scroll sideways; they pass under a strip behind the numbers instead of through them.
+  gutter.style.setProperty('--top', `${field.getBoundingClientRect().top - gutter.getBoundingClientRect().top + field.clientTop}px`);
+  gutter.style.setProperty('--height', `${field.clientHeight}px`);
   const marks: HTMLElement[] = [];
   let n = 0;
   for (const i of oneLine ? [] : filled.filter((i) => i < conclusion)) {

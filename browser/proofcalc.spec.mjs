@@ -15,6 +15,23 @@ test('typing an argument produces a proof in the browser', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('long premises scroll under the line numbers, not through them', async ({ page }) => {
+  await page.goto('/');
+  const argument = page.getByRole('textbox', { name: /premises/i });
+  await argument.fill(`${'∀x(Fx → Gx) ∧ '.repeat(12)}p\np\nq`);
+  await argument.evaluate((field) => { field.scrollLeft = 300; });
+  const cover = await page.evaluate(() => {
+    const field = document.querySelector('#argument');
+    const gutter = document.querySelector('.gutter');
+    const strip = getComputedStyle(gutter, '::before');
+    const inside = field.getBoundingClientRect().top - gutter.getBoundingClientRect().top + field.clientTop;
+    return { scrolled: field.scrollLeft > 0, aligned: Math.abs(parseFloat(strip.top) - inside) < 0.5 && Math.abs(parseFloat(strip.height) - field.clientHeight) < 0.5,
+      opaque: strip.backgroundColor === getComputedStyle(document.body).backgroundColor,
+      covers: parseFloat(strip.left) + parseFloat(strip.width) >= gutter.querySelector('span').getBoundingClientRect().width };
+  });
+  expect(cover).toEqual({ scrolled: true, aligned: true, opaque: true, covers: true });
+});
+
 test('Ctrl+Enter selects the syntax error', async ({ page }) => {
   await page.goto('/');
   const argument = page.getByRole('textbox', { name: /premises/i });
