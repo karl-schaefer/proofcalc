@@ -24,7 +24,11 @@ export function lp(f: Formula, m: Model, w: number, env: Record<string, number> 
     case 'bot': return { t: false, f: true };
     case 'not': { const a = lp(f.a, m, w, env); return { t: a.f, f: a.t }; }
     case 'and': { const [a, b] = [lp(f.a, m, w, env), lp(f.b, m, w, env)]; return { t: a.t && b.t, f: a.f || b.f }; }
-    case 'or': { const [a, b] = [lp(f.a, m, w, env), lp(f.b, m, w, env)]; return { t: a.t || b.t, f: a.f && b.f }; }
+    case 'or': {
+      // ∘A: A is classical, exactly one of true and false; ∘A itself is classical.
+      if (f.consistent) { const a = lp(f.a, m, w, env); return { t: a.t !== a.f, f: a.t === a.f }; }
+      const [a, b] = [lp(f.a, m, w, env), lp(f.b, m, w, env)]; return { t: a.t || b.t, f: a.f && b.f };
+    }
     case 'imp': { const [a, b] = [lp(f.a, m, w, env), lp(f.b, m, w, env)]; return { t: a.f || b.t, f: a.t && b.f }; }
     case 'iff': {
       const [a, b] = [lp(f.a, m, w, env), lp(f.b, m, w, env)];

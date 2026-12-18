@@ -72,13 +72,29 @@ test('changing a countermodel updates its evaluation and retains keyboard focus'
   await expect(value).toBeVisible();
   await value.focus();
   await value.press('Enter');
-  const changed = model.locator('button[data-letter="q"]');
+  const changed = model.locator('button[data-name="q"]');
   await expect(changed).toHaveText('true');
   await expect(changed).toBeFocused();
   await expect(model).toContainText(/not a countermodel/i);
   await changed.press('Enter');
   await expect(changed).toHaveText('false');
   await expect(model).toContainText(/still a countermodel/i);
+});
+
+test('arrows and extensions of a modal countermodel can be changed and reset', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('textbox', { name: /premises/i }).fill('□∃x Fx ⊨ ∃x□Fx');
+  await expect(page.locator('#verdict')).toHaveText(/^Invalid in K\b/);
+  const model = page.locator('#model');
+  const loop = model.locator('button[data-edit="arrow"][data-from="0"][data-to="0"]');
+  await expect(loop).toHaveAttribute('aria-pressed', 'false');
+  await loop.click();
+  await expect(loop).toHaveAttribute('aria-pressed', 'true');
+  await expect(loop).toBeFocused();
+  await expect(model).toContainText(/not a countermodel: premise 1 is not true/i);
+  await model.getByRole('button', { name: 'back to the countermodel found' }).click();
+  await expect(model).toContainText(/still a countermodel/i);
+  await expect(loop).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('stopping an unanswered worker allows a fresh check', async ({ page }) => {

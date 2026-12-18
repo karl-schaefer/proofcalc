@@ -19,7 +19,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 
 | File | What it does |
 | --- | --- |
-| **syntax/** `lexer` `parser` | Text to `Formula` and `Argument`; `SyntaxProblem` with a position. `A ⥽ B` is read as `□(A → B)`, so nothing else knows it |
+| **syntax/** `lexer` `parser` | Text to `Formula` and `Argument`; `SyntaxProblem` with a position. `A ⥽ B` is read as `□(A → B)`, so nothing else knows it; `∘A` is `A ∨ ¬A` with the flag `consistent`, which only the many-valued reduction and the printer read |
 | `print` | `print` for comparing formulas, `show` for readers |
 | `inspect` | Questions about formulas: modal? quantified? which symbols? |
 | **tableau/** `prover` | The rules and the loop that applies them |
@@ -39,7 +39,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `base` | The base logic: classical, or a translation into it whose results are read back |
 | `intuitionistic` | Intuitionistic logic by Gödel's translation into S4 |
 | `intuitionistic-modal` | IK and its extensions by the standard translation into first-order logic about states |
-| `many-valued` | K3, LP and FDE by their reduction to classical logic (p true, p° for p false) |
+| `many-valued` | K3, LP and FDE by their reduction to classical logic (p true, p⁻ for p false) |
 | `run` | All parts of an analysis in the order in which they are shown |
 | `protocol` `controller` | The worker's side and the page's side of the messages |
 | **ui/** `main` | The editor, shareable address, examples and page actions |
@@ -48,6 +48,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `results` `render` | Puts parts on the page; turns them into sentences and tables |
 | `tableau-view` `tree` `outline` | Trees: layout, the drawn tree, long proofs as cases |
 | `model-view` `graph` `math` | Models, drawings, formulas as shown |
+| `trial` | Countermodels changed by hand, and whether the changed model is still a countermodel of the logic (by `model/check`) |
 | `editor` `input` `examples` | Typing symbols; form values and addresses; the examples |
 | `latex` `clipboard` | Proofs and models as LaTeX; buttons that copy |
 | `vdom` | Elements as plain objects: the DOM in the page, text in tests |

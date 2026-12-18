@@ -6,7 +6,9 @@ import type { LogicName } from '../logics.ts';
 import { TIME_UP } from '../tableau/types.ts';
 import { TIME_LIMITS } from './input.ts';
 import { showOutline } from './outline.ts';
-import { analysisView, answerView, countermodelView, editable, flipped, tableauSummary, trialView } from './render.ts';
+import { analysisView, answerView, countermodelView, tableauSummary } from './render.ts';
+import { addIndividual, addWorld, editable, judge, nextValue, removeIndividual, removeWorld, toggleArrow, toggleExists, toggleTuple } from './trial.ts';
+import { hasQuantifier, hasIdentity, isModal, signature } from '../syntax/inspect.ts';
 import { modelView } from './model-view.ts';
 import type { Model } from '../model/model.ts';
 import type { Context } from './render.ts';
@@ -15,6 +17,7 @@ import { copyButton } from './clipboard.ts';
 import { modelLatex } from './latex.ts';
 import { linesOf } from './tableau-view.ts';
 import { h, toDom } from './vdom.ts';
+import { worldName } from './math.ts';
 import type { Child } from './vdom.ts';
 
 /** A longer proof would be a very wide drawing; it becomes a list of cases. */
@@ -72,18 +75,50 @@ function showAnswer(found: Results, context: Context, retry: (seconds: number) =
   }
 }
 
-/** The countermodel with values that can be changed, and what each change does to the argument. */
+/**
+ * The countermodel with everything that can be changed: values, extensions, arrows, domains, and
+ * the number of worlds and individuals; below it, what the changed model makes of the argument.
+ */
 function showTrial(found: Model, context: Context): void {
   const { premises, conclusion } = context.argument;
+  const formulas = [...premises, conclusion];
+  const modal = isModal(formulas);
+  const things = formulas.some((f) => hasQuantifier(f) || hasIdentity(f)) || [...signature(formulas).preds.values()].some((n) => n > 0);
+  const parts = [signature(formulas).preds.size > 0 ? 'a value' : '', things ? 'an element' : '', modal ? 'an arrow' : ''].filter(Boolean);
+  const changeable = `Click ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts.at(-1)}` : parts[0] ?? 'an arrow'} to change it.`;
   const area = document.createElement('div');
-  const draw = (m: Model) => {
-    show(area, modelView(m, [...premises, conclusion], true), trialView(m, context));
-    area.onclick = (event) => {
-      const cell = (event.target as Element).closest<HTMLElement>('[data-letter]');
-      if (!cell) return;
-      draw(flipped(m, cell.dataset.letter!, Number(cell.dataset.world)));
-      area.querySelector<HTMLElement>(`[data-letter="${cell.dataset.letter}"][data-world="${cell.dataset.world}"]`)?.focus();
-    };
+  let current = found;
+  const draw = (m: Model, focus?: string) => {
+    current = m;
+    const { values, upshot } = judge(m, context);
+    const where = modal ? (context.global ? ' (premises at every world, conclusion at w)' : ' at w') : '';
+    const tools = [
+      ...(modal ? [['add-world', 'add a world'], ...(m.worlds > 1 ? [['remove-world', `remove ${worldName(m.worlds - 1)}`]] : [])] : []),
+      ...(things ? [['add-individual', 'add an individual'], ...(m.domain > 1 ? [['remove-individual', `remove ${m.domain - 1}`]] : [])] : []),
+      ...(m !== found ? [['reset', 'back to the countermodel found']] : []),
+    ];
+    show(area, modelView(m, formulas, true),
+      h('p', { class: 'note', 'aria-live': 'polite' }, `${changeable} Now${where}: ${values.join(', ')}. `, h('b', {}, upshot)),
+      tools.length > 0 ? h('p', { class: 'steps' }, tools.map(([tool, label]) => h('button', { type: 'button', 'data-tool': tool }, label))) : null);
+    area.querySelector('.note')!.before(copyButton('LaTeX', () => modelLatex(current, formulas)));
+    if (focus) area.querySelector<HTMLElement>(focus)?.focus();
+  };
+  area.onclick = (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-edit], button[data-tool]');
+    if (!button) return;
+    const d = button.dataset;
+    const row = (d.row ?? '').split(',').map(Number);
+    const m = current;
+    const next = d.edit === 'value' ? nextValue(m, d.name!, row, context)
+      : d.edit === 'tuple' ? toggleTuple(m, d.name!, d.sign as '+' | '-', row)
+      : d.edit === 'arrow' ? toggleArrow(m, Number(d.from), Number(d.to))
+      : d.edit === 'exists' ? toggleExists(m, Number(d.world), Number(d.individual))
+      : d.tool === 'add-world' ? addWorld(m) : d.tool === 'remove-world' ? removeWorld(m)
+      : d.tool === 'add-individual' ? addIndividual(m) : d.tool === 'remove-individual' ? removeIndividual(m)
+      : found;
+    // Focus stays on the same switch, or on the tool if it is still there.
+    const same = [...Object.entries(d)].map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${v}"]`).join('');
+    draw(next, `button${same}`);
   };
   draw(found);
   modelArea.replaceChildren(area);
@@ -95,7 +130,7 @@ export function showPart(part: Results, found: Results, context: Context, retry:
     const { validity: v } = part;
     if (v.status === 'invalid' && editable(v.model, context)) showTrial(v.model, context);
     else show(modelArea, countermodelView(v, context));
-    if (v.status === 'invalid') {
+    if (v.status === 'invalid' && !editable(v.model, context)) {
       const { premises, conclusion } = context.argument;
       modelArea.append(copyButton('LaTeX', () => modelLatex(v.model, [...premises, conclusion])));
     }

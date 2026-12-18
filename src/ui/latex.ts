@@ -14,14 +14,14 @@ import { isPropositional } from './model-view.ts';
 const SYMBOLS: Record<string, string> = {
   '¬': '\\neg ', '∧': '\\land ', '∨': '\\lor ', '→': '\\to ', '↔': '\\leftrightarrow ', '□': '\\Box ', '◇': '\\Diamond ',
   '∀': '\\forall ', '∃': '\\exists ', '≠': '\\neq ', '⊤': '\\top ', '⊥': '\\bot ', '≤': '\\leq ', '⊨': '\\models ',
-  '°': '^{\\circ}', '∅': '\\emptyset ', '⟨': '\\langle ', '⟩': '\\rangle ', '↦': '\\mapsto ', '⁺': '^{+}', '⁻': '^{-}',
+  '∘': '\\circ ', '∅': '\\emptyset ', '⟨': '\\langle ', '⟩': '\\rangle ', '↦': '\\mapsto ', '⁺': '^{+}', '⁻': '^{-}',
   '{': '\\{', '}': '\\}', '@': '\\mathord{@}', '…': '\\dots ', '×': '\\times ',
 };
 
 /** Text as the page shows it, as LaTeX math: symbols become commands, numerals subscripts, E! stays E!. */
 export function latexMath(text: string): string {
   return text
-    .replace(/[¬∧∨→↔□◇∀∃≠⊤⊥≤⊨°∅⟨⟩↦⁺⁻{}@…×]/gu, (c) => SYMBOLS[c])
+    .replace(/[¬∧∨→↔□◇∀∃≠⊤⊥≤⊨∘∅⟨⟩↦⁺⁻{}@…×]/gu, (c) => SYMBOLS[c])
     .replace(/E!/g, 'E{!}')
     .replace(/([A-Za-z])(\d+)/g, '$1_{$2}')
     .replace(/ +/g, ' ')

@@ -24,15 +24,20 @@ export function print(f: Formula, context = 0): string {
       return SYMBOL.not + print(f.a, 5);
     case 'box': case 'dia':
       return (f.actual ? '@' : SYMBOL[f.k]) + print(f.a, 5);
+    case 'or':
+      if (f.consistent) return `∘${print(f.a, 5)}`;
+      return binary(f, context);
     case 'all': case 'ex':
       return `${SYMBOL[f.k]}${f.v} ${print(f.a, 5)}`;
-    default: {
-      const level = LEVEL[f.k];
-      const rightAssoc = f.k === 'imp';
-      const text = `${print(f.a, rightAssoc ? level + 1 : level)} ${SYMBOL[f.k]} ${print(f.b, rightAssoc ? level : level + 1)}`;
-      return level < context ? `(${text})` : text;
-    }
+    default: return binary(f, context);
   }
+}
+
+function binary(f: Extract<Formula, { b: Formula }>, context: number): string {
+  const level = LEVEL[f.k];
+  const rightAssoc = f.k === 'imp';
+  const text = `${print(f.a, rightAssoc ? level + 1 : level)} ${SYMBOL[f.k]} ${print(f.b, rightAssoc ? level : level + 1)}`;
+  return level < context ? `(${text})` : text;
 }
 
 // ----- for readers -----
@@ -41,7 +46,7 @@ export function print(f: Formula, context = 0): string {
 // what they bind. This, too, parses back to the same formula.
 
 type Binary = Extract<Formula, { b: Formula }>;
-const isBinary = (f: Formula): f is Binary => 'b' in f;
+const isBinary = (f: Formula): f is Binary => 'b' in f && !(f.k === 'or' && f.consistent);
 
 /** The scope of ¬, □, ◇, ∀x and ∃x. */
 function scope(f: Formula): string {
@@ -65,6 +70,7 @@ export function show(f: Formula): string {
       return `${SYMBOL[f.k]}${f.v}${letter ? ' ' : ''}${scope(f.a)}`;
     }
     case 'and': case 'or': case 'imp': case 'iff':
+      if (f.consistent) return `∘${scope(f.a)}`;
       return `${side(f.a, f, true)} ${SYMBOL[f.k]} ${side(f.b, f, false)}`;
     default: return print(f);
   }
