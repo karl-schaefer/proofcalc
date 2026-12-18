@@ -200,3 +200,5 @@ K3 and FDE beside LP (one reduction); the actuality operator @ (local consequenc
 - Trees on phones open with the root's lines in view, redraw on rotation and explain a line on a tap; the text version and long proofs number cases by their place (2.1) and say which lines close each branch, equations included.
   "Unknown" names what stopped the search (time only if it ran out; otherwise the limit and the small models ruled out); a countermodel failing the check no longer ends the search early.
   The freeze is enforced: CI compares frozen files with the previous commit and waits for the owner's approval (environment `frozen`); CODEOWNERS and Claude deny rules. Four examples whose proofs close by identities.
+
+SEP check (possibilism-actualism, modal logic, origins): 45 formulas from the entries agree with the solver. Diodorean example corrected: Prior conjectured S4, Geach found ◇□p → □◇p, linear time gives S4.3 (Dummett and Lemmon 1959, Bull 1965), not S4.2. Barcan example credits Barcan 1946 and Kripke 1963.
