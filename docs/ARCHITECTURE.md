@@ -42,7 +42,9 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `many-valued` | K3, LP and FDE by their reduction to classical logic (p true, p° for p false) |
 | `run` | All parts of an analysis in the order in which they are shown |
 | `protocol` `controller` | The worker's side and the page's side of the messages |
-| **ui/** `main` | The form, the address, and asking the worker |
+| **ui/** `main` | The editor, shareable address, examples and page actions |
+| `settings` | Logic, domain and consequence choices and their descriptions |
+| `search` | The worker lifecycle, progress and streamed results |
 | `results` `render` | Puts parts on the page; turns them into sentences and tables |
 | `tableau-view` `tree` `outline` | Trees: layout, the drawn tree, long proofs as cases |
 | `model-view` `graph` `math` | Models, drawings, formulas as shown |
@@ -110,6 +112,7 @@ When the branch closes, `Points.backjump` finds the next one the contradiction l
 | Command | When |
 | --- | --- |
 | `npm run check`, `npm test` | always; under a minute |
+| `npm run check:html`, `npm run test:browser` | changes to the page, editor, worker wiring or result rendering |
 | `npm run audit -- <seed> <seconds>` | after changes to `tableau/`, `model/` or `solve.ts` |
 | `npm run bench` | before and after changes for speed |
 
@@ -118,14 +121,22 @@ up to four worlds (`tests/frames.ts`, its own definitions beside the frozen orac
 their proofs and that the pass with few worlds misses no small countermodel. `tests/free.test.ts`
 compares free logic with its classical reduction (∀x A as ∀x(E!x → A), plus ∃x E!x).
 
-The audit solves random arguments under all settings and checks each answer in up to five
+The audit generates random arguments across the seven core frame logics, domain settings
+and consequence modes, and checks each answer in up to five
 ways that share little or nothing with the prover: the model checker of the oracles, brute
 force over small models, the proof checker, the same question in other words, and its
 translation into first-order logic without any modal rules. `tests/oracles/` and
 `docs/spec/` are frozen by hashes (`tests/hashes.json`); they are what the code is measured by.
 
-Not covered by tests: `main.ts`, `results.ts`, `tree.ts`, `outline.ts` and `editor.ts` need
-a browser. After changing them, try the page with `npm start`.
+The browser suite builds and serves the production modules before testing typing, proofs,
+settings and share URLs, editable countermodels, and worker cancellation. Install its browser
+with `npx playwright install chromium`. The HTML validator checks the source markup.
+Its submit-button rule is disabled because the editor checks input automatically and also
+supports Ctrl+Enter.
+
+The guided-search suite checks line budgets on representative proofs. The budget counts
+lines written across all branches, including discarded ones. Benchmarks report timings
+for broader diagnosis on the machine where they run.
 
 ## Limits that are known
 

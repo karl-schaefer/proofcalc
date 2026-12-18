@@ -1,5 +1,4 @@
-// Minimal declarations for the Node built-ins that tests and scripts use, so that
-// TypeScript stays the only dependency.
+// Minimal declarations for the Node built-ins used by the TypeScript tests and scripts.
 declare module 'node:test' {
   export function test(name: string, fn: () => void | Promise<void>): void;
   export function test(name: string, options: { timeout?: number }, fn: () => void | Promise<void>): void;

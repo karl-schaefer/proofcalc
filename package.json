@@ -10,12 +10,16 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "node --test --test-reporter=dot",
+    "test:browser": "npm run build && playwright test",
+    "check:html": "html-validate index.html",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-static.ts",
     "start": "npm run build && node scripts/serve.ts",
     "audit": "node scripts/audit.ts",
     "bench": "node scripts/bench.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "html-validate": "^11.29.0",
     "typescript": "^7.0.2"
   }
 }

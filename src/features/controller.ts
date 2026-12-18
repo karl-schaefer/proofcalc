@@ -38,12 +38,13 @@ export class Controller {
       this.#timer = setTimeout(() => this.#abort('timeout'), this.watchdog(request.ms));
     };
     worker.onmessage = ({ data }) => {
-      if (data.id !== id) return;
+      if (data.id !== id || this.#current?.id !== id) return;
       arm();
       if (data.type === 'done' || data.type === 'error') this.#finish();
       listen(data);
     };
     worker.onerror = () => {
+      if (this.#current?.id !== id) return;
       this.#kill();
       this.#finish();
       listen({ type: 'error', id, message: 'the prover stopped unexpectedly' });
