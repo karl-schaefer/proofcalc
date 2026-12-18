@@ -1,6 +1,6 @@
 /** The proof tree on the page: drawn to fit, gone through line by line, with its lines explained. */
 import type { Tableau } from '../features/run.ts';
-import { estimate, justification, lastLine, linesOf, tableauList, tableauSvg } from './tableau-view.ts';
+import { estimate, justification, lastLine, layout, linesOf, tableauList, tableauSvg } from './tableau-view.ts';
 import type { Measure } from './tableau-view.ts';
 import { details, h, toDom } from './vdom.ts';
 import { copyButton } from './clipboard.ts';
@@ -44,10 +44,18 @@ export function showTree(area: HTMLElement, { root }: Tableau): void {
     const scale = Math.min(1, Math.max(MIN_SCALE, view.clientWidth / width));
     tree.setAttribute('width', String(width * scale));
     tree.setAttribute('height', String(height * scale));
+    // The trunk of the tree, not its bounding box, stands on the middle axis of the column, as
+    // far as the drawing then still fits; numbers on the left and citations on the right differ
+    // in width, and so do the left and right branches.
+    const box = layout(root, { measure, rules: rules.checked });
+    const [axis, from] = [box.x * scale, (box.x - box.left) * scale];
+    const room = view.clientWidth - width * scale;
+    tree.style.margin = `0.75rem 0 0.75rem ${room > 0 ? Math.round(Math.min(room, Math.max(0, view.clientWidth / 2 - axis))) : 0}px`;
     const before = view.childElementCount > 0 ? view.scrollLeft : null;
     view.replaceChildren(tree);
-    // At first the root is in the middle.
-    view.scrollLeft = before ?? Number(tree.querySelector('.formula')?.getAttribute('x')) * scale - view.clientWidth / 2;
+    // A wider tree scrolls: at first with the trunk in the middle, unless that would cut off the
+    // root's line numbers.
+    if (room < 0) view.scrollLeft = before ?? Math.max(0, Math.min(axis - view.clientWidth / 2, from - 6));
     previous.disabled = step === 1;
     next.disabled = all.hidden = step === total;
     explain(step < total ? String(step) : undefined);
@@ -73,6 +81,18 @@ export function showTree(area: HTMLElement, { root }: Tableau): void {
     const id = (event.target as Element).closest('g[data-line]')?.getAttribute('data-line');
     if (id) explain(id);
   });
+  // Touch screens have no hover: a tap on a line explains it.
+  view.addEventListener('click', (event) => {
+    const id = (event.target as Element).closest('g[data-line]')?.getAttribute('data-line');
+    if (id) explain(id);
+  });
   view.addEventListener('mouseleave', () => explain(Number(slider.value) < total ? slider.value : undefined));
   draw();
+  // A phone turned on its side, or a window made narrower, gets the tree drawn to its new width.
+  let width = view.clientWidth;
+  new ResizeObserver(() => {
+    if (view.clientWidth === width || !view.isConnected) return;
+    width = view.clientWidth;
+    draw();
+  }).observe(view);
 }

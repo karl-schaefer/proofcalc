@@ -126,7 +126,8 @@ and consequence modes, and checks each answer in up to five
 ways that share little or nothing with the prover: the model checker of the oracles, brute
 force over small models, the proof checker, the same question in other words, and its
 translation into first-order logic without any modal rules. `tests/oracles/` and
-`docs/spec/` are frozen by hashes (`tests/hashes.json`); they are what the code is measured by.
+`docs/spec/` are frozen by hashes (`tests/hashes.json`); they are what the code is measured by. A change to them, or to
+the hashes or the guard, makes CI wait for the owner's approval before deploying (`scripts/frozen-diff.ts`, the `frozen` environment).
 
 The browser suite builds and serves the production modules before testing typing, proofs,
 settings and share URLs, editable countermodels, and worker cancellation. Install its browser

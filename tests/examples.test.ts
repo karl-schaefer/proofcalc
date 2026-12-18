@@ -7,6 +7,7 @@ import type { Request, Results } from '../src/features/run.ts';
 import { conditionsOf } from '../src/logics.ts';
 import { isCountermodel } from '../src/model/check.ts';
 import { checkProof } from './proof-check.ts';
+import { linesOf } from '../src/ui/tableau-view.ts';
 import { lp } from './many-valued.ts';
 import { forces } from './intuitionistic.ts';
 
@@ -22,7 +23,7 @@ const results = new Map(EXAMPLES.map(({ title }) => {
 }));
 
 test('there are a few examples, each for something else', () => {
-  assert.ok(EXAMPLES.length <= 21);
+  assert.ok(EXAMPLES.length <= 25);
   for (const key of ['title', 'shows'] as const) assert.equal(new Set(EXAMPLES.map((e) => e[key])).size, EXAMPLES.length);
 });
 
@@ -53,4 +54,13 @@ test('the examples show what they are said to show', () => {
   assert.equal(of('Problem of evil').satisfiability!.satisfiable, 'yes');
   assert.equal(of('One and one is two').droppedPremises!.filter((d) => d.verdict.status === 'invalid').length, 3);
   assert.equal(of('Sea battle').minimalLogic!.minima.length, 0);
+  // Proofs with equations say which equation closes each branch.
+  for (const title of ['Argument from doubt', 'Definite descriptions', 'Necessity of identity']) {
+    const { root } = of(title).tableau!;
+    const lines = new Map(linesOf(root).map((l) => [l.id, l]));
+    const leaves = (n: typeof root): (typeof root)[] => (n.children.length === 0 ? [n] : n.children.flatMap(leaves));
+    const closing = leaves(root).flatMap((n) => n.closedBy ?? []).map((id) => lines.get(id)!);
+    assert.ok(closing.some((l) => l.formula?.k === 'eq' || (l.formula?.k === 'not' && l.formula.a.k === 'eq')), title);
+    assert.ok(leaves(root).every((n) => n.status === 'closed' && n.closedBy), title);
+  }
 });

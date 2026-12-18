@@ -13,7 +13,7 @@ Map of the code, invariants and how to change things: docs/ARCHITECTURE.md. Reas
 - Limits and timeouts give unknown, never a guess or a crash.
 - Design: docs/spec/design.md. One clean modern column, system sans-serif with monospace formulas, light and dark, five greys; no colour, no frameworks.
 - No code from github.com/wo/tpg (GPL-3.0). This project is BSD-2-Clause.
-- docs/spec/, tests/oracles/, tests/features.frozen.json and LICENSE are frozen (hashes in tests/hashes.json).
+- docs/spec/, tests/oracles/, tests/features.frozen.json and LICENSE are frozen (hashes in tests/hashes.json); changing them, the hashes or the guard makes CI wait for the owner's approval.
 
 ## Sweep routine
 1. Read PROGRESS.md and git log -15; run npm test.

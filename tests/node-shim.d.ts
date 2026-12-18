@@ -20,6 +20,7 @@ declare module 'node:assert/strict' {
 declare module 'node:fs' {
   export function readFileSync(path: string | URL, encoding: 'utf8'): string;
   export function writeFileSync(path: string | URL, data: string): void;
+  export function appendFileSync(path: string | URL, data: string): void;
   export function readdirSync(path: string | URL, options?: { recursive?: boolean }): string[];
   export function existsSync(path: string | URL): boolean;
   export function statSync(path: string | URL): { isDirectory(): boolean };
@@ -36,5 +37,8 @@ declare module 'node:http' {
     listen(port: number, host: string, ready: () => void): void;
   };
 }
-interface ImportMeta { dirname: string }
-declare const process: { argv: string[]; exit(code: number): never };
+declare module 'node:child_process' {
+  export function execFileSync(file: string, args: string[], options: { encoding: 'utf8' }): string;
+}
+interface ImportMeta { dirname: string; main: boolean }
+declare const process: { argv: string[]; env: Record<string, string | undefined>; exit(code: number): never };

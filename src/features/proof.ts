@@ -22,7 +22,7 @@ interface Line extends TraceLine {
   /** Set on the first line of a new world; true if it alone shows that the world exists. */
   entry?: boolean;
 }
-interface Tree { lines: Line[]; children: Tree[]; status: TraceNode['status'] }
+interface Tree { lines: Line[]; children: Tree[]; status: TraceNode['status']; closedBy?: number[] }
 
 // ----- citations -----
 
@@ -288,6 +288,7 @@ function tidy(tree: Tree, argument: Formula[]): TraceNode {
       };
     }),
     children: t.children.map(walk),
+    ...(t.closedBy ? { closedBy: t.closedBy.map((i) => numbers.get(i)!) } : {}),
   });
   // The argument comes first, before such lines as wRw.
   const lines = [...tree.lines.filter(isStart), ...tree.lines.filter((l) => !isStart(l))];
@@ -320,5 +321,17 @@ export function present(root: TraceNode, closed: boolean, conditions: FrameCondi
   let tree = annotate(root, conditions, hideAccess);
   if (closed) tree = prune(tree).tree;
   if (hideAccess) tree = withoutAccess(tree);
-  return tidy(tree, argument);
+  return tidy(cite(tree), argument);
 }
+
+/** Notes on each closed branch the lines that close it. */
+function cite(tree: Tree, above: Line[] = []): Tree {
+  const path = [...above, ...tree.lines];
+  if (tree.children.length > 0) return { ...tree, children: tree.children.map((c) => cite(c, path)) };
+  const why = tree.status === 'closed' ? reason(path) : null;
+  return why ? { ...tree, closedBy: why.map((l) => l.id).sort((a, b) => a - b) } : tree;
+}
+
+/** The closing lines of a tree whose lines were numbered again; none if one of them was left out. */
+export const closing = (ids: number[] | undefined, number: Map<number, number>): number[] | undefined =>
+  (ids?.every((id) => number.has(id)) ? ids.map((id) => number.get(id)!) : undefined);

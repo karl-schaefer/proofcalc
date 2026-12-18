@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./docs/spec/**)",
+      "Edit(./tests/oracles/**)",
+      "Edit(./tests/features.frozen.json)",
+      "Edit(./tests/hashes.json)",
+      "Edit(./LICENSE)",
+      "Edit(./tests/integrity.test.ts)",
+      "Edit(./scripts/frozen-diff.ts)",
+      "Edit(./scripts/hash-frozen.ts)",
+      "Edit(./CODEOWNERS)"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 /** A long proof as a list of lines and cases, like an argument in prose: cases unfold when they are opened. */
 import type { TraceLine, TraceNode } from '../tableau/types.ts';
-import { formulaText, hasWorlds, justification, linesOf } from './tableau-view.ts';
+import { branchEnd, formulaText, hasWorlds, justification, linesOf } from './tableau-view.ts';
 import { math, worldName } from './math.ts';
 import { h, toDom } from './vdom.ts';
 import type { Element as Markup } from './vdom.ts';
@@ -20,17 +20,19 @@ const listed = (lines: TraceLine[], closes: boolean, worlds: boolean): Markup =>
 
 export function showOutline(area: HTMLElement, root: TraceNode): void {
   const worlds = hasWorlds(root);
-  const fill = (parent: HTMLElement, node: TraceNode): void => {
+  const fill = (parent: HTMLElement, node: TraceNode, path = ''): void => {
     parent.append(toDom(listed(node.lines, node.status === 'closed', worlds), document));
+    if (node.children.length === 0 && branchEnd(node)) parent.append(toDom(h('p', { class: 'note' }, branchEnd(node)), document));
     node.children.forEach((child, i) => {
       const length = size(child);
-      const title = h('summary', {}, `Case ${i + 1}: `, math(formulaText(child.lines[0])), h('span', {}, ` ${counted(length)}`));
+      const name = `${path}${i + 1}`;
+      const title = h('summary', {}, `Case ${name}: `, math(formulaText(child.lines[0])), h('span', {}, ` ${counted(length)}`));
       const box = toDom(h('details', { class: 'case' }, title), document) as HTMLDetailsElement;
       parent.append(box);
       if (length <= SHORT) {
         box.open = true;
-        fill(box, child);
-      } else box.addEventListener('toggle', () => fill(box, child), { once: true });
+        fill(box, child, `${name}.`);
+      } else box.addEventListener('toggle', () => fill(box, child, `${name}.`), { once: true });
     });
   };
   fill(area, root);

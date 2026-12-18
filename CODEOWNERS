@@ -1,0 +1,13 @@
+# Frozen files: a pull request that changes them needs the owner's review.
+# Pushes to main that change them wait for the owner's approval before deploying (.github/workflows/pages.yml).
+/docs/spec/                  @karl-schaefer
+/tests/oracles/              @karl-schaefer
+/tests/features.frozen.json  @karl-schaefer
+/tests/hashes.json           @karl-schaefer
+/tests/integrity.test.ts     @karl-schaefer
+/LICENSE                     @karl-schaefer
+/scripts/frozen-diff.ts      @karl-schaefer
+/scripts/hash-frozen.ts      @karl-schaefer
+/.github/workflows/          @karl-schaefer
+/.claude/settings.json       @karl-schaefer
+/CODEOWNERS                  @karl-schaefer

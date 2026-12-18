@@ -18,6 +18,7 @@ import { signature } from '../syntax/inspect.ts';
 import type { FrameCondition } from '../logics.ts';
 import type { Model } from '../model/model.ts';
 import type { TraceLine, TraceNode } from '../tableau/types.ts';
+import { closing } from './proof.ts';
 
 const and = (a: Formula, b: Formula): Formula => ({ k: 'and', a, b });
 const or = (a: Formula, b: Formula): Formula => ({ k: 'or', a, b });
@@ -311,6 +312,7 @@ export function readableTree(root: TraceNode, n: Names, letters: string[], axiom
   const number = new Map(all(tree).map((l) => l.id).sort((a, b) => a - b).map((id, i) => [id, i + 1]));
   const renumber = (t: TraceNode): TraceNode => ({
     ...t, lines: t.lines.map((l) => ({ ...l, id: number.get(l.id)!, from: l.from.map((id) => number.get(id)!).filter(Boolean) })), children: t.children.map(renumber),
+    closedBy: closing(t.closedBy, number),
   });
   return renumber(tree);
 }

@@ -212,7 +212,7 @@ test('branches that were not continued are drawn as such', () => {
 test('ui-14 step replay', () => {
   const t = tableau(requestFor('p → q, p ⊨ q'));
   const total = lastLine(t.root);
-  const linesAt = (step: number) => findAll(tableauSvg(t.root, { step }), 'g').length;
+  const linesAt = (step: number) => findAll(tableauSvg(t.root, { step }), 'g').filter((g) => 'data-line' in g.attrs).length;
   for (let step = 1; step <= total; step++) assert.equal(linesAt(step), step);
   assert.equal(tableauSvg(t.root, { step: 1 }).attrs.viewBox, tableauSvg(t.root).attrs.viewBox);
   assert.ok(!toHtml(tableauSvg(t.root, { step: 1 })).includes('×'));

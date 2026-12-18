@@ -47,6 +47,18 @@ function sourceText(l: TraceLine, rules: boolean): string {
   return name || from ? `(${name}${name && from ? ' ' : ''}${from})` : '';
 }
 
+const listed = (ids: number[]) => (ids.length === 1 ? `line ${ids[0]}` : `lines ${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`);
+
+/** How a branch ends, in words; empty where it splits. */
+export function branchEnd(node: TraceNode): string {
+  if (node.status === 'closed') {
+    const by = node.closedBy ?? [];
+    if (by.length === 0) return 'Closed.';
+    return by.length === 1 ? `Closed by ${listed(by)}.` : `Closed: ${listed(by)} contradict each other.`;
+  }
+  return { open: 'Open.', unfinished: 'Not continued.', split: '' }[node.status];
+}
+
 /** What a line rests on, in words. */
 export function justification(l: TraceLine): string {
   if (l.from.length === 0) return l.rule;
@@ -149,7 +161,7 @@ export function tableauSvg(root: TraceNode, options: ViewOptions = {}): Element 
     }
     const mark = MARK[b.node.status];
     if (mark && step >= (b.last || box.last)) {
-      shapes.push(cell(b.x, y + 17, 'middle', b.node.status === 'closed' ? 'mark' : 'note', mark));
+      shapes.push(h('g', {}, h('title', {}, branchEnd(b.node)), cell(b.x, y + 17, 'middle', b.node.status === 'closed' ? 'mark' : 'note', mark)));
     }
     for (const child of b.children) {
       // A branch that was not continued has no lines and appears last.
@@ -164,14 +176,17 @@ export function tableauSvg(root: TraceNode, options: ViewOptions = {}): Element 
   return svg(width, height, 'Proof tree; the text version has the same lines', ...shapes);
 }
 
-/** The same content as nested lists, for reading without the drawing. */
+/**
+ * The same content as nested lists, for reading without the drawing: each case is indented
+ * under the line that splits, numbered by its place (case 2.1 is the first case within case 2),
+ * and each branch ends by saying which lines close it.
+ */
 export function tableauList(root: TraceNode): Element {
   const labelled = hasWorlds(root);
-  const words = { closed: 'The branch closes.', open: 'The branch stays open.', unfinished: 'Not continued.', split: '' };
-  const list = (node: TraceNode): Element => h('ul', {},
+  const list = (node: TraceNode, path: string): Element => h('ul', { class: path ? 'case' : 'proof' },
     node.lines.map((l) => h('li', {}, `${l.id}. `, math(formulaText(l)),
-      labelled && l.formula ? [' at ', math(worldName(l.world))] : [], ` (${justification(l)})`)),
-    words[node.status] ? h('li', {}, words[node.status]) : null,
-    node.children.map((c, i) => h('li', {}, `Branch ${i + 1}`, list(c))));
-  return list(root);
+      labelled && l.formula ? [' at ', math(worldName(l.world))] : [], h('span', { class: 'note' }, ` (${justification(l)})`))),
+    branchEnd(node) ? h('li', { class: 'note' }, branchEnd(node)) : null,
+    node.children.map((c, i) => h('li', {}, h('b', {}, `Case ${path}${i + 1}`), list(c, `${path}${i + 1}.`))));
+  return list(root, '');
 }

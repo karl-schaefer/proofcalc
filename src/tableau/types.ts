@@ -62,6 +62,8 @@ export interface TraceNode {
   lines: TraceLine[];
   children: TraceNode[];
   status: 'closed' | 'open' | 'unfinished' | 'split';
+  /** In a proof for readers, on a closed branch: the lines that contradict each other, with the equations needed. */
+  closedBy?: number[];
 }
 
 export interface TraceLine {

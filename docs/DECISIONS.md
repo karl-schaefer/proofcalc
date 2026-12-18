@@ -5,7 +5,7 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 ## Project
 
 - The browser app has no runtime dependencies. The build lists all modules for preloading. TypeScript, Playwright and HTML Validate are development tools. `tests/node-shim.d.ts` declares the few Node APIs used by the TypeScript tests and scripts.
-- Frozen files are protected by SHA-256 hashes in the integrity test; no `.claude/` settings are needed for it.
+- Frozen files are protected three ways. The integrity test compares them with SHA-256 hashes, but a commit that changes a file and its hash together passes it. So CI also compares them, the hashes and the guard itself with the commit before (`scripts/frozen-diff.ts`); when one changed, the run waits in the GitHub environment `frozen`, which only the owner can approve, and nothing is deployed before that. CODEOWNERS asks for the owner's review on pull requests, and `.claude/settings.json` denies Claude edits to them. A push to main is not blocked, since the owner pushes there too: the change is loud, not impossible.
 - Not written in C++ or WebAssembly: the number of steps grows exponentially with bad choices, so better choices gain far more than faster steps, and the build would need a second toolchain.
 
 ## Language
@@ -59,6 +59,8 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - Countermodels can be edited where sentence letters are classical: their values are buttons, and a line says what each premise and the conclusion are now, and whether it is still a countermodel. Predicates and the many-valued and intuitionistic bases are not editable (their models have conditions a click could break).
 - Printing: a `print` button opens what is folded (not the open tree of an invalid argument), puts the argument and its settings on top, and leaves the form and buttons out.
 
+- “Unknown” says what stopped the search. Time is named only if the whole time was used or the last proof search ran out of its share; otherwise the limit that stopped the proof search, and the size of the small countermodels that were looked for and not found (four individuals, or four worlds). More time would not change such an answer, so no longer search is offered. A countermodel that fails the check no longer ends the search early; if nothing else is found, that is the reason given.
+
 ## Ideas for later
 
 - Fitch-style natural deduction: proofs shown in the form most philosophy courses teach, and checking a proof the reader types in. Wanted, not yet planned.
@@ -72,9 +74,12 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - Arguments are checked while they are typed. Typing and changing settings replace the history entry; examples and links add one. Old addresses with a time limit still work.
 - For invalid arguments the countermodel is shown and the open tree only on request: the model is the answer.
 - Proofs of more than 60 lines are lists of cases: the drawing of 2,900 lines needed 64,000 elements and was almost empty.
+- Cases are numbered by their place (case 2.1 is the first case within case 2), in the text version and in long proofs, and every closed branch says which lines close it, equations included (`TraceNode.closedBy`, set in `proof.ts`). Translated proofs keep it only if all those lines are still shown.
+- A tree stands with its trunk, not its bounding box, on the middle axis of the column, as far as the drawing then still fits (line numbers and citations differ in width, and so do the branches). A wider tree scrolls, at first with the trunk in the middle unless that would cut off the root's line numbers.
+- On phones a tree opens with the root's lines in view, line numbers included, is drawn again when the screen turns, and a tap on a line explains it as hovering does.
 - The logic is chosen axiom by axiom, as philosophers name logics (K + T + B), not from a list: all fifteen logics of the modal cube can be had. Addresses keep the usual name (`l=KD45`), so old links to the seven still work. The weakest-logic analysis still compares the seven of the spec.
 - Text is set in the system's sans-serif and formulas in a monospace; controls are real ones (a boxed field, segmented buttons, checkboxes) with thin lines and no rounding, which the frozen ui-19 forbids.
-- Seven examples for logicians, first-order and modal; the beginners' examples, "In words" and the plain-language explanations were removed when the audience was set to people who know logic.
+- Examples for logicians, at most 25, each for something else; four of them have proofs that close by identities (Leibniz's law, descriptions, necessity of identity, existence as identity). Earlier: seven examples for logicians, first-order and modal; the beginners' examples, "In words" and the plain-language explanations were removed when the audience was set to people who know logic.
 - No ∴: premises are numbered in the field's margin and a line marks the conclusion. ∴ is still read, for old links.
 - The words under the symbol keys are input spellings (other → ≠, must → □, so → ⊨). They are keywords only as whole words, so Rso stays R, s, o.
 - Two neighbouring words of two or more letters are English, not a formula. Formulas have a symbol or a comma there. (`Rxy abc`, one predicate with a gap among its arguments, could be parsed but is refused.) The word “therefore” is a turnstile.

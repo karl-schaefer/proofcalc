@@ -12,6 +12,7 @@ import { EXISTS } from '../syntax/ast.ts';
 import { signature } from '../syntax/inspect.ts';
 import type { Model } from '../model/model.ts';
 import type { TraceLine, TraceNode } from '../tableau/types.ts';
+import { closing } from './proof.ts';
 
 const box = (a: Formula): Formula => ({ k: 'box', a });
 
@@ -125,6 +126,7 @@ export function intuitionisticTree(root: TraceNode): TraceNode {
   const number = new Map(all(tree).map((l) => l.id).sort((a, b) => a - b).map((id, i) => [id, i + 1]));
   const renumber = (n: TraceNode): TraceNode => ({
     ...n, lines: n.lines.map((l) => ({ ...l, id: number.get(l.id)!, from: l.from.map((id) => number.get(id)!) })), children: n.children.map(renumber),
+    closedBy: closing(n.closedBy, number),
   });
   return renumber(tree);
 }

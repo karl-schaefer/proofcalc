@@ -10,6 +10,31 @@ concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # Frozen files (docs/spec, tests/oracles, the feature list, LICENSE, their hashes and this guard)
+  # may only change with the owner's approval: the next job waits in the protected environment
+  # "frozen", and nothing is deployed until the owner approves it in the Actions tab.
+  frozen:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.12.0'
+      - id: diff
+        run: node scripts/frozen-diff.ts "$BASE"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+  frozen-approval:
+    needs: frozen
+    if: needs.frozen.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment: frozen
+    steps:
+      - run: echo "The owner approved a change to frozen files."
   build:
     runs-on: ubuntu-latest
     strategy:
@@ -38,8 +63,12 @@ jobs:
         with:
           path: dist
   deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
+    # Runs after the build, and after the owner's approval when frozen files changed.
+    if: >-
+      always() && github.event_name != 'pull_request' && needs.build.result == 'success'
+      && needs.frozen.result == 'success'
+      && (needs.frozen-approval.result == 'success' || needs.frozen-approval.result == 'skipped')
+    needs: [build, frozen, frozen-approval]
     permissions:
       pages: write
       id-token: write
