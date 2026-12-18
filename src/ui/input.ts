@@ -25,7 +25,7 @@ export type Read =
   | { ok: true; request: Request }
   | { ok: false; source: string; message: string; pos: number; prose: boolean };
 
-const SPELLED = /^(not|and|or|implies|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore|so|same|other|must|can)$/i;
+const SPELLED = /^(not|and|or|implies|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore|so|same|other|must|can|actually)$/i;
 
 /**
  * Whether the text is ordinary English. It has to be noticed before parsing, because
@@ -85,10 +85,10 @@ export function decodeHash(hash: string): FormValues | null {
 }
 
 const SYMBOLS: Partial<Record<TokenType, string>> = {
-  not: '¬', and: '∧', or: '∨', imp: '→', iff: '↔', box: '□', dia: '◇', all: '∀', ex: '∃',
+  not: '¬', and: '∧', or: '∨', imp: '→', iff: '↔', box: '□', dia: '◇', act: '@', all: '∀', ex: '∃',
   top: '⊤', bot: '⊥', eq: '=', neq: '≠', turnstile: '⊨',
 };
-const PREFIX: TokenType[] = ['not', 'box', 'dia', 'all', 'ex'];
+const PREFIX: TokenType[] = ['not', 'box', 'dia', 'act', 'all', 'ex'];
 
 /**
  * Replaces ASCII and LaTeX spellings by symbols while the reader types. A spelling

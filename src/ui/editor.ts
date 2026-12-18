@@ -9,7 +9,8 @@ const KEYS = [
   ['→', ' → ', 'conditional', 'implies', '->'], ['↔', ' ↔ ', 'biconditional', 'iff', '<->'],
   ['∀', '∀', 'universal quantifier', 'all', '\\forall'], ['∃', '∃', 'existential quantifier', 'some', '\\exists'],
   ['=', ' = ', 'identity', 'same', '='], ['≠', ' ≠ ', 'non-identity', 'other', '!='],
-  ['□', '□', 'necessity', 'must', '[]'], ['◇', '◇', 'possibility', 'can', '<>'], ['⊨', ' ⊨ ', 'consequence', 'so', '|='],
+  ['□', '□', 'necessity', 'must', '[]'], ['◇', '◇', 'possibility', 'can', '<>'],
+  ['@', '@', 'actuality', 'actually', '@'], ['⊥', '⊥', 'falsum', 'bot', '_|_'], ['⊨', ' ⊨ ', 'consequence', 'so', '|='],
 ];
 
 /** Puts text in place of a range so that the browser's undo still works. */
