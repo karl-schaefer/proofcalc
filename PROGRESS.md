@@ -184,3 +184,4 @@ the counterexample stands directly under the verdict, and a rule divides the ans
 
 The logic is K plus checkboxes for D, T, B, 4, 5, named by frame condition; implied axioms are ticked [+]; any of the fifteen logics of the modal cube, by its usual name.
 Prose in a book serif, formulas and controls in monospace; a larger verdict; the axiom table shows each formula.
+A cleaner, modern look: system sans-serif, a boxed field with the symbol bar joined below, segmented buttons, real checkboxes, plain-word actions, a bold verdict.

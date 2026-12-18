@@ -1,25 +1,26 @@
-# Design: one narrow column, set like a book
+# Design: one clean, modern column
 
 The page does one thing: an argument goes in, and the answer appears below it. In this
-order of importance it is easy to use, has little on it, and looks made by hand.
+order of importance it is easy to use, has little on it, and looks clean and modern
+without looking generated.
 
 - One centred column, read from top to bottom: argument, settings, verdict, why,
   analysis. Only a drawn tree may be wider than the column.
-- Two typefaces of the system: a book serif for what is read (sentences, the verdict,
-  questions, the name), a monospace for what is typed or exact (the field, formulas,
-  symbols, trees, tables, settings and actions). Numerals in formulas are lowered (x₁).
-- Text instead of boxes: no cards, panels, icons, shadows, rounded corners, gradients,
-  animations or slogans. The argument stands on a line, actions are words in brackets
-  (`[ help ]`), what unfolds starts with + or -, list items with -, and group names are
-  small grey capitals.
+- Two typefaces of the system: its sans-serif for everything read, a monospace for
+  formulas (the field, symbols, trees, tables). Numerals in formulas are lowered (x₁).
+- Thin lines instead of cards: no shadows, rounded corners, gradients, animations,
+  icons or slogans. The field is a box with the row of symbols joined below it;
+  settings are rows divided by lines; choices are segmented buttons, the chosen one
+  filled; axioms are checkboxes. Actions are plain grey words (`help`), what unfolds
+  starts with ▸ or ▾, group names are small grey capitals.
 - Five greys and no other colour: background, text, accent (formulas, the verdict, what
   is chosen or pointed at), secondary text, lines. Each has a value for light and one
-  for dark. The system decides between them until the reader uses `[ theme ]`.
+  for dark. The system decides between them until the reader uses `theme`.
   Text keeps a contrast of at least 4.5 to 1.
 - The verdict is the one large thing on the page.
 - The first page says what the calculator does, shows newcomers how to write an argument
-  down, and lists the examples by group, easy ones first. This comes back with `[ help ]`.
-  `[ new ]`, `[ copy link ]` and `[ help ]` appear when they have a use.
+  down, and lists the examples by group, easy ones first. This comes back with `help`.
+  `new`, `copy link` and `help` appear when they have a use.
 - One stylesheet under 50 lines. Semantic HTML, keyboard usable, readable without
   CSS, usable at 375px.
 
@@ -41,19 +42,19 @@ Nobody has to know a symbol or a technical term to begin.
 - The argument is checked while it is typed. There is no button to press; Enter starts a
   new line, for the next premise; Ctrl+Enter puts the cursor on a mistake.
 - The last results stay, faded, until there are new ones, so nothing jumps or flickers.
-  "Working…" and `[ stop ]` appear only if the answer takes noticeably long.
+  "Working…" and `stop` appear only if the answer takes noticeably long.
 - ASCII and LaTeX become symbols while typing. The row below the field inserts a
   symbol; pointing at one says how to type it.
 - Logic and consequence can be chosen when there are modal operators, domains when there
   are quantifiers too. The logic is K plus any of the axioms D, T, B, 4 and 5, one
   checkbox each, named by its frame condition (serial, reflexive, symmetric, transitive,
-  euclidean) and shown with its formula. What the ticked ones imply is ticked too, marked
-  [+], and goes when they go. Below stands the usual name of the result (S5 = K + T + 5,
-  KD45, KB5), its frame conditions and what it says in words. Domains are words in a
-  row, the chosen one underlined, each saying whether the argument is valid under it.
+  euclidean) and shown with its formula. What the ticked ones imply is ticked too, greyed
+  out, and goes when they go. Below stands the usual name of the result (S5 = K + T + 5,
+  KD45, KB5), its frame conditions and what it says in words. Domains are segmented
+  buttons, each saying whether the argument is valid under it.
 - The second argument appears on request. More time is offered only when time was what
   ended the search.
-- The address always holds the current argument; `[ copy link ]` copies it.
+- The address always holds the current argument; `copy link` copies it.
 
 ## The answer
 1. "Valid", "Invalid" or "Unknown" in large type and one sentence, then, without a

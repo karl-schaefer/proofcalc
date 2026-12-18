@@ -35,7 +35,7 @@ let checked = ''; // the argument to which the results belong
 /** A row of keys, each with a place for the verdict under that setting. */
 function choice(name: string, options: Record<string, string>): void {
   for (const [value, title] of Object.entries(options)) {
-    add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), h('span', {}, value), h('small', {}, ' ')));
+    add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), h('span', {}, value, h('small', {}, ' '))));
   }
 }
 choice('domains', DOMAINS);
@@ -46,11 +46,11 @@ for (const { letter, condition, formula, frame } of AXIOMS) {
 }
 const axioms = () => [...form.querySelectorAll<HTMLInputElement>('input[name="axiom"]')];
 
-/** " [+] D and B follow from these.", for the boxes ticked because others are. */
+/** " D and B follow from these.", for the boxes ticked because others are. */
 function follows(boxes: HTMLInputElement[]): string {
   const names = boxes.map((box) => AXIOMS.find((a) => a.condition === box.value)!.letter);
   if (names.length === 0) return '';
-  return ` [+] ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} follow` : `${names[0]} follows`} from these.`;
+  return ` ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} follow` : `${names[0]} follows`} from these.`;
 }
 
 /** What the chosen conditions imply is ticked too, and goes when they go. */
