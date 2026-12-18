@@ -12,6 +12,8 @@ export interface Settings {
   conditions: FrameCondition[];
   global: boolean;
   domains?: Domains;
+  empty?: boolean;
+  serious?: boolean;
   /** Taken for granted in every query. */
   assume?: Formula[];
   /** For each query. */
@@ -48,12 +50,12 @@ export class Engine {
 
   /** Takes over a verdict found elsewhere under the same settings. */
   remember(premises: Formula[], conclusion: Formula | null, verdict: Verdict): void {
-    const { conditions, global, domains } = this.settings;
-    this.#known.set(keyOf({ premises, conclusion, conditions, global, domains }), verdict);
+    const { conditions, global, domains, empty, serious } = this.settings;
+    this.#known.set(keyOf({ premises, conclusion, conditions, global, domains, empty, serious }), verdict);
   }
 }
 
 /** The order of the premises and repetitions make no difference. */
-function keyOf({ premises, conclusion, conditions, domains = 'constant' }: Query): string {
-  return JSON.stringify([[...new Set(premises.map((p) => print(p)))].sort(), conclusion && print(conclusion), conditions, domains]);
+function keyOf({ premises, conclusion, conditions, domains = 'constant', empty = false, serious = false }: Query): string {
+  return JSON.stringify([[...new Set(premises.map((p) => print(p)))].sort(), conclusion && print(conclusion), conditions, domains, empty, serious]);
 }

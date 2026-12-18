@@ -23,7 +23,7 @@ const results = new Map(EXAMPLES.map(({ title }) => {
 }));
 
 test('there are a few examples, each for something else', () => {
-  assert.ok(EXAMPLES.length <= 27);
+  assert.ok(EXAMPLES.length <= 29);
   for (const key of ['title', 'shows'] as const) assert.equal(new Set(EXAMPLES.map((e) => e[key])).size, EXAMPLES.length);
 });
 
@@ -33,7 +33,7 @@ for (const { title, expected, weakest } of EXAMPLES) {
     const { argument: typed, base } = given;
     // A translated logic is proved in classical logic: the proof checker reads that proof.
     const plain = classical(given);
-    const { argument, logic, global, domains, assume = [] } = plain;
+    const { argument, logic, global, domains, empty, serious, assume = [] } = plain;
     const conditions = conditionsOf(logic)!;
     const { validity, minimalLogic } = results.get(title)!;
     const tableau = base && base !== 'classical' ? treeOf(plain) : results.get(title)!.tableau;
@@ -42,8 +42,8 @@ for (const { title, expected, weakest } of EXAMPLES) {
     const { model } = validity!.status === 'invalid' ? validity! : { model: undefined };
     if (model && (base === 'K3' || base === 'LP' || base === 'FDE')) assert.ok(typed.premises.every((p) => lp(p, model, 0).t) && !lp(typed.conclusion, model, 0).t);
     else if (model && base === 'intuitionistic') assert.ok(typed.premises.every((p) => forces(p, model, 0)) && !forces(typed.conclusion, model, 0));
-    else if (model) assert.ok(isCountermodel(model, { ...argument, conditions, global, domains }));
-    else checkProof(tableau!.root, { ...argument, premises: [...assume, ...argument.premises], conditions, global, universal: tableau!.universal, domains });
+    else if (model) assert.ok(isCountermodel(model, { ...argument, conditions, global, domains, empty, serious }));
+    else checkProof(tableau!.root, { ...argument, premises: [...assume, ...argument.premises], conditions, global, universal: tableau!.universal, domains, empty, serious });
   });
 }
 

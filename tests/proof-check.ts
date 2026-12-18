@@ -98,10 +98,10 @@ function contradictory(path: TraceLine[], domains: Domains): boolean {
   });
 }
 
-export interface Given { premises: Formula[]; conclusion: Formula; conditions: FrameCondition[]; global: boolean; universal: boolean; domains?: Domains }
+export interface Given { premises: Formula[]; conclusion: Formula; conditions: FrameCondition[]; global: boolean; universal: boolean; domains?: Domains; empty?: boolean; serious?: boolean }
 
 export function checkProof(root: TraceNode, given: Given, closed = true): void {
-  const { premises, conclusion, conditions, global, universal, domains = 'constant' } = given;
+  const { premises, conclusion, conditions, global, universal, domains = 'constant', empty = false, serious = false } = given;
   const existing = (f: Formula): Term | null => (f.k === 'atom' && f.name === 'E!' ? f.args[0] : null);
   const constantsIn = (x: unknown) => new Set([...JSON.stringify(x).matchAll(/"k":"fn","name":"([^"]+)"/g)].map((m) => m[1]));
   const line = (l: TraceLine, path: TraceLine[]): void => {
@@ -153,7 +153,13 @@ export function checkProof(root: TraceNode, given: Given, closed = true): void {
     }
     const f = read(l);
     const thing = existing(f);
+    if (thing && l.rule === 'serious actualism') { // what a predicate is true of exists there
+      const g = read(a);
+      assert.ok(serious && domains !== 'constant' && a.world === l.world && g.k === 'atom' && g.name !== 'E!' && g.args.some((t) => same(t, thing)), about);
+      return;
+    }
     if (thing && l.rule === 'nonempty domain') {
+      assert.ok(!empty, `${about}: domains may be empty`);
       assert.ok(thing.k === 'fn' && !constantsIn([premises, conclusion, path]).has(thing.name), about);
       return;
     }

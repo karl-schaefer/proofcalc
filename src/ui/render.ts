@@ -4,7 +4,6 @@ import { show } from '../syntax/print.ts';
 import { isManyValued } from '../features/many-valued.ts';
 import { domainsMatter, isModal } from '../syntax/inspect.ts';
 import { DOMAIN_NAMES, DOMAINS, frames, LOGIC_NAMES } from '../logics.ts';
-import type { Domains } from '../logics.ts';
 import type { Request, Results, Tableau } from '../features/run.ts';
 import type { Verdict } from '../features/solve.ts';
 import type { ConclusionAlone, MinimalLogic, PerPremise, Satisfiability, Setting } from '../features/analysis.ts';
@@ -28,11 +27,12 @@ const inLogic = (c: Context, formulas = formulasOf(c)): string => {
   const lp = isManyValued(c.base) ? c.base : '';
   if (c.base === 'intuitionistic' && isModal(formulas)) return ` in I${c.logic}`; // IK, IS4, …
   if (c.base === 'intuitionistic') return ` in intuitionistic logic${domainsMatter(c.argument) && c.domains === 'constant' ? ' with constant domains' : ''}`;
-  if (isModal(formulas)) return ` in ${c.logic}${lp ? ` over ${lp}` : ''}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}`;
+  if (isModal(formulas)) return ` in ${c.logic}${lp ? ` over ${lp}` : ''}${domainsMatter(c.argument) ? withDomains(c) : ''}`;
   const free = domainsMatter(c.argument) && c.domains && c.domains !== 'constant';
-  return free ? ` in free ${lp || 'logic'}` : lp ? ` in ${lp}` : '';
+  return free ? ` in ${c.serious ? 'negative ' : ''}free ${lp || 'logic'}${c.empty ? ', empty domain allowed' : ''}` : lp ? ` in ${lp}` : '';
 };
-const withDomains = (d?: Domains) => (d && d !== 'constant' ? ` with ${d} domains` : '');
+const withDomains = ({ domains: d, empty, serious }: Context) => (d && d !== 'constant'
+  ? ` with ${d} domains${empty ? ', empty allowed' : ''}${serious ? ', serious actualism' : ''}` : '');
 const WORD = { valid: 'Valid', invalid: 'Invalid', unknown: 'Unknown' };
 /** In propositional logic a model is a structure that makes formulas true or false. */
 const modelWord = (c: Context, kind: 'Model' | 'Countermodel') =>

@@ -36,6 +36,8 @@ export class Prover {
   lines = new Lines();
   functions: boolean;
   domains: Domains;
+  #empty: boolean;
+  #serious: boolean;
   #premises: number[];
   #conclusion: number | null;
   #conditions: FrameCondition[];
@@ -71,6 +73,8 @@ export class Prover {
     this.functions = [...funcs.values()].some((arity) => arity > 0);
     this.#reserved = new Set(funcs.keys());
     this.domains = formulas.some(aboutExistence) ? options.domains ?? 'constant' : 'constant';
+    this.#empty = this.domains !== 'constant' && options.empty === true;
+    this.#serious = this.domains !== 'constant' && options.serious === true;
     this.#premises = premises.map((p) => this.store.intern(p));
     this.#conclusion = conclusion && this.store.intern(conclusion);
     this.#conditions = options.conditions ?? [];
@@ -215,7 +219,7 @@ export class Prover {
     const awaited = (w?: number) => tasks.some((t) => t.t === 'exists' && (w === undefined || t.w === w));
     if (this.domains === 'constant') {
       if (s.terms.length === 0 && s.gamma.some((g) => blocked[g.w] === null) && !awaited()) this.#freshConstant(s);
-    } else {
+    } else if (!this.#empty) {
       s.worlds.forEach(({ here }, w) => {
         if (here.length > 0 || blocked[w] !== null || awaited(w)) return;
         // If domains are related, what exists here matters elsewhere too.
@@ -321,6 +325,10 @@ export class Prover {
           world.here.push(args[0]);
           if (this.domains === 'growing') for (const v of s.relation.succ[w]) this.#inherit(s, w, args[0], v);
           if (this.domains === 'shrinking') for (const v of s.relation.pred[w]) this.#inherit(s, w, args[0], v);
+        }
+        // Serious actualism: what a predicate is true of exists there.
+        if (this.#serious && sign && name !== EXISTS) {
+          for (const t of new Set(args)) s.add.push({ w, key: this.#existence(t), rule: 'serious actualism', from: [number], dep });
         }
         s.addLiteral({ w, id, sign, dep });
         break;

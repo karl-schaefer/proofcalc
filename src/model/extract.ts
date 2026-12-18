@@ -5,7 +5,8 @@ import type { Branch } from '../tableau/types.ts';
 import { Relation } from '../tableau/frame.ts';
 import type { Model } from './model.ts';
 
-export function extractModel(branch: Branch, conditions: FrameCondition[]): Model {
+/** With `empty`, a world where nothing is said to exist keeps an empty domain. */
+export function extractModel(branch: Branch, conditions: FrameCondition[], empty = false): Model {
   const kept = branch.worlds.flatMap((w, i) => (w.blockedBy === null ? [i] : []));
   const index = new Map(kept.map((w, i) => [w, i]));
   const redirect = (w: number): number | undefined => {
@@ -39,11 +40,11 @@ export function extractModel(branch: Branch, conditions: FrameCondition[]): Mode
     (funcs[name] ??= []).push([...args, cls]);
   }
   // Where nothing is said to exist, something exists that no name denotes: then E!t may be false of every t.
-  const empty = kept.some((w) => branch.worlds[w].here?.length === 0);
+  const vacant = !empty && kept.some((w) => branch.worlds[w].here?.length === 0);
   const fresh = branch.classes;
-  const domain = Math.max(1, branch.classes + (empty && fresh > 0 ? 1 : 0));
+  const domain = Math.max(1, branch.classes + (vacant && fresh > 0 ? 1 : 0));
   const model: Model = { worlds: kept.length, access: relation.arrows(), domain, preds, funcs };
-  const exists = kept.map((w) => branch.worlds[w].here).map((here) => (here && here.length === 0 ? [fresh > 0 ? fresh : 0] : here));
+  const exists = kept.map((w) => branch.worlds[w].here).map((here) => (here && here.length === 0 && !empty ? [fresh > 0 ? fresh : 0] : here));
   if (exists.every((here) => here !== undefined) && exists.some((here) => here.length < domain)) model.exists = exists;
   return model;
 }

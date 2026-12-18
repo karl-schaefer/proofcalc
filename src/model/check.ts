@@ -76,10 +76,11 @@ export function inFrameClass(m: Model, conditions: FrameCondition[]): boolean {
   });
 }
 
-export function inDomainClass(m: Model, domains: Domains): boolean {
+/** With `empty`, a world may have nothing that exists at it (Kripke's semantics allows that). */
+export function inDomainClass(m: Model, domains: Domains, empty = false): boolean {
   if (!m.exists) return true;
   const sets = m.exists.map((here) => new Set(here));
-  if (sets.length !== m.worlds || !sets.every((s) => s.size > 0 && [...s].every((d) => d >= 0 && d < m.domain))) return false;
+  if (sets.length !== m.worlds || !sets.every((s) => (empty || s.size > 0) && [...s].every((d) => d >= 0 && d < m.domain))) return false;
   const within = (a: number, b: number) => m.exists![a].every((d) => sets[b].has(d));
   switch (domains) {
     case 'constant': return sets.every((s) => s.size === m.domain);
@@ -87,6 +88,12 @@ export function inDomainClass(m: Model, domains: Domains): boolean {
     case 'shrinking': return m.access.every(([a, b]) => within(b, a));
     case 'varying': return true;
   }
+}
+
+/** Serious actualism: at a world, predicates are true only of what exists there (identity aside). */
+export function isSerious(m: Model): boolean {
+  if (!m.exists) return true;
+  return Object.entries(m.preds).every(([name, rows]) => name === EXISTS || rows.every(([w, ...args]) => args.every((d) => m.exists![w]?.includes(d))));
 }
 
 export interface Query {
@@ -99,12 +106,17 @@ export interface Query {
   domains?: Domains;
   /** Taken for granted besides the premises, and not counted among them. */
   assume?: Formula[];
+  /** Without constant domains: a world's domain may be empty. */
+  empty?: boolean;
+  /** Without constant domains: predicates are true only of what exists (serious actualism). */
+  serious?: boolean;
 }
 
 /** Is the model in the frame class, with the premises true and the conclusion false? */
-export function isCountermodel(m: Model, { premises: stated, conclusion, conditions, global, domains = 'constant', assume = [] }: Query): boolean {
+export function isCountermodel(m: Model, { premises: stated, conclusion, conditions, global, domains = 'constant', assume = [], empty, serious }: Query): boolean {
   const premises = [...assume, ...stated];
-  if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions) || !inDomainClass(m, domains)) return false;
+  if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions) || !inDomainClass(m, domains, empty)) return false;
+  if (serious && !isSerious(m)) return false;
   if (!Object.values(m.funcs).every((rows) => rows.every((r) => r.every((x) => x >= 0 && x < m.domain)))) return false;
   const holds = evaluator(m);
   const worlds = global ? Array.from({ length: m.worlds }, (_, i) => i) : [0];

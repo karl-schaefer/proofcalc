@@ -27,6 +27,10 @@ export interface Request {
   global: boolean;
   /** Matters only with modal operators and quantifiers; 'constant' if missing. */
   domains?: Domains;
+  /** Without constant domains: a world's domain may be empty. */
+  empty?: boolean;
+  /** Without constant domains: predicates are true only of what exists (serious actualism). */
+  serious?: boolean;
   /** 'classical' if missing. */
   base?: Base;
   /** Taken for granted besides the premises (by a translation), and not counted among them. */
@@ -62,7 +66,7 @@ export function analyze(given: Request, emit: (part: Results) => void): void {
   const { trace, ...verdict } = solveWithProof(request);
   emit({ validity: verdict });
   // The answer gets the time there is; the many further questions a share each.
-  const engine = new Engine({ conditions: conditionsOf(logic) ?? [], global, domains: request.domains, assume, limits: { ms: ms / 4 } });
+  const engine = new Engine({ conditions: conditionsOf(logic) ?? [], global, domains: request.domains, empty: given.empty, serious: given.serious, assume, limits: { ms: ms / 4 } });
   engine.remember(premises, conclusion, verdict);
   if (trace) emit({ tableau: proof(request, trace) });
   const { duplicates } = distinctPremises(premises);
@@ -106,8 +110,8 @@ export function classical(request: Request): Request {
   return t ? translated(request, t) : request;
 }
 
-const queryOf = ({ argument, logic, global, domains, assume }: Request): Query =>
-  ({ ...argument, conditions: conditionsOf(logic) ?? [], global, domains, assume });
+const queryOf = ({ argument, logic, global, domains, assume, empty, serious }: Request): Query =>
+  ({ ...argument, conditions: conditionsOf(logic) ?? [], global, domains, assume, empty, serious });
 
 const solveWithProof = (request: Request) => solve(queryOf(request), { ms: request.ms }, true) as Verdict & { trace?: TraceNode };
 
@@ -129,10 +133,10 @@ const BEGINNING = { lines: 25, totalLines: 100 };
  */
 function openTree(request: Request): Tableau {
   const query = queryOf(request);
-  const { conclusion, conditions, global, domains } = query;
+  const { conclusion, conditions, global, domains, empty, serious } = query;
   const premises = [...(query.assume ?? []), ...query.premises];
   const search = (limits: Partial<Limits>, maxDomain?: number) =>
-    prove(premises, conclusion, { conditions, global, domains, trace: true, maxDomain, limits: { ms: request.ms / 4, ...limits } });
+    prove(premises, conclusion, { conditions, global, domains, empty, serious, trace: true, maxDomain, limits: { ms: request.ms / 4, ...limits } });
   const quantified = [...premises, conclusion!].some(hasQuantifier);
   const ordinary = search(quantified ? QUICK : { lines: 1500, totalLines: 40000, worlds: 40 });
   if (ordinary.status !== 'unknown') return drawn(request, ordinary.status, ordinary.trace!);

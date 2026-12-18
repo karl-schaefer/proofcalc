@@ -20,6 +20,10 @@ export interface Options {
   conditions?: FrameCondition[];
   global?: boolean;
   domains?: Domains;
+  /** Without constant domains: no world needs something that exists at it. */
+  empty?: boolean;
+  /** Without constant domains: what a predicate is true of exists there (serious actualism). */
+  serious?: boolean;
   limits?: Partial<Limits>;
   trace?: boolean;
   /** Finite pass: at most this many individuals, and every term stands for one of them. */

@@ -96,7 +96,7 @@ export function minimalLogic(engine: Engine, { premises, conclusion }: Argument)
     known.set(x, v.status);
     for (const y of settings) {
       if (v.status === 'valid' && covers(x, y)) known.set(y, 'valid');
-      if (v.status === 'invalid' && inFrameClass(v.model, LOGICS[y.logic]) && inDomainClass(v.model, y.domains)) known.set(y, 'invalid');
+      if (v.status === 'invalid' && inFrameClass(v.model, LOGICS[y.logic]) && inDomainClass(v.model, y.domains, engine.settings.empty)) known.set(y, 'invalid');
     }
   }
   const valid = settings.filter((x) => known.get(x) === 'valid');

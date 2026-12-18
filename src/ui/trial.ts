@@ -6,7 +6,7 @@
 import type { Formula } from '../syntax/ast.ts';
 import { EXISTS } from '../syntax/ast.ts';
 import { domainsMatter, isModal, signature } from '../syntax/inspect.ts';
-import { holdsAt, inDomainClass, inFrameClass } from '../model/check.ts';
+import { holdsAt, inDomainClass, inFrameClass, isSerious } from '../model/check.ts';
 import type { Model } from '../model/model.ts';
 import { range, tuples } from '../model/model.ts';
 import { conditionsOf } from '../logics.ts';
@@ -136,8 +136,9 @@ export function problems(m: Model, c: Request): string[] {
     if (failing.length > 0) found.push(`in ${c.logic} the relation must be ${failing.map((x) => CONDITION[x]).join(', ')}`);
   }
   const domains = domainsMatter(c.argument) && c.domains ? c.domains : 'constant';
-  if (m.exists && m.exists.some((here) => here.length === 0)) found.push('every world needs something that exists there');
-  else if (!inDomainClass(m, domains)) found.push(`the domains are not ${domains}`);
+  if (!c.empty && m.exists && m.exists.some((here) => here.length === 0)) found.push('every world needs something that exists there');
+  else if (!inDomainClass(m, domains, c.empty)) found.push(`the domains are not ${domains}`);
+  if (c.serious && !isSerious(m)) found.push('with serious actualism, predicates are true only of what exists');
   return found;
 }
 

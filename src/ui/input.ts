@@ -13,12 +13,16 @@ export interface FormValues {
   /** By its usual name: K, KD45, S5. */
   logic: string;
   domains: Domains;
+  /** Without constant domains: a world may have an empty domain. */
+  empty: boolean;
+  /** Without constant domains: predicates are true only of what exists. */
+  serious: boolean;
   mode: 'local' | 'global';
   base: Base;
   seconds: number;
 }
 
-export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', mode: 'local', base: 'classical', seconds: 5 };
+export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', empty: false, serious: false, mode: 'local', base: 'classical', seconds: 5 };
 export const TIME_LIMITS = [2, 5, 20];
 
 export type Read =
@@ -47,7 +51,7 @@ export function readForm(values: FormValues): Read {
     const argument = parseArgument(source);
     return {
       ok: true,
-      request: { argument, logic: values.logic, domains: values.domains, global: values.mode === 'global', base: values.base, ms: values.seconds * 1000 },
+      request: { argument, logic: values.logic, domains: values.domains, empty: values.empty, serious: values.serious, global: values.mode === 'global', base: values.base, ms: values.seconds * 1000 },
     };
   } catch (e) {
     if (!(e instanceof SyntaxProblem)) throw e;
@@ -59,6 +63,8 @@ export function encodeHash(v: FormValues): string {
   const params = new URLSearchParams({ a: v.argument });
   if (v.logic !== DEFAULTS.logic) params.set('l', v.logic);
   if (v.domains !== DEFAULTS.domains) params.set('d', v.domains);
+  if (v.empty) params.set('e', '1');
+  if (v.serious) params.set('s', '1');
   if (v.mode !== DEFAULTS.mode) params.set('c', v.mode);
   if (v.base !== DEFAULTS.base) params.set('b', v.base);
   if (v.seconds !== DEFAULTS.seconds) params.set('t', String(v.seconds));
@@ -78,6 +84,8 @@ export function decodeHash(hash: string): FormValues | null {
     argument,
     logic: conditionsOf(logic) ? logic : DEFAULTS.logic,
     domains: Object.hasOwn(DOMAINS, domains) ? (domains as Domains) : DEFAULTS.domains,
+    empty: params.get('e') === '1',
+    serious: params.get('s') === '1',
     mode: params.get('c') === 'global' ? 'global' : 'local',
     base: baseOf(params.get('b') ?? (params.get('v') === 'LP' ? 'LP' : '')), // v=LP: addresses of the first LP version
     seconds: TIME_LIMITS.includes(seconds) ? seconds : DEFAULTS.seconds,

@@ -13,8 +13,13 @@ jobs:
   # Frozen files (docs/spec, tests/oracles, the feature list, LICENSE, their hashes and this guard)
   # may only change with the owner's approval: the next job waits in the protected environment
   # "frozen", and nothing is deployed until the owner approves it in the Actions tab.
+  # Pushes are compared with the last commit that was deployed, not with the push before: a frozen
+  # change whose approval was refused or never given would otherwise go out with the next push.
   frozen:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
@@ -24,10 +29,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.12.0'
+      - id: deployed
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=20" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")][0].head_sha // empty')
+          echo "Last deployed commit: ${sha:-none}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - id: diff
         run: node scripts/frozen-diff.ts "$BASE"
         env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || steps.deployed.outputs.sha }}
   frozen-approval:
     needs: frozen
     if: needs.frozen.outputs.changed == 'true'

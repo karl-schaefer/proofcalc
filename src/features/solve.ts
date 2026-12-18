@@ -24,7 +24,7 @@ const OPEN_ENDED: FrameCondition[] = ['convergent', 'connected', 'functional', '
 /** The verdict an open branch justifies, after its model has passed the checker. */
 export function countermodel(result: Result, query: Query): Verdict | null {
   if (result.status !== 'open') return null;
-  const model = extractModel(result.branch, query.conditions);
+  const model = extractModel(result.branch, query.conditions, query.empty);
   if (!isCountermodel(model, query)) return { status: 'unknown', reason: CHECK_FAILED };
   return { status: 'invalid', model: simplify(model, query) };
 }
@@ -47,12 +47,12 @@ export const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12
  * ordinary one is then guided by what still stands against a model (see guide.ts).
  */
 export function solve(query: Query, limits: Partial<Limits> = {}, trace = false): Verdict {
-  const { conclusion, conditions, global, domains } = query;
+  const { conclusion, conditions, global, domains, empty, serious } = query;
   const premises = [...(query.assume ?? []), ...query.premises];
   const ms = limits.ms ?? DEFAULT_LIMITS.ms;
   const deadline = Date.now() + ms;
-  const accept = (branch: Branch) => isCountermodel(extractModel(branch, conditions), query);
-  const options: Options = { conditions, global, domains };
+  const accept = (branch: Branch) => isCountermodel(extractModel(branch, conditions, empty), query);
+  const options: Options = { conditions, global, domains, empty, serious };
   /**
    * Why there is no answer. Time is the reason only if the whole time was used, or the last
    * proof search ran out of its share: a search that stopped at one of its other limits would

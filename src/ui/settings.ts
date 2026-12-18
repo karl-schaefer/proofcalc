@@ -9,7 +9,7 @@ import { add, get, show } from './results.ts';
 import { h } from './vdom.ts';
 import type { Child } from './vdom.ts';
 
-type Settings = Pick<FormValues, 'logic' | 'domains' | 'mode' | 'base'>;
+type Settings = Pick<FormValues, 'logic' | 'domains' | 'empty' | 'serious' | 'mode' | 'base'>;
 
 const form = get<HTMLFormElement>('form');
 const argument = get<HTMLTextAreaElement>('argument');
@@ -54,6 +54,8 @@ export function readSettings(): Settings {
   return {
     logic: logicName(axioms().filter((box) => box.checked).map((box) => box.value as FrameCondition)),
     domains: data.get('domains') as FormValues['domains'],
+    empty: data.has('empty'),
+    serious: data.has('serious'),
     mode: data.get('mode') as FormValues['mode'],
     base: data.get('base') as FormValues['base'],
   };
@@ -115,6 +117,12 @@ function meaning(found: Operators, v: Settings): Child[] {
   return [...settings(found, v), actual];
 }
 
+/** The two options for free and varying domains, as sentences. */
+const options = (v: Settings, modal = true): string => (v.domains === 'constant' || v.base === 'intuitionistic' ? '' : [
+  v.empty ? ` ${modal ? 'A domain may be empty (Kripke)' : 'The domain may be empty'}, so ∃x x = x is not valid.` : '',
+  v.serious ? (modal ? ' Serious actualism: at a world, predicates are true only of what exists there; identity aside.' : ' Predicates are true only of what exists; identity aside.') : '',
+].join(''));
+
 function settings(found: Operators, v: Settings): Child[] {
   const free = 'names may denote what does not exist, quantifiers range over what does, and E!t says that t exists.';
   const base = BASE_NOTE[v.base];
@@ -133,13 +141,13 @@ function settings(found: Operators, v: Settings): Child[] {
   if (!found.modal) {
     if (!found.quantified) return [base || 'Classical propositional logic.'];
     if (v.domains === 'constant') return [base || 'Classical first-order logic.'];
-    return [`Positive free logic: ${free}`, base && ` ${base}`];
+    return [`${v.serious ? 'Negative' : 'Positive'} free logic: ${free}${options(v, false)}`, base && ` ${base}`];
   }
   const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as FrameCondition);
   const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
   const frame = v.logic === 'K' ? 'any relation' : frames(v.logic, chosen);
   const named = added && v.logic !== `K${added.replaceAll(' + ', '')}` && v.logic !== `K${added}` ? ` = K${added}` : '';
-  const domains = !found.quantified ? '' : v.domains === 'constant' ? ' Constant domains.' : ` ${v.domains[0].toUpperCase()}${v.domains.slice(1)} domains, free: ${free}`;
+  const domains = !found.quantified ? '' : v.domains === 'constant' ? ' Constant domains.' : ` ${v.domains[0].toUpperCase()}${v.domains.slice(1)} domains, free: ${free}${options(v)}`;
   return [h('b', {}, v.logic), `${named}: ${frame}.`, follows(axioms().filter((box) => box.disabled)), domains, base && ` ${base}`];
 }
 
@@ -172,6 +180,9 @@ export function adjustSettings(): void {
     get('modality').hidden = get('consequence').hidden = !found.modal;
     get('things').hidden = !found.quantified;
     domainChoices(found.modal ? 'modal' : readSettings().base === 'intuitionistic' ? 'intuitionistic' : 'first-order');
+    // Empty domains and serious actualism only mean something where not everything exists everywhere.
+    const { domains, base } = readSettings();
+    get('actualism').hidden = domains === 'constant' || base === 'intuitionistic';
   }
   implied();
   show(get('meaning'), h('p', {}, ...meaning(found ?? { modal: false, quantified: false, actual: false }, readSettings())));
@@ -187,4 +198,5 @@ export function fillSettings(v: Settings): void {
   for (const [name, value] of [['domains', v.domains], ['mode', v.mode], ['base', v.base]]) {
     radio(name, value).checked = true;
   }
+  for (const name of ['empty', 'serious'] as const) form.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.checked = v[name];
 }
