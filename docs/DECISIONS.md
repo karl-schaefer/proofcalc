@@ -82,7 +82,7 @@ What was decided and why, as it stands now. Earlier stages are in the git histor
 - Text is set in the system's sans-serif and formulas in a monospace; controls are real ones (a boxed field, segmented buttons, checkboxes) with thin lines and no rounding, which the frozen ui-19 forbids.
 - Examples for logicians, at most 27, each for something else; one shows Lewis's strict implication, one the consistency operator ∘; four of them have proofs that close by identities (Leibniz's law, descriptions, necessity of identity, existence as identity). Earlier: seven examples for logicians, first-order and modal; the beginners' examples, "In words" and the plain-language explanations were removed when the audience was set to people who know logic.
 - No ∴: premises are numbered in the field's margin and a line marks the conclusion. ∴ is still read, for old links.
-- The words under the symbol keys are input spellings (other → ≠, must → □, so → ⊨). They are keywords only as whole words, so Rso stays R, s, o.
+- Sixteen symbol keys in two rows of eight, on phones too; ⥽ and ∘ have keys since they came in. The words under the symbol keys are input spellings (other → ≠, must → □, so → ⊨, consistent → ∘). They are keywords only as whole words, so Rso stays R, s, o.
 - Two neighbouring words of two or more letters are English, not a formula. Formulas have a symbol or a comma there. (`Rxy abc`, one predicate with a gap among its arguments, could be parsed but is refused.) The word “therefore” is a turnstile.
 - The ontological argument follows the Stanford Encyclopedia (“Ontological Arguments”, section 8), the problem of evil Mackie (Mind 1955, 200–201), Chisholm's paradox the Stanford Encyclopedia (“Deontic Logic”, 4.1).
 

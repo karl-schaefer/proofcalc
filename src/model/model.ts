@@ -17,3 +17,10 @@ export interface Model {
   /** Function tables as tuples [...arguments, value]; missing entries are 0. */
   funcs: Record<string, number[][]>;
 }
+
+/** 0, 1, …, n − 1. */
+export const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
+
+/** Every tuple of `arity` individuals from {0, …, n − 1}. */
+export const tuples = (arity: number, n: number): number[][] =>
+  (arity === 0 ? [[]] : tuples(arity - 1, n).flatMap((t) => range(n).map((d) => [...t, d])));

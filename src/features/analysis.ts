@@ -48,7 +48,7 @@ export function satisfiability(engine: Engine, premises: Formula[]): Satisfiabil
 }
 
 /** The named logics that contain each logic. */
-export const STRONGER: Record<LogicName, LogicName[]> = {
+const STRONGER: Record<LogicName, LogicName[]> = {
   K: ['D', 'T', 'B', 'K4', 'S4', 'S5'],
   D: ['T', 'B', 'S4', 'S5'],
   T: ['B', 'S4', 'S5'],

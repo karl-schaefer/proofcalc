@@ -7,9 +7,11 @@ import { h, toDom } from './vdom.ts';
 const KEYS = [
   ['¬', '¬', 'negation', 'not', '~'], ['∧', ' ∧ ', 'conjunction', 'and', '&'], ['∨', ' ∨ ', 'disjunction', 'or', '|'],
   ['→', ' → ', 'conditional', 'implies', '->'], ['↔', ' ↔ ', 'biconditional', 'iff', '<->'],
+  ['⥽', ' ⥽ ', 'strict implication', 'strictly', '\\strictif'],
   ['∀', '∀', 'universal quantifier', 'all', '\\forall'], ['∃', '∃', 'existential quantifier', 'some', '\\exists'],
   ['=', ' = ', 'identity', 'same', '='], ['≠', ' ≠ ', 'non-identity', 'other', '!='],
   ['□', '□', 'necessity', 'must', '[]'], ['◇', '◇', 'possibility', 'can', '<>'],
+  ['∘', '∘', 'consistency', 'consistent', '\\circ'],
   ['@', '@', 'actuality', 'actually', '@'], ['⊥', '⊥', 'falsum', 'bot', '_|_'], ['⊨', ' ⊨ ', 'consequence', 'so', '|='],
 ];
 

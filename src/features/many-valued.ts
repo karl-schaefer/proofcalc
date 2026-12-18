@@ -20,8 +20,11 @@
 import type { Argument, Formula } from '../syntax/ast.ts';
 import { EXISTS } from '../syntax/ast.ts';
 import type { Model } from '../model/model.ts';
+import { tuples } from '../model/model.ts';
 
 export type ManyValued = 'K3' | 'LP' | 'FDE';
+
+export const isManyValued = (base?: string): base is ManyValued => base === 'K3' || base === 'LP' || base === 'FDE';
 
 /** The mark of the second atom; no name typed into the field contains it. */
 export const MARK = '⁻';
@@ -89,8 +92,6 @@ export function reduction(logic: ManyValued) {
  */
 export function fromReduction(logic: ManyValued, m: Model, arities: Map<string, number>): Model {
   const { isFalse } = reduction(logic);
-  const tuples = (arity: number): number[][] =>
-    arity === 0 ? [[]] : tuples(arity - 1).flatMap((t) => Array.from({ length: m.domain }, (_, d) => [...t, d]));
   const sets = new Map(Object.entries(m.preds).map(([name, rows]) => [name, new Set(rows.map((r) => r.join()))]));
   const has = (name: string, row: number[]) => sets.get(name)?.has(row.join()) ?? false;
   const preds: Model['preds'] = {};
@@ -98,7 +99,7 @@ export function fromReduction(logic: ManyValued, m: Model, arities: Map<string, 
   for (const [name, arity] of arities) {
     if (name === EXISTS) continue;
     preds[name] = m.preds[name] ?? [];
-    anti[name] = Array.from({ length: m.worlds }, (_, w) => tuples(arity).map((t) => [w, ...t]))
+    anti[name] = Array.from({ length: m.worlds }, (_, w) => tuples(arity, m.domain).map((t) => [w, ...t]))
       .flat().filter((row) => isFalse(has(name, row), has(name + MARK, row)));
   }
   return { ...m, preds, anti };

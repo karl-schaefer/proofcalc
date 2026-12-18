@@ -1,6 +1,7 @@
 /** Turns results into sentences and tables. */
 import type { Formula } from '../syntax/ast.ts';
 import { show } from '../syntax/print.ts';
+import { isManyValued } from '../features/many-valued.ts';
 import { domainsMatter, isModal } from '../syntax/inspect.ts';
 import { DOMAIN_NAMES, DOMAINS, frames, LOGIC_NAMES } from '../logics.ts';
 import type { Domains } from '../logics.ts';
@@ -24,7 +25,7 @@ export interface Context extends Request {
 const p = (...content: (Child | Child[] | null)[]) => h('p', {}, ...content);
 const formulasOf = ({ argument: { premises, conclusion } }: Context): Formula[] => [...premises, conclusion];
 const inLogic = (c: Context, formulas = formulasOf(c)): string => {
-  const lp = c.base === 'K3' || c.base === 'LP' || c.base === 'FDE' ? c.base : '';
+  const lp = isManyValued(c.base) ? c.base : '';
   if (c.base === 'intuitionistic' && isModal(formulas)) return ` in I${c.logic}`; // IK, IS4, …
   if (c.base === 'intuitionistic') return ` in intuitionistic logic${domainsMatter(c.argument) && c.domains === 'constant' ? ' with constant domains' : ''}`;
   if (isModal(formulas)) return ` in ${c.logic}${lp ? ` over ${lp}` : ''}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}`;

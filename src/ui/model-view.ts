@@ -3,6 +3,7 @@ import type { Formula } from '../syntax/ast.ts';
 import { EXISTS } from '../syntax/ast.ts';
 import { hasIdentity, hasQuantifier, isModal, signature } from '../syntax/inspect.ts';
 import type { Model } from '../model/model.ts';
+import { range, tuples } from '../model/model.ts';
 import { worldGraph } from './graph.ts';
 import { math, worldName } from './math.ts';
 import { h, scroll, table } from './vdom.ts';
@@ -36,7 +37,6 @@ export function valuation(m: Model, formulas: Formula[]): Child[] {
   return names.length === 0 ? ['any'] : parts.flatMap((part, i) => [...(i ? ['; '] : []), ...part]);
 }
 
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const braces = (items: (string | number)[]) => (items.length > 0 ? `{${items.join(', ')}}` : '∅');
 const tuple = (t: number[]) => (t.length === 1 ? String(t[0]) : `⟨${t.join(', ')}⟩`);
 const MAX_VALUES = 30;
@@ -65,16 +65,14 @@ export function modelView(m: Model, formulas: Formula[], edit = false): Element 
   }
   const { preds, funcs } = signature(formulas);
   const modal = isModal(formulas) || m.persistent === true; // Kripke models of intuitionistic logic have states
-  const tuples = (arity: number): number[][] =>
-    arity === 0 ? [[]] : tuples(arity - 1).flatMap((t) => range(m.domain).map((d) => [...t, d]));
   const extension = (rows: number[][] | undefined, w: number) => braces((rows ?? []).filter((r) => r[0] === w).map((r) => tuple(r.slice(1))));
   const has = (rows: number[][] | undefined, row: number[]) => (rows ?? []).some((r) => r.join() === row.join());
   /** An extension (+) or anti-extension (−) at a world, as switches for each tuple if there are not too many. */
   const extensionCell = (name: string, arity: number, sign: '+' | '-', w: number): Child | Child[] => {
     const rows = sign === '+' ? m.preds[name] : m.anti?.[name];
-    if (!edit || tuples(arity).length > MAX_SWITCHES) return extension(rows, w);
+    if (!edit || tuples(arity, m.domain).length > MAX_SWITCHES) return extension(rows, w);
     const word = sign === '+' ? 'extension' : 'anti-extension';
-    return switches(tuples(arity).map((t) => ({
+    return switches(tuples(arity, m.domain).map((t) => ({
       label: tuple(t), on: has(rows, [w, ...t]), data: { edit: 'tuple', name, sign, row: [w, ...t].join() },
       title: `${has(rows, [w, ...t]) ? 'Remove' : 'Add'} ${tuple(t)} ${has(rows, [w, ...t]) ? 'from' : 'to'} the ${word} of ${name}${modal ? ` at ${worldName(w)}` : ''}`,
     })));
@@ -102,7 +100,7 @@ export function modelView(m: Model, formulas: Formula[], edit = false): Element 
   // Free logic: names may denote what does not exist; the quantifiers range over what does.
   if (!modal && m.exists) rows.push([math(EXISTS), existsCell(0)]);
   for (const [name, arity] of funcs) {
-    const all = tuples(arity);
+    const all = tuples(arity, m.domain);
     const shown = all.slice(0, MAX_VALUES).map((t) => (arity === 0 ? '' : `${tuple(t)} ↦ `) + value(name, t));
     rows.push([math(name), shown.join(', ') + (all.length > MAX_VALUES ? ', …' : '')]);
   }

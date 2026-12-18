@@ -8,9 +8,10 @@ import { EXISTS } from '../syntax/ast.ts';
 import { domainsMatter, isModal, signature } from '../syntax/inspect.ts';
 import { holdsAt, inDomainClass, inFrameClass } from '../model/check.ts';
 import type { Model } from '../model/model.ts';
+import { range, tuples } from '../model/model.ts';
 import { conditionsOf } from '../logics.ts';
 import type { FrameCondition } from '../logics.ts';
-import { MARK, reduction } from '../features/many-valued.ts';
+import { isManyValued, MARK, reduction } from '../features/many-valued.ts';
 import type { ManyValued } from '../features/many-valued.ts';
 import type { Request } from '../features/run.ts';
 import { worldName } from './math.ts';
@@ -18,14 +19,14 @@ import { worldName } from './math.ts';
 export type Value = 'true' | 'false' | 'both' | 'neither';
 
 /** The values a sentence letter takes in turn, by base. */
-export const CYCLE: Record<'classical' | ManyValued, Value[]> = {
+const CYCLE: Record<'classical' | ManyValued, Value[]> = {
   classical: ['true', 'false'],
   K3: ['true', 'false', 'neither'],
   LP: ['true', 'false', 'both'],
   FDE: ['true', 'false', 'both', 'neither'],
 };
 
-const manyValued = (c: Request): ManyValued | null => (c.base === 'K3' || c.base === 'LP' || c.base === 'FDE' ? c.base : null);
+const manyValued = (c: Request): ManyValued | null => (isManyValued(c.base) ? c.base : null);
 const formulasOf = (c: Request): Formula[] => [...c.argument.premises, c.argument.conclusion];
 
 /** Countermodels can be changed except in intuitionistic logic, whose states must keep what they know. */
@@ -72,14 +73,14 @@ export const toggleArrow = (m: Model, from: number, to: number): Model =>
 
 /** An individual comes to exist at a world, or stops existing there. */
 export function toggleExists(m: Model, w: number, d: number): Model {
-  const exists = (m.exists ?? Array.from({ length: m.worlds }, () => Array.from({ length: m.domain }, (_, i) => i))).map((here, v) =>
+  const exists = (m.exists ?? Array.from({ length: m.worlds }, () => range(m.domain))).map((here, v) =>
     (v !== w ? here : here.includes(d) ? here.filter((x) => x !== d) : [...here, d].sort((a, b) => a - b)));
   return { ...m, exists };
 }
 
 /** A new world, which sees nothing and which nothing sees; its domain is everything. */
 export const addWorld = (m: Model): Model => ({
-  ...m, worlds: m.worlds + 1, exists: m.exists && [...m.exists, Array.from({ length: m.domain }, (_, i) => i)],
+  ...m, worlds: m.worlds + 1, exists: m.exists && [...m.exists, range(m.domain)],
 });
 
 /** The last world goes, with its arrows, its domain and the values at it. */
@@ -140,9 +141,6 @@ export function problems(m: Model, c: Request): string[] {
   return found;
 }
 
-const tuples = (arity: number, n: number): number[][] =>
-  (arity === 0 ? [[]] : tuples(arity - 1, n).flatMap((t) => Array.from({ length: n }, (_, d) => [...t, d])));
-
 /** The value of a formula at a world: true or false, and in K3, LP and FDE also both or neither. */
 export function evaluate(m: Model, f: Formula, w: number, c: Request): Value {
   const base = manyValued(c);
@@ -165,7 +163,7 @@ export interface Judgement {
 /** What the changed model makes of the argument. */
 export function judge(m: Model, c: Request): Judgement {
   const { premises, conclusion } = c.argument;
-  const worlds = c.global && isModal(formulasOf(c)) ? Array.from({ length: m.worlds }, (_, w) => w) : [0];
+  const worlds = c.global && isModal(formulasOf(c)) ? range(m.worlds) : [0];
   // A premise counts as true where it is true (in LP and FDE perhaps also false) at every world that matters.
   const premiseValue = (f: Formula): Value => {
     const all = worlds.map((w) => evaluate(m, f, w, c));

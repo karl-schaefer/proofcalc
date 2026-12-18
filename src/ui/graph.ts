@@ -30,7 +30,7 @@ function head([x, y]: Point, angle: number): Element {
 }
 
 /** The true atoms at a world, shortened; the tables below the graph have all of them. */
-export function trueAt(m: Model, w: number): string {
+function trueAt(m: Model, w: number): string {
   const glut = (name: string, r: number[]) => m.anti?.[name]?.some((a) => a.join() === r.join()) ?? false;
   // In LP an atom that is also false is shown with its negation.
   const atoms = Object.entries(m.preds).flatMap(([name, rows]) => rows.filter((r) => r[0] === w)
@@ -140,7 +140,7 @@ const PLACES: Record<LogicName, Point> = {
   S5: [190, 20], B: [110, 80], S4: [270, 80], T: [110, 140], D: [110, 200], K4: [270, 200], K: [190, 260],
 };
 
-export const LATTICE_EDGES: [LogicName, LogicName][] = [
+const LATTICE_EDGES: [LogicName, LogicName][] = [
   ['K', 'D'], ['K', 'K4'], ['D', 'T'], ['T', 'B'], ['T', 'S4'], ['K4', 'S4'], ['B', 'S5'], ['S4', 'S5'],
 ];
 

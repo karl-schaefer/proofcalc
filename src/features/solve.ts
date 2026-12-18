@@ -16,7 +16,7 @@ export type Verdict =
   | { status: 'unknown'; reason: string };
 
 export const MAX_FINITE_DOMAIN = 4;
-export const MAX_FINITE_WORLDS = 4;
+const MAX_FINITE_WORLDS = 4;
 
 /** Conditions whose rules can go on making worlds or need a finished frame: their countermodels come from the finite pass. */
 const OPEN_ENDED: FrameCondition[] = ['convergent', 'connected', 'functional', 'dense'];
@@ -32,7 +32,7 @@ export function countermodel(result: Result, query: Query): Verdict | null {
 /** Said when a closed search proves nothing (@ with global consequence) and no countermodel was found. */
 export const ONLY_REFUTABLE = 'with @ and global consequence only a countermodel decides, and none was found';
 /** Said when a countermodel was found but failed the independent check: a fault of the calculator, not of the argument. */
-export const CHECK_FAILED = 'a countermodel failed the check';
+const CHECK_FAILED = 'a countermodel failed the check';
 
 /** Enough for most arguments; what takes more is usually a search without end. */
 export const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12, terms: 14 };

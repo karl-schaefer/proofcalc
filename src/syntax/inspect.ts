@@ -25,7 +25,7 @@ export function hasQuantifier(f: Formula): boolean {
 }
 
 /** Does the formula say that something exists: E!t? */
-export function hasExistence(f: Formula): boolean {
+function hasExistence(f: Formula): boolean {
   return (f.k === 'atom' && f.name === EXISTS) || subformulas(f).some(hasExistence);
 }
 

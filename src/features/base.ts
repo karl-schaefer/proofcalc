@@ -11,7 +11,7 @@ import type { TraceNode } from '../tableau/types.ts';
 import { denoting, intuitionisticTree, kripkeModel, translateArgument } from './intuitionistic.ts';
 import { fromReduction, reduction } from './many-valued.ts';
 import * as modal from './intuitionistic-modal.ts';
-import type { ManyValued } from './many-valued.ts';
+import { isManyValued } from './many-valued.ts';
 
 export type Base = 'classical' | 'intuitionistic' | 'K3' | 'LP' | 'FDE';
 export const BASES: Record<Base, string> = {
@@ -21,7 +21,6 @@ export const BASES: Record<Base, string> = {
   LP: 'Priest’s Logic of Paradox: a sentence may be true, false or both',
   FDE: 'First-degree entailment: a sentence may be true, false, both or neither',
 };
-const MANY_VALUED: Base[] = ['K3', 'LP', 'FDE'];
 
 /** What a translation changes in a request, and how its results are read back. */
 export interface Translation {
@@ -57,8 +56,8 @@ export interface Given {
 
 export function translation({ base, argument, domains, logic: name, global }: Given): Translation | null {
   const formulas = [...argument.premises, argument.conclusion];
-  if (base && MANY_VALUED.includes(base)) {
-    const logic = base as ManyValued;
+  if (isManyValued(base)) {
+    const logic = base;
     const { preds } = signature(formulas);
     const r = reduction(logic);
     return { argument: r.argument(argument), model: (m) => fromReduction(logic, m, preds), tree: (root) => root, note: r.note };

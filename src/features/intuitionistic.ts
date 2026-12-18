@@ -32,7 +32,7 @@ export function translate(f: Formula): Formula {
 }
 
 /** The formula a translated one stands for, or null for the steps in between. */
-export function untranslate(f: Formula): Formula | null {
+function untranslate(f: Formula): Formula | null {
   const both = (a: Formula, b: Formula, make: (a: Formula, b: Formula) => Formula) => {
     const [x, y] = [untranslate(a), untranslate(b)];
     return x && y ? make(x, y) : null;

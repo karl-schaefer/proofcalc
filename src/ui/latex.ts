@@ -19,7 +19,7 @@ const SYMBOLS: Record<string, string> = {
 };
 
 /** Text as the page shows it, as LaTeX math: symbols become commands, numerals subscripts, E! stays E!. */
-export function latexMath(text: string): string {
+function latexMath(text: string): string {
   return text
     .replace(/[¬∧∨→↔□◇∀∃≠⊤⊥≤⊨∘∅⟨⟩↦⁺⁻{}@…×]/gu, (c) => SYMBOLS[c])
     .replace(/E!/g, 'E{!}')
