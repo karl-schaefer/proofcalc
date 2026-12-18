@@ -5,6 +5,8 @@ import type { TokenType } from '../syntax/lexer.ts';
 import { conditionsOf, DOMAINS } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import type { Request } from '../features/run.ts';
+import { VALUES } from '../features/lp.ts';
+import type { Values } from '../features/lp.ts';
 
 export interface FormValues {
   argument: string;
@@ -12,10 +14,11 @@ export interface FormValues {
   logic: string;
   domains: Domains;
   mode: 'local' | 'global';
+  values: Values;
   seconds: number;
 }
 
-export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', mode: 'local', seconds: 5 };
+export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', mode: 'local', values: 'two-valued', seconds: 5 };
 export const TIME_LIMITS = [2, 5, 20];
 
 export type Read =
@@ -44,7 +47,7 @@ export function readForm(values: FormValues): Read {
     const argument = parseArgument(source);
     return {
       ok: true,
-      request: { argument, logic: values.logic, domains: values.domains, global: values.mode === 'global', ms: values.seconds * 1000 },
+      request: { argument, logic: values.logic, domains: values.domains, global: values.mode === 'global', values: values.values, ms: values.seconds * 1000 },
     };
   } catch (e) {
     if (!(e instanceof SyntaxProblem)) throw e;
@@ -57,6 +60,7 @@ export function encodeHash(v: FormValues): string {
   if (v.logic !== DEFAULTS.logic) params.set('l', v.logic);
   if (v.domains !== DEFAULTS.domains) params.set('d', v.domains);
   if (v.mode !== DEFAULTS.mode) params.set('c', v.mode);
+  if (v.values !== DEFAULTS.values) params.set('v', v.values);
   if (v.seconds !== DEFAULTS.seconds) params.set('t', String(v.seconds));
   return '#' + params.toString();
 }
@@ -73,6 +77,7 @@ export function decodeHash(hash: string): FormValues | null {
     logic: conditionsOf(logic) ? logic : DEFAULTS.logic,
     domains: Object.hasOwn(DOMAINS, domains) ? (domains as Domains) : DEFAULTS.domains,
     mode: params.get('c') === 'global' ? 'global' : 'local',
+    values: Object.hasOwn(VALUES, params.get('v') ?? '') ? (params.get('v') as Values) : DEFAULTS.values,
     seconds: TIME_LIMITS.includes(seconds) ? seconds : DEFAULTS.seconds,
   };
 }

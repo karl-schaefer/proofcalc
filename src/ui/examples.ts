@@ -3,7 +3,7 @@ import type { Setting } from '../features/analysis.ts';
 import { DEFAULTS } from './input.ts';
 import type { FormValues } from './input.ts';
 
-export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal'] as const;
+export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal', 'Paraconsistent'] as const;
 
 export interface Example {
   title: string;
@@ -35,6 +35,9 @@ export const EXAMPLES: Example[] = [
   example('First-order', 'Involutions', 'function countermodel',
     'A function that undoes itself need not have a fixed point: f swaps two individuals.',
     { argument: '∀x f(f(x)) = x ⊨ ∃x f(x) = x' }, 'invalid'),
+  example('First-order', 'Drinker paradox', 'nested quantifiers',
+    'Smullyan: there is someone such that, if they drink, everyone drinks. Valid because the domain is not empty.',
+    { argument: '⊨ ∃x(Dx → ∀y Dy)' }, 'valid'),
   example('Free', 'Pegasus', 'free logic',
     'Existential generalization fails for empty names: p (Pegasus) may denote what does not exist (E!).',
     { argument: 'Wp ⊨ ∃x Wx', domains: 'varying' }, 'invalid'),
@@ -44,6 +47,9 @@ export const EXAMPLES: Example[] = [
   example('Free', 'Necessary existence', 'free modal logic',
     'Socrates exists, so necessarily exists? Only if domains grow along R; with varying domains he is contingent.',
     { argument: 'E!s ⊨ □E!s', domains: 'varying' }, 'invalid', [{ logic: 'K', domains: 'growing' }]),
+  example('Free', 'Necessitism', 'quantified modal logic',
+    'Williamson: necessarily everything is necessarily something. Valid with constant or growing domains, not where things can cease to exist.',
+    { argument: '⊨ □∀x□∃y y = x', domains: 'varying' }, 'invalid', [{ logic: 'K', domains: 'growing' }]),
   example('Modal', 'Ontological argument', 'weakest logic',
     'Malcolm, Hartshorne, Plantinga; g: God exists. Usually stated in S5; B suffices.',
     { argument: '◇g\n□(g → □g)\n□g', logic: 'S5' }, 'valid', [{ logic: 'B', domains: 'constant' }]),
@@ -56,4 +62,13 @@ export const EXAMPLES: Example[] = [
   example('Modal', 'Sea battle', 'invalid in every logic',
     'Aristotle, De Interpretatione 9: necessarily, p or not p; it does not follow that p is necessary or ¬p is. Invalid even in S5.',
     { argument: '□(p ∨ ¬p) ⊨ □p ∨ □¬p', logic: 'S5' }, 'invalid', []),
+  example('Modal', 'Diodorean necessity', 'S4.2',
+    'Diodorus: necessary is what is true now and always will be. Prior found its logic to be S4.2, whose axiom .2 is ◇□p → □◇p.',
+    { argument: '◇□p ⊨ □◇p', logic: 'S4.2' }, 'valid', [{ logic: 'B', domains: 'constant' }]),
+  example('Paraconsistent', 'Explosion', 'LP',
+    'Priest’s Logic of Paradox: a contradiction p, ¬p need not make everything true; p may be both true and false.',
+    { argument: 'p\n¬p\nq', values: 'LP' }, 'invalid'),
+  example('Paraconsistent', 'Russell’s paradox', 'inconsistent, not trivial',
+    'Naive comprehension for y = {x : x ∉ x} (M: is a member of). Classically it entails ⊥; in LP the Russell set is and is not a member of itself.',
+    { argument: '∃y∀x(Mxy ↔ ¬Mxx) ⊨ ⊥', values: 'LP' }, 'invalid'),
 ];

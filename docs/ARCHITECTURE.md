@@ -36,6 +36,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `engine` | Queries of one analysis, remembered |
 | `analysis` `minimal-sets` | The questions of docs/spec/features.md |
 | `proof` | The prover's trace as a tree for readers |
+| `lp` | LP by its classical reduction, and its models read back |
 | `run` | All parts of an analysis in the order in which they are shown |
 | `protocol` `controller` | The worker's side and the page's side of the messages |
 | **ui/** `main` | The form, the address, and asking the worker |

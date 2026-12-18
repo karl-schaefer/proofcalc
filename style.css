@@ -32,7 +32,7 @@ fieldset { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-item
 #results { margin-top: 2.5rem; } #results > :not(:empty), #help > * { margin-bottom: 2.5rem; }
 #analysis dl { display: grid; grid-template-columns: 11rem minmax(0, 1fr); border-bottom: 1px solid var(--line); } #analysis :is(dt, dd) { margin: 0; padding: 1rem 0; border-top: 1px solid var(--line); } #analysis dt { color: var(--muted); font-size: 0.875rem; } .answer { margin-bottom: 0; }
 .answer strong { display: block; margin-bottom: 0.3rem; font-size: 2.3rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }
-.groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } h2 { margin-bottom: 0.75rem; } .groups li { margin-bottom: 0.7rem; line-height: 1.35; } .groups small { display: block; font-size: 0.8rem; }
+.groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; } h2 { margin-bottom: 0.75rem; } .groups li { margin-bottom: 0.7rem; line-height: 1.35; } .groups small { display: block; font-size: 0.8rem; }
 summary { width: fit-content; } td summary { white-space: nowrap; } summary::before { content: "▸ "; } [open] > summary::before { content: "▾ "; }
 dt:not(:first-child) { margin-top: 1.5rem; }
 p, table, dl, details > :not(summary) { margin-bottom: 0.6rem; }

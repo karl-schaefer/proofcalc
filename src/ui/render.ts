@@ -9,6 +9,7 @@ import type { Verdict } from '../features/solve.ts';
 import type { ConclusionAlone, MinimalLogic, PerPremise, Satisfiability, Setting } from '../features/analysis.ts';
 import type { MinimalSets } from '../features/minimal-sets.ts';
 import { EXISTS } from '../syntax/ast.ts';
+import { GLUT } from '../features/lp.ts';
 import { lattice } from './graph.ts';
 import { linesOf } from './tableau-view.ts';
 import { math } from './math.ts';
@@ -23,8 +24,12 @@ export interface Context extends Request {
 
 const p = (...content: (Child | Child[] | null)[]) => h('p', {}, ...content);
 const formulasOf = ({ argument: { premises, conclusion } }: Context): Formula[] => [...premises, conclusion];
-const inLogic = (c: Context, formulas = formulasOf(c)) => (isModal(formulas) ? ` in ${c.logic}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}`
-  : domainsMatter(c.argument) && c.domains && c.domains !== 'constant' ? ' in free logic' : '');
+const inLogic = (c: Context, formulas = formulasOf(c)): string => {
+  const lp = c.values === 'LP';
+  if (isModal(formulas)) return ` in ${c.logic}${lp ? ' over LP' : ''}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}`;
+  const free = domainsMatter(c.argument) && c.domains && c.domains !== 'constant';
+  return free ? ` in free ${lp ? 'LP' : 'logic'}` : lp ? ' in LP' : '';
+};
 const withDomains = (d?: Domains) => (d && d !== 'constant' ? ` with ${d} domains` : '');
 const WORD = { valid: 'Valid', invalid: 'Invalid', unknown: 'Unknown' };
 /** In propositional logic a model is a structure that makes formulas true or false. */
@@ -65,7 +70,8 @@ export const countermodelView = (v: Verdict, c: Context): Element | null =>
 /** What the drawn tree is, where that is not obvious. */
 export function tableauSummary(t: Tableau, v?: Verdict): string {
   const exists = linesOf(t.root).some((l) => l.formula?.k === 'atom' && l.formula.name === EXISTS);
-  const notes = [exists ? `E!a: a exists${linesOf(t.root).some((l) => l.world > 0 || l.to !== undefined) ? ' at the world' : ''}.` : '', t.universal ? 'Universal accessibility (S5) is left implicit.' : ''].filter(Boolean).join(' ');
+  const reduced = linesOf(t.root).some((l) => l.formula && JSON.stringify(l.formula).includes(GLUT));
+  const notes = [reduced ? 'LP in classical logic: p says that p is true, ¬p ∨ p° that it is false.' : '', exists ? `E!a: a exists${linesOf(t.root).some((l) => l.world > 0 || l.to !== undefined) ? ' at the world' : ''}.` : '', t.universal ? 'Universal accessibility (S5) is left implicit.' : ''].filter(Boolean).join(' ');
   if (t.status === 'closed') return notes;
   if (t.status === 'open') {
     const bound = t.bound === undefined ? '' : `Domain bounded to ${t.bound} individual${t.bound === 1 ? '' : 's'}; new terms may denote old ones. `;

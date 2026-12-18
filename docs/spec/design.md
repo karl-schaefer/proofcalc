@@ -72,8 +72,8 @@ The readers know logic. The page uses its vocabulary and explains little.
    on demand. Without its premise an invalid argument stays invalid, so that column is
    left out then.
 
-A few examples, each for another thing the calculator does, in three groups: first-order
-(with function symbols), free and modal. Under each title a grey line says what it shows.
+A few examples, each for another thing the calculator does, in four groups: first-order
+(with function symbols), free, modal and paraconsistent. Under each title a grey line says what it shows.
 They are attributed, and their formal versions follow the literature; a note says what
 the letters stand for.
 

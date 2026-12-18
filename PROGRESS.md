@@ -191,3 +191,4 @@ The field margin is found by class, so extensions such as LanguageTool that add 
 New frame conditions .2 (convergent), .3 (connected, with world identity), CD (functional), C4 (dense): S4.2, S4.3, K4.3 and 73 more names; a pass with at most four worlds finds their finite countermodels; brute-force tests over frames of four worlds.
 Positive free logic for first-order arguments: classical or free, E! for existence, checked against the classical reduction.
 Free modal logic made explicit (varying domains read as free logic, E! counts for the weakest-logic search); examples for free logic, free modal logic and function countermodels, each with a visible line on what it shows; larger small labels and a full-contrast placeholder.
+LP (Priest) as a Values setting for every argument, decided by a classical reduction and checked by LP's own semantics; examples Drinker paradox, Necessitism, Diodorean necessity, Explosion and Russell's paradox in four groups.

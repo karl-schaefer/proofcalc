@@ -1,4 +1,5 @@
 /** The page: reads the form, asks the prover's worker and keeps the address up to date. */
+import { VALUES } from '../features/lp.ts';
 import { Controller } from '../features/controller.ts';
 import type { Event as Reply, WorkerLike } from '../features/controller.ts';
 import type { Results } from '../features/run.ts';
@@ -37,6 +38,7 @@ function choice(name: string, options: Record<string, string>): void {
     add(get(name), h('label', { title }, h('input', { type: 'radio', name, value }), h('span', {}, value, h('small', {}, ' '))));
   }
 }
+choice('values', VALUES);
 choice('domains', DOMAINS);
 
 /** The axioms that can be added to K, each with its frame condition. */
@@ -101,6 +103,7 @@ function values(): FormValues {
     logic: logicName(axioms().filter((box) => box.checked).map((box) => box.value as FrameCondition)),
     domains: data.get('domains') as FormValues['domains'],
     mode: data.get('mode') as FormValues['mode'],
+    values: data.get('values') as FormValues['values'],
     seconds,
   };
 }
@@ -120,23 +123,27 @@ function freeOrClassical(on: boolean): void {
 function adjust(): void {
   const found = operators(argument.value);
   if (found) {
-    get('modal').hidden = !found.modal && !found.quantified;
+    get('modal').hidden = !argument.value.trim(); // the values matter to every argument
     get('modality').hidden = get('consequence').hidden = !found.modal;
     get('things').hidden = !found.quantified;
     freeOrClassical(!found.modal);
   }
   implied();
-  const { logic, domains } = values();
+  const { logic, domains, values: valued } = values();
+  const lp = valued === 'LP' ? ' · LP: a sentence may be true, false or both; validity preserves truth' : '';
   const chosen = axioms().filter((box) => box.checked && !box.disabled).map((box) => box.value as FrameCondition);
   const added = chosen.map((c) => ` + ${AXIOMS.find((a) => a.condition === c)!.letter}`).join('');
   const frame = logic === 'K' ? 'any relation' : frames(logic, chosen);
   if (get('modality').hidden) {
-    show(get('meaning'), h('p', {}, domains === 'constant' ? 'Classical first-order logic' : 'Positive free logic: names may denote what does not exist; quantifiers range over what does; E!t says t exists'));
+    const base = get('things').hidden ? (valued === 'LP' ? 'Propositional' : 'Classical propositional logic')
+      : domains === 'constant' ? (valued === 'LP' ? 'First-order' : 'Classical first-order logic')
+      : 'Positive free logic: names may denote what does not exist; quantifiers range over what does; E!t says t exists';
+    show(get('meaning'), h('p', {}, base, lp));
     mark(argument);
     copy.hidden = clear.hidden = !argument.value;
     return;
   }
-  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` && logic !== `K${added}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`, get('things').hidden || domains === 'constant' ? '' : ' · free: names may denote outside D(w); E!t says t ∈ D(w)'));
+  show(get('meaning'), h('p', {}, h('b', {}, logic), added && logic !== `K${added.replaceAll(' + ', '')}` && logic !== `K${added}` ? ` = K${added}` : '', ` · ${frame}`, follows(axioms().filter((box) => box.disabled)), get('things').hidden ? '' : ` · ${domains} domains`, get('things').hidden || domains === 'constant' ? '' : ' · free: names may denote outside D(w); E!t says t ∈ D(w)', lp));
   mark(argument);
   copy.hidden = clear.hidden = !argument.value;
 }
@@ -149,7 +156,7 @@ function fill(v: FormValues): void {
     box.disabled = false;
     box.checked = given.includes(box.value as FrameCondition);
   }
-  for (const [name, value] of [['domains', v.domains], ['mode', v.mode]]) {
+  for (const [name, value] of [['domains', v.domains], ['mode', v.mode], ['values', v.values]]) {
     form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked = true;
   }
   adjust();

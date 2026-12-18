@@ -4,7 +4,9 @@ import { conditionsOf } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
 import type { Limits, TraceNode } from '../tableau/types.ts';
-import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
+import { domainsMatter, hasQuantifier, signature } from '../syntax/inspect.ts';
+import { modelsFromReduction, reduce } from './lp.ts';
+import type { Values } from './lp.ts';
 import {
   conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, satisfiability,
 } from './analysis.ts';
@@ -24,6 +26,8 @@ export interface Request {
   global: boolean;
   /** Matters only with modal operators and quantifiers; 'constant' if missing. */
   domains?: Domains;
+  /** Two-valued, or LP; 'two-valued' if missing. */
+  values?: Values;
   /** Time limit per query. */
   ms: number;
 }
@@ -43,6 +47,11 @@ export interface Results {
 
 /** Computes the parts in the order in which a reader wants them: first the answer, then its proof. */
 export function analyze(given: Request, emit: (part: Results) => void): void {
+  if (given.values === 'LP') {
+    // LP is decided in classical logic; its models are read back for the reader.
+    const { preds } = signature([...given.argument.premises, given.argument.conclusion]);
+    return analyze({ ...given, values: 'two-valued', argument: reduce(given.argument) }, (part) => emit(modelsFromReduction(part, preds)));
+  }
   const { argument, logic, global, ms } = given;
   const request = { ...given, domains: domainsMatter(argument) ? given.domains : 'constant' as const };
   const { premises, conclusion } = argument;

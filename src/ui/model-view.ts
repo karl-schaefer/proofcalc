@@ -17,15 +17,22 @@ export function isPropositional(formulas: Formula[]): boolean {
     && !formulas.some(speaksOfThings);
 }
 
-/** A propositional structure: "p, r true; q false". */
+/** The value of a sentence letter at a world: true or false, and in LP also both. */
+function truthValue(m: Model, name: string, w = 0): string {
+  const at = (rows?: number[][]) => (rows ?? []).some((r) => r[0] === w);
+  const yes = at(m.preds[name]);
+  if (!m.anti) return String(yes);
+  return yes && at(m.anti[name]) ? 'both' : String(yes);
+}
+
+/** A propositional structure: "p, r true; q false", in LP also "s both". */
 export function valuation(m: Model, formulas: Formula[]): Child[] {
   const names = [...signature(formulas).preds.keys()];
-  const part = (value: boolean): Child[] => {
-    const some = names.filter((name) => ((m.preds[name]?.length ?? 0) > 0) === value);
+  const parts = ['true', 'both', 'false'].map((value) => {
+    const some = names.filter((name) => truthValue(m, name) === value);
     return some.length === 0 ? [] : [...some.flatMap((name, i) => [...(i ? [', '] : []), math(name)]), ` ${value}`];
-  };
-  const [yes, no] = [part(true), part(false)];
-  return names.length === 0 ? ['any'] : [...yes, ...(yes.length && no.length ? ['; '] : []), ...no];
+  }).filter((part) => part.length > 0);
+  return names.length === 0 ? ['any'] : parts.flatMap((part, i) => [...(i ? ['; '] : []), ...part]);
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -40,10 +47,12 @@ export function modelView(m: Model, formulas: Formula[]): Element {
   const modal = isModal(formulas);
   const tuples = (arity: number): number[][] =>
     arity === 0 ? [[]] : tuples(arity - 1).flatMap((t) => range(m.domain).map((d) => [...t, d]));
-  const extension = (name: string, arity: number, w: number): string => {
-    const rows = (m.preds[name] ?? []).filter((r) => r[0] === w).map((r) => r.slice(1));
-    return arity === 0 ? String(rows.length > 0) : braces(rows.map(tuple));
-  };
+  const extension = (rows: number[][] | undefined, w: number) => braces((rows ?? []).filter((r) => r[0] === w).map((r) => tuple(r.slice(1))));
+  // Each predicate as columns: its extension, and in LP also its anti-extension (where it is false).
+  const columns: [string, (w: number) => string][] = [...preds].flatMap(([name, arity]): [string, (w: number) => string][] =>
+    arity === 0 ? [[name, (w) => truthValue(m, name, w)]]
+    : m.anti ? [[`${name}⁺`, (w) => extension(m.preds[name], w)], [`${name}⁻`, (w) => extension(m.anti![name], w)]]
+    : [[name, (w) => extension(m.preds[name], w)]]);
   const value = (name: string, args: number[]) =>
     m.funcs[name]?.find((r) => args.every((x, i) => r[i] === x))?.[args.length] ?? 0;
 
@@ -59,7 +68,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
     const shown = all.slice(0, MAX_VALUES).map((t) => (arity === 0 ? '' : `${tuple(t)} ↦ `) + value(name, t));
     rows.push([math(name), shown.join(', ') + (all.length > MAX_VALUES ? ', …' : '')]);
   }
-  if (!modal) for (const [name, arity] of preds) rows.push([math(name), extension(name, arity, 0)]);
+  if (!modal) for (const [name, cell] of columns) rows.push([math(name), cell(0)]);
   const things = rows.length === 0 ? null : scroll(h('table', { class: 'plain' },
     h('tbody', {}, rows.map(([head, cell]) => h('tr', {}, h('th', { scope: 'row' }, head), h('td', {}, cell))))));
   if (!modal) return h('div', {}, things);
@@ -69,7 +78,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
     return seen.length === 0 ? ['∅'] : seen.flatMap((b, i) => [...(i ? [', '] : []), math(worldName(b))]);
   };
   return h('div', {}, scroll(worldGraph(m)), things,
-    table(['World', 'Accessible', ...(m.exists ? ['D(w)'] : []), ...[...preds.keys()].map(math)], range(m.worlds).map((w) => [
-      math(worldName(w)), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...[...preds].map(([name, arity]) => extension(name, arity, w)),
+    table(['World', 'Accessible', ...(m.exists ? ['D(w)'] : []), ...columns.map(([name]) => math(name))], range(m.worlds).map((w) => [
+      math(worldName(w)), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...columns.map(([, cell]) => cell(w)),
     ])));
 }
