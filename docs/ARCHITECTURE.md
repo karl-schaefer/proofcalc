@@ -19,7 +19,7 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 
 | File | What it does |
 | --- | --- |
-| **syntax/** `lexer` `parser` | Text to `Formula` and `Argument`; `SyntaxProblem` with a position |
+| **syntax/** `lexer` `parser` | Text to `Formula` and `Argument`; `SyntaxProblem` with a position. `A ⥽ B` is read as `□(A → B)`, so nothing else knows it |
 | `print` | `print` for comparing formulas, `show` for readers |
 | `inspect` | Questions about formulas: modal? quantified? which symbols? |
 | **tableau/** `prover` | The rules and the loop that applies them |

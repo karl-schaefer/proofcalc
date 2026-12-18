@@ -202,3 +202,4 @@ K3 and FDE beside LP (one reduction); the actuality operator @ (local consequenc
   The freeze is enforced: CI compares frozen files with the previous commit and waits for the owner's approval (environment `frozen`); CODEOWNERS and Claude deny rules. Four examples whose proofs close by identities.
 
 SEP check (possibilism-actualism, modal logic, origins): 45 formulas from the entries agree with the solver. Diodorean example corrected: Prior conjectured S4, Geach found ◇□p → □◇p, linear time gives S4.3 (Dummett and Lemmon 1959, Bull 1965), not S4.2. Barcan example credits Barcan 1946 and Kripke 1963.
+Strict implication: A ⥽ B (also "strictly", \strictif) is read as □(A → B), between ↔ and → in binding, to the right; proofs show the □ form. Example "Strict implication" (Lewis), tests/strict.test.ts.

@@ -25,7 +25,7 @@ export type Read =
   | { ok: true; request: Request }
   | { ok: false; source: string; message: string; pos: number; prose: boolean };
 
-const SPELLED = /^(not|and|or|implies|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore|so|same|other|must|can|actually)$/i;
+const SPELLED = /^(not|and|or|implies|strictly|iff|box|dia|diamond|all|forall|exists|some|top|bot|therefore|so|same|other|must|can|actually)$/i;
 
 /**
  * Whether the text is ordinary English. It has to be noticed before parsing, because
@@ -85,7 +85,7 @@ export function decodeHash(hash: string): FormValues | null {
 }
 
 const SYMBOLS: Partial<Record<TokenType, string>> = {
-  not: '¬', and: '∧', or: '∨', imp: '→', iff: '↔', box: '□', dia: '◇', act: '@', all: '∀', ex: '∃',
+  not: '¬', and: '∧', or: '∨', imp: '→', strict: '⥽', iff: '↔', box: '□', dia: '◇', act: '@', all: '∀', ex: '∃',
   top: '⊤', bot: '⊥', eq: '=', neq: '≠', turnstile: '⊨',
 };
 const PREFIX: TokenType[] = ['not', 'box', 'dia', 'act', 'all', 'ex'];
@@ -136,7 +136,7 @@ export function operators(source: string): Operators | null {
     const tokens = tokenize(source);
     const types = new Set(tokens.map((t) => t.type));
     return {
-      modal: types.has('box') || types.has('dia'),
+      modal: types.has('box') || types.has('dia') || types.has('strict'),
       quantified: types.has('all') || types.has('ex') || tokens.some((t) => t.text === 'E!'),
       actual: types.has('act'),
     };

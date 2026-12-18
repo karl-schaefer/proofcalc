@@ -1,5 +1,5 @@
 export type TokenType =
-  | 'name' | 'not' | 'and' | 'or' | 'imp' | 'iff' | 'box' | 'dia' | 'act' | 'all' | 'ex'
+  | 'name' | 'not' | 'and' | 'or' | 'imp' | 'iff' | 'strict' | 'box' | 'dia' | 'act' | 'all' | 'ex'
   | 'top' | 'bot' | 'eq' | 'neq' | '(' | ')' | ',' | '.' | ':' | 'turnstile' | 'newline' | 'end';
 
 export interface Token {
@@ -19,7 +19,7 @@ export class SyntaxProblem extends Error {
 
 // Longest spellings first within each prefix.
 const SYMBOLS: [string, TokenType | null][] = [
-  ['<->', 'iff'], ['<=>', 'iff'], ['↔', 'iff'], ['≡', 'iff'], ['⟷', 'iff'],
+  ['⥽', 'strict'], ['<->', 'iff'], ['<=>', 'iff'], ['↔', 'iff'], ['≡', 'iff'], ['⟷', 'iff'],
   ['->', 'imp'], ['=>', 'imp'], ['→', 'imp'], ['⊃', 'imp'], ['⟶', 'imp'],
   ['<>', 'dia'], ['◇', 'dia'], ['♢', 'dia'], ['⋄', 'dia'],
   ['[]', 'box'], ['□', 'box'], ['◻', 'box'], ['@', 'act'],
@@ -36,7 +36,7 @@ const SYMBOLS: [string, TokenType | null][] = [
 ];
 
 const WORDS: Record<string, TokenType> = {
-  not: 'not', and: 'and', or: 'or', implies: 'imp', iff: 'iff', box: 'box', dia: 'dia',
+  not: 'not', and: 'and', or: 'or', implies: 'imp', strictly: 'strict', iff: 'iff', box: 'box', dia: 'dia',
   diamond: 'dia', all: 'all', forall: 'all', exists: 'ex', some: 'ex', top: 'top', bot: 'bot',
   therefore: 'turnstile', Therefore: 'turnstile', so: 'turnstile',
   same: 'eq', other: 'neq', must: 'box', can: 'dia', actually: 'act',
@@ -44,7 +44,7 @@ const WORDS: Record<string, TokenType> = {
 
 const LATEX: Record<string, TokenType | null> = {
   neg: 'not', lnot: 'not', land: 'and', wedge: 'and', lor: 'or', vee: 'or', to: 'imp',
-  rightarrow: 'imp', supset: 'imp', leftrightarrow: 'iff', equiv: 'iff', Box: 'box',
+  rightarrow: 'imp', supset: 'imp', strictif: 'strict', leftrightarrow: 'iff', equiv: 'iff', Box: 'box',
   square: 'box', Diamond: 'dia', lozenge: 'dia', forall: 'all', exists: 'ex', neq: 'neq',
   ne: 'neq', top: 'top', bot: 'bot', models: 'turnstile', vDash: 'turnstile',
   vdash: 'turnstile', therefore: 'turnstile', left: null, right: null, quad: null, qquad: null,

@@ -3,12 +3,17 @@ import { actually } from './ast.ts';
 import { SyntaxProblem, tokenize } from './lexer.ts';
 import type { Token, TokenType } from './lexer.ts';
 
-const BINARY: { type: 'iff' | 'imp' | 'or' | 'and'; right: boolean }[] = [
+// A ⥽ B, strict implication (C. I. Lewis), is read as □(A → B); it binds less tightly than →.
+const BINARY: { type: 'iff' | 'strict' | 'imp' | 'or' | 'and'; right: boolean }[] = [
   { type: 'iff', right: false },
+  { type: 'strict', right: true },
   { type: 'imp', right: true },
   { type: 'or', right: false },
   { type: 'and', right: false },
 ];
+
+const binary = (type: (typeof BINARY)[number]['type'], a: Formula, b: Formula): Formula =>
+  type === 'strict' ? { k: 'box', a: { k: 'imp', a, b } } : { k: type, a, b };
 
 const MAX_DEPTH = 300;
 
@@ -64,9 +69,9 @@ class Parser {
         if (++this.depth > MAX_DEPTH) this.fail('formula is nested too deeply');
         const rest = this.formula(level);
         this.depth--;
-        return { k: type, a: left, b: rest };
+        return binary(type, left, rest);
       }
-      left = { k: type, a: left, b: this.formula(level + 1) };
+      left = binary(type, left, this.formula(level + 1));
     }
     return left;
   }
