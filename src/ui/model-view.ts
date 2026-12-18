@@ -20,7 +20,7 @@ export function valuation(m: Model, formulas: Formula[]): Child[] {
   const names = [...signature(formulas).preds.keys()];
   const part = (value: boolean): Child[] => {
     const some = names.filter((name) => ((m.preds[name]?.length ?? 0) > 0) === value);
-    return some.length === 0 ? [] : [math(some.join(', ')), ` ${value}`];
+    return some.length === 0 ? [] : [...some.flatMap((name, i) => [...(i ? [', '] : []), math(name)]), ` ${value}`];
   };
   const [yes, no] = [part(true), part(false)];
   return names.length === 0 ? ['any'] : [...yes, ...(yes.length && no.length ? ['; '] : []), ...no];

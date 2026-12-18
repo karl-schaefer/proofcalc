@@ -187,3 +187,4 @@ Prose in a book serif, formulas and controls in monospace; a larger verdict; the
 A cleaner, modern look: system sans-serif, a boxed field with the symbol bar joined below, segmented buttons, real checkboxes, plain-word actions, a bold verdict.
 For logicians: no ∴ (numbered premises and an inference line in the field), typeable key words (other → ≠), technical verdicts and headings, model tables, models for the conclusion alone, seven expert examples; words.ts removed.
 The second argument and comparison removed; propositional models are satisfying and falsifying structures (true/false); axioms are toggle keys; the analysis is a list of rows.
+The field margin is found by class, so extensions such as LanguageTool that add elements beside the field no longer freeze the numbering; grammar extensions are told to leave the field alone.

@@ -53,7 +53,8 @@ function follows(boxes: HTMLInputElement[]): string {
 
 /** Premises numbered in the margin and a line above the conclusion, as in natural deduction. */
 function mark(field: HTMLTextAreaElement): void {
-  const gutter = field.nextElementSibling as HTMLElement;
+  // Found by class: extensions such as LanguageTool put elements of their own next to fields.
+  const gutter = field.closest('.field')!.querySelector<HTMLElement>('.gutter')!;
   const lines = (field.value || field.placeholder).split('\n');
   const filled = lines.flatMap((line, i) => (line.trim() ? [i] : []));
   const turnstile = lines.findIndex((line) => /⊨|\|[=-]/.test(line));
