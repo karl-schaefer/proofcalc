@@ -1,6 +1,6 @@
 /** One query: valid, invalid with a checked countermodel, or unknown. */
 import type { FrameCondition } from '../logics.ts';
-import { hasQuantifier } from '../syntax/inspect.ts';
+import { hasQuantifier, isModal } from '../syntax/inspect.ts';
 import { prove } from '../tableau/prover.ts';
 import { DEFAULT_LIMITS } from '../tableau/types.ts';
 import type { Branch, Limits, Options, Result, TraceNode } from '../tableau/types.ts';
@@ -42,7 +42,8 @@ export const QUICK: Partial<Limits> = { lines: 150, totalLines: 2500, worlds: 12
  * ordinary one is then guided by what still stands against a model (see guide.ts).
  */
 export function solve(query: Query, limits: Partial<Limits> = {}, trace = false): Verdict {
-  const { premises, conclusion, conditions, global, domains } = query;
+  const { conclusion, conditions, global, domains } = query;
+  const premises = [...(query.assume ?? []), ...query.premises];
   const ms = limits.ms ?? DEFAULT_LIMITS.ms;
   const deadline = Date.now() + ms;
   const accept = (branch: Branch) => isCountermodel(extractModel(branch, conditions), query);
@@ -88,7 +89,9 @@ export function solve(query: Query, limits: Partial<Limits> = {}, trace = false)
     return v?.status === 'unknown' ? null : v;
   };
 
-  const quantified = [...premises, ...(conclusion ? [conclusion] : [])].some(hasQuantifier);
+  const formulas = [...premises, ...(conclusion ? [conclusion] : [])];
+  const quantified = formulas.some(hasQuantifier);
+  const modal = isModal(formulas);
   if (conditions.some((c) => OPEN_ENDED.includes(c))) {
     const verdict = settled(ordinary(ms / 3, { limits: QUICK })) ?? few(Date.now() + ms / 3)
       ?? settled(ordinary(deadline - Date.now(), quantified ? { guided: true, accept } : {}));
@@ -97,6 +100,9 @@ export function solve(query: Query, limits: Partial<Limits> = {}, trace = false)
   const verdict = quantified
     ? ordinary(ms / 4, { limits: QUICK }) ?? finite(Date.now() + ms / 4, QUICK, 3)
       ?? ordinary((deadline - Date.now()) * 2 / 3, { guided: true, accept }) ?? finite(deadline)
-    : ordinary(ms);
+    : modal
+      // A search that grows too large may still miss a small model: look among few worlds then.
+      ? settled(ordinary(ms * 2 / 3)) ?? few(deadline)
+      : ordinary(ms);
   return verdict ?? { status: 'unknown', reason };
 }

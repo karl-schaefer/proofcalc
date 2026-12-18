@@ -9,6 +9,9 @@ export interface Model {
   preds: Record<string, number[][]>;
   /** In LP: the tuples [world, ...elements] at which a predicate is false (it may also be true there). */
   anti?: Record<string, number[][]>;
+  /** A Kripke model of intuitionistic logic: what holds at a state holds at every later one. Access
+   *  then lists the covering pairs, and the order ≤ is their reflexive and transitive closure. */
+  persistent?: boolean;
   /** Function tables as tuples [...arguments, value]; missing entries are 0. */
   funcs: Record<string, number[][]>;
 }

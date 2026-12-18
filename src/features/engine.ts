@@ -12,6 +12,8 @@ export interface Settings {
   conditions: FrameCondition[];
   global: boolean;
   domains?: Domains;
+  /** Taken for granted in every query. */
+  assume?: Formula[];
   /** For each query. */
   limits?: Partial<Limits>;
   /** Replaceable for tests. */

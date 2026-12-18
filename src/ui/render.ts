@@ -25,7 +25,8 @@ export interface Context extends Request {
 const p = (...content: (Child | Child[] | null)[]) => h('p', {}, ...content);
 const formulasOf = ({ argument: { premises, conclusion } }: Context): Formula[] => [...premises, conclusion];
 const inLogic = (c: Context, formulas = formulasOf(c)): string => {
-  const lp = c.values === 'LP';
+  const lp = c.base === 'LP';
+  if (c.base === 'intuitionistic') return ` in intuitionistic logic${domainsMatter(c.argument) && c.domains === 'constant' ? ' with constant domains' : ''}`;
   if (isModal(formulas)) return ` in ${c.logic}${lp ? ' over LP' : ''}${domainsMatter(c.argument) ? withDomains(c.domains) : ''}`;
   const free = domainsMatter(c.argument) && c.domains && c.domains !== 'constant';
   return free ? ` in free ${lp ? 'LP' : 'logic'}` : lp ? ' in LP' : '';
@@ -58,14 +59,14 @@ export function answerView(v: Verdict, c: Context, contradictory = false): Eleme
   const say = (...line: Child[]) => h('p', { class: 'answer' }, h('strong', {}, WORD[v.status], inLogic(c) ? h('span', {}, inLogic(c)) : '', '.'), ' ', line);
   if (v.status === 'unknown') return say(`Search ended without a result: ${v.reason}.`);
   if (v.status === 'valid') return say(contradictory ? 'The premises are unsatisfiable.' : c.global && !none ? 'Global consequence.' : '');
-  if (isPropositional(formulasOf(c))) return say('Falsifying structure: ', ...valuation(v.model, formulasOf(c)), '.');
+  if (isPropositional(formulasOf(c)) && !v.model.persistent) return say('Falsifying structure: ', ...valuation(v.model, formulasOf(c)), '.');
   if (!isModal(formulasOf(c))) return say('Countermodel:');
   return say('Countermodel, evaluated at ', math('w'), c.global && !none ? ' (premises true at every world):' : ':');
 }
 
 /** The countermodel, unless the answer has already described it. */
 export const countermodelView = (v: Verdict, c: Context): Element | null =>
-  (v.status === 'invalid' && !isPropositional(formulasOf(c)) ? modelView(v.model, formulasOf(c)) : null);
+  (v.status === 'invalid' && (!isPropositional(formulasOf(c)) || v.model.persistent) ? modelView(v.model, formulasOf(c)) : null);
 
 /** What the drawn tree is, where that is not obvious. */
 export function tableauSummary(t: Tableau, v?: Verdict): string {

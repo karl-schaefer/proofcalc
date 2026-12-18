@@ -96,10 +96,13 @@ export interface Query {
   global: boolean;
   /** 'constant' if missing. */
   domains?: Domains;
+  /** Taken for granted besides the premises, and not counted among them. */
+  assume?: Formula[];
 }
 
 /** Is the model in the frame class, with the premises true and the conclusion false? */
-export function isCountermodel(m: Model, { premises, conclusion, conditions, global, domains = 'constant' }: Query): boolean {
+export function isCountermodel(m: Model, { premises: stated, conclusion, conditions, global, domains = 'constant', assume = [] }: Query): boolean {
+  const premises = [...assume, ...stated];
   if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions) || !inDomainClass(m, domains)) return false;
   if (!Object.values(m.funcs).every((rows) => rows.every((r) => r.every((x) => x >= 0 && x < m.domain)))) return false;
   const holds = evaluator(m);

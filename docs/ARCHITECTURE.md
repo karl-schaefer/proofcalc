@@ -36,7 +36,8 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `engine` | Queries of one analysis, remembered |
 | `analysis` `minimal-sets` | The questions of docs/spec/features.md |
 | `proof` | The prover's trace as a tree for readers |
-| `lp` | LP by its classical reduction, and its models read back |
+| `base` | The base logic: classical, or a translation into it whose results are read back |
+| `intuitionistic` `lp` | The two translations: Gödel's into S4, and LP's into classical logic |
 | `run` | All parts of an analysis in the order in which they are shown |
 | `protocol` `controller` | The worker's side and the page's side of the messages |
 | **ui/** `main` | The form, the address, and asking the worker |
@@ -88,6 +89,9 @@ When the branch closes, `Points.backjump` finds the next one the contradiction l
   most 1 to 4 worlds (`maxWorlds`), where a new world may be one already there; like the
   bounded domain it can only refute. Every arrow carries its own deps (`Relation.dep`), and
   so do merged worlds (`findDep`); a line written at a world depends on both.
+- **A base logic**: a faithful translation into classical (modal, first-order) logic in
+  `base.ts`, with what it fixes (logic, domains, assumptions in `Query.assume`) and how
+  models and trees are read back; an evaluator of its own semantics in `tests/`.
 - **A connective**: let the compiler lead. Add it to `Formula` in `ast.ts` and mend every
   `switch` that no longer covers all cases.
 - **A rule of the prover**: `#write` if it needs no choice, else a `Task`. Teach

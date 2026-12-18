@@ -9,6 +9,7 @@ import { isCountermodel } from '../src/model/check.ts';
 import { checkProof } from './proof-check.ts';
 import { reduce } from '../src/features/lp.ts';
 import { lp } from './lp.ts';
+import { forces } from './intuitionistic.ts';
 
 const request = (title: string): Request => {
   const read = readForm(EXAMPLES.find((e) => e.title === title)!.values);
@@ -22,13 +23,13 @@ const results = new Map(EXAMPLES.map(({ title }) => {
 }));
 
 test('there are a few examples, each for something else', () => {
-  assert.ok(EXAMPLES.length <= 16);
+  assert.ok(EXAMPLES.length <= 18);
   for (const key of ['title', 'shows'] as const) assert.equal(new Set(EXAMPLES.map((e) => e[key])).size, EXAMPLES.length);
 });
 
 for (const { title, expected, weakest } of EXAMPLES) {
   test(`example: ${title}`, () => {
-    const { argument: typed, logic, global, domains, values } = request(title);
+    const { argument: typed, logic, global, domains, base: values } = request(title);
     const argument = values === 'LP' ? reduce(typed) : typed; // LP is proved by its classical reduction
     const conditions = conditionsOf(logic)!;
     const { validity, tableau, minimalLogic } = results.get(title)!;
@@ -36,6 +37,7 @@ for (const { title, expected, weakest } of EXAMPLES) {
     assert.deepEqual(minimalLogic?.minima, weakest);
     const { model } = validity!.status === 'invalid' ? validity! : { model: undefined };
     if (model && values === 'LP') assert.ok(typed.premises.every((p) => lp(p, model, 0).t) && !lp(typed.conclusion, model, 0).t);
+    else if (model && values === 'intuitionistic') assert.ok(typed.premises.every((p) => forces(p, model, 0)) && !forces(typed.conclusion, model, 0));
     else if (model) assert.ok(isCountermodel(model, { ...argument, conditions, global, domains }));
     else checkProof(tableau!.root, { ...argument, conditions, global, universal: tableau!.universal });
   });

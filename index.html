@@ -28,7 +28,7 @@
 <div id="symbols" role="group" aria-label="Insert a symbol"></div>
 <div id="message" aria-live="polite"></div>
 <div id="modal" hidden>
-<fieldset id="valued"><legend>Values</legend><div id="values" class="choice"></div></fieldset>
+<fieldset id="based"><legend>Base</legend><div id="base" class="choice"></div></fieldset>
 <fieldset id="modality"><legend>Logic</legend><div id="logic" class="choice"></div></fieldset>
 <fieldset id="things" hidden><legend>Domains</legend><div id="domains" class="choice"></div></fieldset>
 <fieldset id="consequence"><legend>Consequence</legend><div class="choice">
@@ -70,6 +70,7 @@
 <p>One line works too: p → q, p ⊨ q. Ctrl+Enter jumps to a syntax error.</p>
 <p>Lower-case letters are sentence letters or, in term position, constants, variables and function symbols: a = f(b). Upper-case letters are predicates: Fa, Rxy, R(a,f(b)). Quantifiers bind tightly: ∀x(Fx → Gx).</p>
 <p>Local consequence preserves truth at a world, global consequence truth at every world. Constants are rigid. Except with constant domains, quantifiers range over the domain of the world of evaluation (E!), and constants may denote objects outside it. Without modal operators this is positive free logic.</p>
+<p>Intuitionistic: Kripke models, in which what holds at a state holds at every later one; ¬A holds if A holds at no later state, A → B if every later state with A has B, ∀x A if A holds of everything at every later state. Proofs are signed: T A, F A, and w ≤ v for a later state.</p>
 <p>LP (Priest’s Logic of Paradox): a sentence may be true, false or both; consequence preserves truth. ¬ swaps truth and falsity, → is material, □ is true where its argument is true at every accessible world and false where it is false at some; identity and E! stay classical. Models list where each predicate is true (F⁺) and false (F⁻).</p>
 <p>.2 convergent: ◇□p → □◇p. .3 connected: □(p ∧ □p → q) ∨ □(q ∧ □q → p). CD functional: ◇p → □p. C4 dense: □□p → □p.</p>
 </details>

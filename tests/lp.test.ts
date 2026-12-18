@@ -16,7 +16,7 @@ import { lp } from './lp.ts';
 
 const verdict = (request: Request): Results => {
   const found: Results = {};
-  analyze({ ...request, values: 'LP' }, (part) => Object.assign(found, part));
+  analyze({ ...request, base: 'LP' }, (part) => Object.assign(found, part));
   return found;
 };
 

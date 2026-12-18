@@ -74,6 +74,8 @@ export interface TraceLine {
   equal?: number;
   rule: string;
   from: number[];
+  /** Shown with T or F, and arrows as ≤ (intuitionistic proofs). */
+  signed?: boolean;
   /** Only for the prover. */
   dep?: Deps;
 }

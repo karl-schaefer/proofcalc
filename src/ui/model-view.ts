@@ -42,9 +42,9 @@ const MAX_VALUES = 30;
 
 /** Worlds, arrows, individuals and extensions. */
 export function modelView(m: Model, formulas: Formula[]): Element {
-  if (isPropositional(formulas)) return h('p', {}, ...valuation(m, formulas));
+  if (isPropositional(formulas) && !m.persistent) return h('p', {}, ...valuation(m, formulas));
   const { preds, funcs } = signature(formulas);
-  const modal = isModal(formulas);
+  const modal = isModal(formulas) || m.persistent === true; // Kripke models of intuitionistic logic have states
   const tuples = (arity: number): number[][] =>
     arity === 0 ? [[]] : tuples(arity - 1).flatMap((t) => range(m.domain).map((d) => [...t, d]));
   const extension = (rows: number[][] | undefined, w: number) => braces((rows ?? []).filter((r) => r[0] === w).map((r) => tuple(r.slice(1))));
@@ -78,7 +78,7 @@ export function modelView(m: Model, formulas: Formula[]): Element {
     return seen.length === 0 ? ['∅'] : seen.flatMap((b, i) => [...(i ? [', '] : []), math(worldName(b))]);
   };
   return h('div', {}, scroll(worldGraph(m)), things,
-    table(['World', 'Accessible', ...(m.exists ? ['D(w)'] : []), ...columns.map(([name]) => math(name))], range(m.worlds).map((w) => [
+    table([...(m.persistent ? ['State', 'Next'] : ['World', 'Accessible']), ...(m.exists ? ['D(w)'] : []), ...columns.map(([name]) => math(name))], range(m.worlds).map((w) => [
       math(worldName(w)), sees(w), ...(m.exists ? [braces(m.exists[w])] : []), ...columns.map(([, cell]) => cell(w)),
     ])));
 }

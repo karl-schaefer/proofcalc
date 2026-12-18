@@ -4,9 +4,10 @@ import { conditionsOf } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import { prove } from '../tableau/prover.ts';
 import type { Limits, TraceNode } from '../tableau/types.ts';
-import { domainsMatter, hasQuantifier, signature } from '../syntax/inspect.ts';
-import { modelsFromReduction, reduce } from './lp.ts';
-import type { Values } from './lp.ts';
+import { domainsMatter, hasQuantifier } from '../syntax/inspect.ts';
+import type { Formula } from '../syntax/ast.ts';
+import { readBack, translation } from './base.ts';
+import type { Base } from './base.ts';
 import {
   conclusionAlone, distinctPremises, droppedPremises, independence, minimalLogic, satisfiability,
 } from './analysis.ts';
@@ -26,8 +27,12 @@ export interface Request {
   global: boolean;
   /** Matters only with modal operators and quantifiers; 'constant' if missing. */
   domains?: Domains;
-  /** Two-valued, or LP; 'two-valued' if missing. */
-  values?: Values;
+  /** 'classical' if missing. */
+  base?: Base;
+  /** Taken for granted besides the premises (by a translation), and not counted among them. */
+  assume?: Formula[];
+  /** The logic is fixed (by a translation): weaker ones are not compared. */
+  fixedLogic?: boolean;
   /** Time limit per query. */
   ms: number;
 }
@@ -47,25 +52,22 @@ export interface Results {
 
 /** Computes the parts in the order in which a reader wants them: first the answer, then its proof. */
 export function analyze(given: Request, emit: (part: Results) => void): void {
-  if (given.values === 'LP') {
-    // LP is decided in classical logic; its models are read back for the reader.
-    const { preds } = signature([...given.argument.premises, given.argument.conclusion]);
-    return analyze({ ...given, values: 'two-valued', argument: reduce(given.argument) }, (part) => emit(modelsFromReduction(part, preds)));
-  }
-  const { argument, logic, global, ms } = given;
+  const t = translation(given.base, given.argument, given.domains);
+  if (t) return analyze(translated(given, t), (part) => emit(readBack(part, t)));
+  const { argument, logic, global, ms, assume } = given;
   const request = { ...given, domains: domainsMatter(argument) ? given.domains : 'constant' as const };
   const { premises, conclusion } = argument;
   const { trace, ...verdict } = solveWithProof(request);
   emit({ validity: verdict });
   // The answer gets the time there is; the many further questions a share each.
-  const engine = new Engine({ conditions: conditionsOf(logic) ?? [], global, domains: request.domains, limits: { ms: ms / 4 } });
+  const engine = new Engine({ conditions: conditionsOf(logic) ?? [], global, domains: request.domains, assume, limits: { ms: ms / 4 } });
   engine.remember(premises, conclusion, verdict);
   if (trace) emit({ tableau: proof(request, trace) });
   const { duplicates } = distinctPremises(premises);
   if (duplicates.length > 0) emit({ duplicates });
   if (premises.length > 0) emit({ satisfiability: satisfiability(engine, premises) });
   emit({ conclusionAlone: conclusionAlone(engine, conclusion) });
-  const weakest = minimalLogic(engine, argument);
+  const weakest = given.fixedLogic ? null : minimalLogic(engine, argument);
   if (weakest) emit({ minimalLogic: weakest });
   if (premises.length > 0) {
     emit({ minimalSets: minimalSets(engine, argument, Date.now() + 2 * ms) });
@@ -85,15 +87,21 @@ export interface Tableau {
   universal: boolean;
 }
 
-const queryOf = ({ argument, logic, global, domains }: Request): Query =>
-  ({ ...argument, conditions: conditionsOf(logic) ?? [], global, domains });
+/** A request in classical logic that a translation makes. */
+const translated = (r: Request, t: NonNullable<ReturnType<typeof translation>>): Request => ({
+  ...r, base: 'classical', argument: t.argument, ...(t.logic ? { logic: t.logic, global: false, fixedLogic: true } : {}),
+  ...(t.domains ? { domains: t.domains } : {}), ...(t.assume ? { assume: t.assume } : {}),
+});
+
+const queryOf = ({ argument, logic, global, domains, assume }: Request): Query =>
+  ({ ...argument, conditions: conditionsOf(logic) ?? [], global, domains, assume });
 
 const solveWithProof = (request: Request) => solve(queryOf(request), { ms: request.ms }, true) as Verdict & { trace?: TraceNode };
 
 function drawn(request: Request, status: Tableau['status'], trace: TraceNode, more: Partial<Tableau> = {}): Tableau {
-  const { premises, conclusion, conditions, global } = queryOf(request);
+  const { premises, conclusion, conditions, global, assume = [] } = queryOf(request);
   return {
-    status, root: present(trace, status === 'closed', conditions, global, [...premises, conclusion!]), universal: universal(conditions, global), ...more,
+    status, root: present(trace, status === 'closed', conditions, global, [...assume, ...premises, conclusion!]), universal: universal(conditions, global), ...more,
   };
 }
 
@@ -108,7 +116,8 @@ const BEGINNING = { lines: 25, totalLines: 100 };
  */
 function openTree(request: Request): Tableau {
   const query = queryOf(request);
-  const { premises, conclusion, conditions, global, domains } = query;
+  const { conclusion, conditions, global, domains } = query;
+  const premises = [...(query.assume ?? []), ...query.premises];
   const search = (limits: Partial<Limits>, maxDomain?: number) =>
     prove(premises, conclusion, { conditions, global, domains, trace: true, maxDomain, limits: { ms: request.ms / 4, ...limits } });
   const quantified = [...premises, conclusion!].some(hasQuantifier);
@@ -123,6 +132,8 @@ function openTree(request: Request): Tableau {
 
 /** The proof, or the tree that shows why there is none. */
 export function tableau(request: Request): Tableau {
+  const t = translation(request.base, request.argument, request.domains);
+  if (t) return readBack(tableau(translated(request, t)), t);
   const { trace } = solveWithProof(request);
   return trace ? proof(request, trace) : openTree(request);
 }

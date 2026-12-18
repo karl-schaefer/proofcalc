@@ -3,7 +3,7 @@ import type { Setting } from '../features/analysis.ts';
 import { DEFAULTS } from './input.ts';
 import type { FormValues } from './input.ts';
 
-export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal', 'Paraconsistent'] as const;
+export const EXAMPLE_GROUPS = ['First-order', 'Free', 'Modal', 'Intuitionistic', 'Paraconsistent'] as const;
 
 export interface Example {
   title: string;
@@ -65,10 +65,16 @@ export const EXAMPLES: Example[] = [
   example('Modal', 'Diodorean necessity', 'S4.2',
     'Diodorus: necessary is what is true now and always will be. Prior found its logic to be S4.2, whose axiom .2 is ◇□p → □◇p.',
     { argument: '◇□p ⊨ □◇p', logic: 'S4.2' }, 'valid', [{ logic: 'B', domains: 'constant' }]),
+  example('Intuitionistic', 'Excluded middle', 'Kripke countermodel',
+    'Brouwer: p ∨ ¬p is not a law; at the root neither p nor ¬p is established, as p may be later. Its double negation ¬¬(p ∨ ¬p) is valid.',
+    { argument: '⊨ p ∨ ¬p', base: 'intuitionistic' }, 'invalid'),
+  example('Intuitionistic', 'Constant domains', 'growing domains',
+    'The axiom CD fails when new individuals appear at later states; with constant domains it holds.',
+    { argument: '∀x(Fx ∨ p) ⊨ ∀x Fx ∨ p', base: 'intuitionistic', domains: 'growing' }, 'invalid'),
   example('Paraconsistent', 'Explosion', 'LP',
     'Priest’s Logic of Paradox: a contradiction p, ¬p need not make everything true; p may be both true and false.',
-    { argument: 'p\n¬p\nq', values: 'LP' }, 'invalid'),
+    { argument: 'p\n¬p\nq', base: 'LP' }, 'invalid'),
   example('Paraconsistent', 'Russell’s paradox', 'inconsistent, not trivial',
     'Naive comprehension for y = {x : x ∉ x} (M: is a member of). Classically it entails ⊥; in LP the Russell set is and is not a member of itself.',
-    { argument: '∃y∀x(Mxy ↔ ¬Mxx) ⊨ ⊥', values: 'LP' }, 'invalid'),
+    { argument: '∃y∀x(Mxy ↔ ¬Mxx) ⊨ ⊥', base: 'LP' }, 'invalid'),
 ];

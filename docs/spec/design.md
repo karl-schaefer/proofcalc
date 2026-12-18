@@ -50,6 +50,9 @@ The readers know logic. The page uses its vocabulary and explains little.
   "Working…" and `stop` appear only if the answer takes noticeably long.
 - ASCII and LaTeX become symbols while typing. The row below the field inserts a
   symbol; pointing at one says how to type it.
+- The base (classical, intuitionistic, LP) can be chosen for every argument; intuitionistic
+  only without modal operators. The meaning of the settings is said in sentences, without
+  separators such as ·.
 - Logic and consequence can be chosen when there are modal operators, domains when there
   are quantifiers too. The logic is K plus any of the axioms D, T, B, 4 and 5, one
   toggle key each, showing its letter and frame condition (serial, reflexive, symmetric,
@@ -72,8 +75,8 @@ The readers know logic. The page uses its vocabulary and explains little.
    on demand. Without its premise an invalid argument stays invalid, so that column is
    left out then.
 
-A few examples, each for another thing the calculator does, in four groups: first-order
-(with function symbols), free, modal and paraconsistent. Under each title a grey line says what it shows.
+A few examples, each for another thing the calculator does, in five groups: first-order
+(with function symbols), free, modal, intuitionistic and paraconsistent. Under each title a grey line says what it shows.
 They are attributed, and their formal versions follow the literature; a note says what
 the letters stand for.
 

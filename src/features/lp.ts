@@ -11,12 +11,6 @@ import type { Argument, Formula } from '../syntax/ast.ts';
 import { EXISTS } from '../syntax/ast.ts';
 import type { Model } from '../model/model.ts';
 
-export type Values = 'two-valued' | 'LP';
-export const VALUES: Record<Values, string> = {
-  'two-valued': 'Two values: every sentence is true or false, not both',
-  LP: 'Logic of Paradox: a sentence may be both true and false; validity preserves truth',
-};
-
 /** The mark of the second atom; no name typed into the field contains it. */
 export const GLUT = '°';
 
@@ -66,7 +60,8 @@ export const reduce = ({ premises, conclusion }: Argument): Argument => ({ premi
 export function fromReduction(m: Model, arities: Map<string, number>): Model {
   const tuples = (arity: number): number[][] =>
     arity === 0 ? [[]] : tuples(arity - 1).flatMap((t) => Array.from({ length: m.domain }, (_, d) => [...t, d]));
-  const has = (name: string, row: number[]) => (m.preds[name] ?? []).some((r) => r.join() === row.join());
+  const sets = new Map(Object.entries(m.preds).map(([name, rows]) => [name, new Set(rows.map((r) => r.join()))]));
+  const has = (name: string, row: number[]) => sets.get(name)?.has(row.join()) ?? false;
   const preds: Model['preds'] = {};
   const anti: Model['preds'] = {};
   for (const [name, arity] of arities) {
@@ -78,14 +73,3 @@ export function fromReduction(m: Model, arities: Map<string, number>): Model {
   return { ...m, preds, anti };
 }
 
-/** Every model in a part of the results, read back into LP. */
-export function modelsFromReduction<T>(part: T, arities: Map<string, number>): T {
-  const isModel = (x: object): x is Model => 'worlds' in x && 'access' in x && 'preds' in x && 'funcs' in x;
-  const walk = (x: unknown): unknown => {
-    if (Array.isArray(x)) return x.map(walk);
-    if (x === null || typeof x !== 'object') return x;
-    if (isModel(x)) return fromReduction(x, arities);
-    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)]));
-  };
-  return walk(part) as T;
-}

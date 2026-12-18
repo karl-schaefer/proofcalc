@@ -5,8 +5,8 @@ import type { TokenType } from '../syntax/lexer.ts';
 import { conditionsOf, DOMAINS } from '../logics.ts';
 import type { Domains } from '../logics.ts';
 import type { Request } from '../features/run.ts';
-import { VALUES } from '../features/lp.ts';
-import type { Values } from '../features/lp.ts';
+import { BASES } from '../features/base.ts';
+import type { Base } from '../features/base.ts';
 
 export interface FormValues {
   argument: string;
@@ -14,11 +14,11 @@ export interface FormValues {
   logic: string;
   domains: Domains;
   mode: 'local' | 'global';
-  values: Values;
+  base: Base;
   seconds: number;
 }
 
-export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', mode: 'local', values: 'two-valued', seconds: 5 };
+export const DEFAULTS: FormValues = { argument: '', logic: 'K', domains: 'constant', mode: 'local', base: 'classical', seconds: 5 };
 export const TIME_LIMITS = [2, 5, 20];
 
 export type Read =
@@ -47,7 +47,7 @@ export function readForm(values: FormValues): Read {
     const argument = parseArgument(source);
     return {
       ok: true,
-      request: { argument, logic: values.logic, domains: values.domains, global: values.mode === 'global', values: values.values, ms: values.seconds * 1000 },
+      request: { argument, logic: values.logic, domains: values.domains, global: values.mode === 'global', base: values.base, ms: values.seconds * 1000 },
     };
   } catch (e) {
     if (!(e instanceof SyntaxProblem)) throw e;
@@ -60,10 +60,12 @@ export function encodeHash(v: FormValues): string {
   if (v.logic !== DEFAULTS.logic) params.set('l', v.logic);
   if (v.domains !== DEFAULTS.domains) params.set('d', v.domains);
   if (v.mode !== DEFAULTS.mode) params.set('c', v.mode);
-  if (v.values !== DEFAULTS.values) params.set('v', v.values);
+  if (v.base !== DEFAULTS.base) params.set('b', v.base);
   if (v.seconds !== DEFAULTS.seconds) params.set('t', String(v.seconds));
   return '#' + params.toString();
 }
+
+const baseOf = (name: string): Base => (Object.hasOwn(BASES, name) ? (name as Base) : DEFAULTS.base);
 
 export function decodeHash(hash: string): FormValues | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
@@ -77,7 +79,7 @@ export function decodeHash(hash: string): FormValues | null {
     logic: conditionsOf(logic) ? logic : DEFAULTS.logic,
     domains: Object.hasOwn(DOMAINS, domains) ? (domains as Domains) : DEFAULTS.domains,
     mode: params.get('c') === 'global' ? 'global' : 'local',
-    values: Object.hasOwn(VALUES, params.get('v') ?? '') ? (params.get('v') as Values) : DEFAULTS.values,
+    base: baseOf(params.get('b') ?? (params.get('v') === 'LP' ? 'LP' : '')), // v=LP: addresses of the first LP version
     seconds: TIME_LIMITS.includes(seconds) ? seconds : DEFAULTS.seconds,
   };
 }
