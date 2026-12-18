@@ -241,6 +241,29 @@ test('features-22 the watchdog kills a silent worker', async () => {
   assert.deepEqual([events, terminated], [['stopped'], 2]);
 });
 
+test('a replaced worker cannot publish results or stop the new analysis', () => {
+  const workers: WorkerLike[] = [];
+  const controller = new Controller(() => {
+    const worker: WorkerLike = { postMessage() {}, terminate() {}, onmessage: null, onerror: null };
+    workers.push(worker);
+    return worker;
+  });
+  const events: string[] = [];
+  const listen = (event: Event) => events.push(event.type);
+  controller.run(request('p ⊨ q'), listen);
+  controller.run(request('q ⊨ q'), listen);
+  try {
+    workers[0].onmessage!({ data: { id: 1, type: 'done' } });
+    workers[0].onerror!(new Error('old worker'));
+    assert.ok(controller.busy);
+    workers[1].onmessage!({ data: { id: 2, type: 'done' } });
+    assert.deepEqual(events, ['stopped', 'done']);
+    assert.equal(controller.busy, false);
+  } finally {
+    controller.stop();
+  }
+});
+
 test('features-23 deadlines give unknown, not a hang', () => {
   const hard = '∀x ∃y Rxy, ∀x ∀y ∀z((Rxy ∧ Ryz) → Rxz), ∀x ¬Rxx ⊨ □⊥';
   const started = Date.now();

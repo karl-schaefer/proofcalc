@@ -4,6 +4,7 @@ Map of the code, invariants and how to change things: docs/ARCHITECTURE.md. Reas
 
 ## Commands
 - npm test (node --test), npm run check (tsc --noEmit), npm run build (tsc -> dist/)
+- npm run check:html (validate index.html), npm run test:browser (Playwright, install Chromium once with npx playwright install chromium)
 - npm start (build and serve), npm run audit -- <seed> <seconds> (random arguments, after any change to src/tableau, src/model or solve.ts), npm run bench (times)
 
 ## Rules

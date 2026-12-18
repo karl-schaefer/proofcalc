@@ -21,6 +21,8 @@ const root = `${import.meta.dirname}/..`;
 const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
 const page = () => read('index.html');
 const main = () => read('src/ui/main.ts');
+const settings = () => read('src/ui/settings.ts');
+const search = () => read('src/ui/search.ts');
 const resultsFile = () => read('src/ui/results.ts');
 const form = (argument: string, extra: Partial<FormValues> = {}): FormValues => ({ ...DEFAULTS, argument, ...extra });
 const requestFor = (argument: string, extra: Partial<FormValues> = {}): Request => {
@@ -47,9 +49,9 @@ test('ui-01 the form', () => {
   assert.match(html, /<legend>Logic<\/legend><div id="logic"/);
   assert.match(html, /<legend>Domains<\/legend><div id="domains"/);
   for (const mode of ['local', 'global']) assert.match(html, new RegExp(`<input type="radio" name="mode" value="${mode}"><span>[^<]+</span>`));
-  assert.match(main(), /choice\('domains', DOMAINS\);/);
+  assert.match(settings(), /choice\('domains', DOMAINS\);/);
   // The logic is K plus axioms, each a checkbox named by its frame condition.
-  assert.match(main(), /for \(const \{ letter, condition, formula, frame \} of AXIOMS\)[^]*?type: 'checkbox', name: 'axiom', value: condition/);
+  assert.match(settings(), /for \(const \{ letter, condition, formula, frame \} of AXIOMS\)[^]*?type: 'checkbox', name: 'axiom', value: condition/);
   assert.deepEqual(requestFor('p ⊨ q', { logic: 'S4', mode: 'global', seconds: 2 }),
     { ...requestFor('p ⊨ q'), logic: 'S4', global: true, ms: 2000 });
   assert.equal(decodeHash('#a=p&l=KD45')!.logic, 'KD45');
@@ -319,7 +321,7 @@ test('ui-21 every imported module is part of the build', () => {
   visit('src/ui/main.ts');
   visit('src/ui/worker.ts');
   assert.ok(seen.has('src/tableau/prover.ts'));
-  assert.ok(main().includes("new URL('./worker.js', import.meta.url), { type: 'module' }"));
+  assert.ok(search().includes("new URL('./worker.js', import.meta.url), { type: 'module' }"));
   assert.match(page(), /<script type="module" src="ui\/main\.js">/);
   assert.match(read('tsconfig.build.json'), /"include": \["src"\]/);
   for (const part of ["visit('ui/main.js')", "visit('ui/worker.js')", "'dist/index.html'", "'dist/style.css'"]) {
@@ -328,11 +330,11 @@ test('ui-21 every imported module is part of the build', () => {
 });
 
 test('ui-22 the prover runs in a worker and can be stopped', () => {
-  for (const file of ['main', 'editor', 'results', 'outline', 'tree', 'render', 'tableau-view']) {
+  for (const file of ['main', 'settings', 'search', 'editor', 'results', 'outline', 'tree', 'render', 'tableau-view']) {
     assert.ok(!/from '\.\.\/(tableau\/prover|features\/(run|solve|engine|analysis|protocol))\.ts'/
       .test(read(`src/ui/${file}.ts`).replace(/^import type .*$/gm, '')), `${file} must not import the prover`);
   }
-  assert.match(main(), /stop\.addEventListener\('click', \(\) => prover\.stop\(\)\);/);
+  assert.match(search(), /stop\.addEventListener\('click', \(\) => prover\.stop\(\)\);/);
   assert.match(page(), /<button type="button" id="stop" hidden>stop<\/button>/);
   assert.match(read('src/ui/worker.ts'), /handle\(data/);
 });
@@ -381,7 +383,7 @@ test('ui-27 arguments are checked while typing or with Ctrl+Enter, and progress 
   assert.match(read('src/ui/editor.ts'), /event\.key !== 'Enter' \|\| !\(event\.ctrlKey \|\| event\.metaKey\)[\s\S]*entered\(\)/);
   assert.match(main(), /\(\) => form\.requestSubmit\(\)/);
   assert.match(page(), /<span id="status" role="status" aria-live="polite">/);
-  assert.match(main(), /status\.textContent = 'Working…'/);
+  assert.match(search(), /status\.textContent = 'Working…'/);
 });
 
 test('symbols replace what is typed as soon as it is unambiguous', () => {

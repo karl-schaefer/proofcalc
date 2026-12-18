@@ -45,6 +45,19 @@ test('Pelletier’s problems are proved quickly', () => {
   }
 });
 
+test('guided search stays within its line budgets on representative proofs', () => {
+  const cases = [
+    { name: 'Cosmological argument', source: COSMOLOGICAL, domains: 'varying', totalLines: 12000 },
+    { name: 'Pelletier 55', source: PELLETIER[55], domains: 'constant', totalLines: 300 },
+  ] as const;
+  for (const { name, source, domains, totalLines } of cases) {
+    const { premises, conclusion } = parseArgument(source);
+    // Count work across backtracked branches, independent of the speed of the runner.
+    const result = prove(premises, conclusion, { domains, guided: true, limits: { totalLines, ms: 20000 } });
+    assert.equal(result.status, 'closed', `${name} must close within ${totalLines} written lines`);
+  }
+});
+
 test('the guided search agrees with the oracles and its proofs are correct', () => {
   const random = rng(4711);
   const tally = { closed: 0, open: 0, unknown: 0 };
