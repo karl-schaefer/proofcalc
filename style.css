@@ -28,11 +28,11 @@ fieldset { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-item
 #logic { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 1px; max-width: 30rem; background: var(--line); border: 1px solid var(--line); } #logic label { grid-column: span 4; } #logic label:nth-child(n + 6) { grid-column: span 5; } #logic span { display: block; padding: 0.35rem 0 0.3rem; font-weight: 600; text-align: center; background: var(--bg); }
 #logic small { display: block; width: auto; margin: 0; font-size: 0.72rem; font-weight: 400; } #logic :checked + span { color: var(--bg); background: var(--accent); } #logic :disabled + span { color: var(--accent); background: var(--line); } #logic :checked + span small { color: inherit; }
 #meaning { padding: 0.7rem 0 0 7rem; border-top: 1px solid var(--line); font-size: 0.875rem; }
-.choice small { display: inline-block; width: 1ch; margin-left: 0.4rem; } .stale, button:disabled { opacity: 0.35; }
+.choice small { display: inline-block; width: 1ch; margin-left: 0.4rem; } .stale, button:disabled, [type="radio"]:disabled + span { opacity: 0.35; }
 #results { margin-top: 2.5rem; } #results > :not(:empty), #help > * { margin-bottom: 2.5rem; }
 #analysis dl { display: grid; grid-template-columns: 11rem minmax(0, 1fr); border-bottom: 1px solid var(--line); } #analysis :is(dt, dd) { margin: 0; padding: 1rem 0; border-top: 1px solid var(--line); } #analysis dt { color: var(--muted); font-size: 0.875rem; } .answer { margin-bottom: 0; }
 .answer strong { display: block; margin-bottom: 0.3rem; font-size: 2.3rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }
-.groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; } h2 { margin-bottom: 0.75rem; } .groups li { margin-bottom: 0.7rem; line-height: 1.35; } .groups small { display: block; font-size: 0.8rem; }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.5rem; } h2 { margin-bottom: 0.75rem; } .groups li { margin-bottom: 0.7rem; line-height: 1.35; } .groups small { display: block; font-size: 0.8rem; }
 summary { width: fit-content; } td summary { white-space: nowrap; } summary::before { content: "▸ "; } [open] > summary::before { content: "▾ "; }
 dt:not(:first-child) { margin-top: 1.5rem; }
 p, table, dl, details > :not(summary) { margin-bottom: 0.6rem; }
@@ -44,4 +44,4 @@ svg :is(.note, .world) { fill: var(--muted); } svg .cited rect { fill: var(--lin
 .steps { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0; background: var(--bg); accent-color: var(--muted); }
 .lines li { display: grid; grid-template-columns: 5ch minmax(0, 1fr) 3ch 14ch; gap: 0 1ch; }
 .case { padding-left: 2ch; border-left: 1px solid var(--line); }
-@media (max-width: 40rem) { body { padding: 1.25rem 1rem 4rem; } header { gap: 1rem; margin-bottom: 2rem; } .groups, fieldset, #analysis dl { grid-template-columns: 1fr; } #analysis dd { padding-top: 0; border: 0; } legend { margin-bottom: 0.4rem; } #meaning { padding-left: 0; } #symbols { grid-template-columns: repeat(6, 1fr); } .answer strong { font-size: 1.9rem; } .lines li { grid-template-columns: 5ch minmax(0, 1fr) 3ch; } .lines li > :last-child { display: none; } }
+@media (max-width: 40rem) { body { padding: 1.25rem 1rem 4rem; } header { gap: 1rem; margin-bottom: 2rem; } .groups, fieldset, #analysis dl { grid-template-columns: 1fr; } #analysis dd { padding-top: 0; border: 0; } legend { margin-bottom: 0.4rem; } #meaning { padding-left: 0; } #symbols { grid-template-columns: repeat(6, 1fr); } [type="radio"] + span { padding: 0.3rem 0.6rem; } .answer strong { font-size: 1.9rem; } .lines li { grid-template-columns: 5ch minmax(0, 1fr) 3ch; } .lines li > :last-child { display: none; } }

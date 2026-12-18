@@ -95,8 +95,13 @@ export function worldGraph(m: Model): Element {
     shapes.push(h('circle', { cx: n(at[0]), cy: n(at[1]), r: RADIUS, fill: 'none', stroke: 'currentColor' }));
     shapes.push(text(at[0], at[1] + 5, worldName(w)));
     const atoms = trueAt(m, w);
-    xs.push(at[0] - 48, at[0] + 48);
-    ys.push(at[1] - 48, at[1] + 48);
+    // Room for the circle, and for a loop where there is one.
+    xs.push(at[0] - RADIUS - 2, at[0] + RADIUS + 2);
+    ys.push(at[1] - RADIUS - 2, at[1] + RADIUS + 2);
+    if (arrows.has(`${w},${w}`)) {
+      xs.push(at[0] + 2.7 * RADIUS * Math.cos(out) + Math.sign(Math.cos(out)) * RADIUS);
+      ys.push(at[1] + 2.7 * RADIUS * Math.sin(out) + Math.sign(Math.sin(out)) * RADIUS);
+    }
     if (atoms === '') return;
     // The atoms stand below, above or beside the world, wherever no arrow or loop is in the way.
     const busy = m.access.flatMap(([a, b]) => {
@@ -115,10 +120,11 @@ export function worldGraph(m: Model): Element {
       'text-anchor': ['end', 'middle', 'start'][dx + 1],
     }, typeset(atoms)));
     xs.push(at[0] + dx * (RADIUS + 11 + width) - (dx ? 0 : width / 2), at[0] + (dx ? 0 : width / 2));
+    ys.push(dx ? at[1] - 12 : side > 0 ? at[1] + RADIUS + 24 : at[1] - RADIUS - 24);
   });
   // As small as the worlds, their loops and labels allow.
   const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  const title = `Countermodel with ${m.worlds} world${m.worlds > 1 ? 's' : ''}`;
+  const title = `Countermodel with ${m.worlds} ${m.persistent ? 'state' : 'world'}${m.worlds > 1 ? 's' : ''}`;
   return svg(Math.max(...xs) - x, Math.max(...ys) - y, title, h('g', { transform: `translate(${n(-x)} ${n(-y)})` }, ...shapes));
 }
 

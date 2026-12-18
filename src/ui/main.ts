@@ -112,20 +112,33 @@ function values(): FormValues {
 }
 
 type Reading = 'modal' | 'first-order' | 'intuitionistic';
-/** Which domains make sense, and their names: per world with modal operators, standard or free in first-order logic, growing or constant intuitionistically. */
-const DOMAIN_LABELS: Record<Reading, Partial<Record<FormValues['domains'], string>>> = {
-  modal: { constant: 'constant', growing: 'growing', shrinking: 'shrinking', varying: 'varying' },
-  'first-order': { constant: 'standard', varying: 'free' },
-  intuitionistic: { growing: 'growing', constant: 'constant' },
+/**
+ * Which domains make sense, in this order, with their names and what they mean: per world with
+ * modal operators; standard or free in first-order logic; intuitionistically growing (Kripke's
+ * semantics, the usual logic IQC) or, less often, constant (the stronger logic CD).
+ */
+const DOMAIN_LABELS: Record<Reading, Partial<Record<FormValues['domains'], [string, string]>>> = {
+  modal: {
+    constant: ['constant', DOMAINS.constant], growing: ['growing', DOMAINS.growing],
+    shrinking: ['shrinking', DOMAINS.shrinking], varying: ['varying', DOMAINS.varying],
+  },
+  'first-order': { constant: ['standard', 'Every name denotes something that exists'], varying: ['free', 'Names may denote what does not exist (E!)'] },
+  intuitionistic: {
+    growing: ['growing', 'Kripke semantics: individuals may appear at later states; intuitionistic predicate logic (IQC)'],
+    constant: ['constant', 'The same individuals at every state: the stronger logic CD, with ∀x(A ∨ Fx) → A ∨ ∀x Fx'],
+  },
 };
 const FALLBACK: Record<Reading, FormValues['domains']> = { modal: 'constant', 'first-order': 'varying', intuitionistic: 'growing' };
 
 function domainChoices(reading: Reading): void {
   const labels = DOMAIN_LABELS[reading];
+  const order = Object.keys(labels);
   for (const label of get('domains').querySelectorAll('label')) {
     const input = label.querySelector('input')!;
-    const name = labels[input.value as FormValues['domains']];
+    const [name, title] = labels[input.value as FormValues['domains']] ?? [];
     label.hidden = !name;
+    label.title = title ?? '';
+    label.style.order = String(order.indexOf(input.value));
     label.querySelector('span')!.firstChild!.textContent = name ?? input.value;
     if (!name && input.checked) radio('domains', FALLBACK[reading]).checked = true;
   }
@@ -152,7 +165,9 @@ function meaning(found: { modal: boolean; quantified: boolean }, v: FormValues):
   const base = BASE_NOTE[v.base];
   if (v.base === 'intuitionistic') {
     if (!found.quantified) return [base];
-    return [base, v.domains === 'constant' ? ' Constant domains (the logic CD).' : ' Domains grow along ≤; names denote at every state.'];
+    return [base, v.domains === 'constant'
+      ? ' Constant domains: the stronger logic CD, in which ∀x(A ∨ Fx) → A ∨ ∀x Fx holds.'
+      : ' Domains grow along ≤, as in Kripke’s semantics for intuitionistic predicate logic; names denote at every state.'];
   }
   if (!found.modal) {
     if (!found.quantified) return [base || 'Classical propositional logic.'];
