@@ -208,3 +208,6 @@ Countermodels can be changed again and more: values in every base but intuitioni
 Keys for ⥽ (strictly) and ∘ (consistent): sixteen keys, two rows of eight everywhere. Clean-up: range, tuples and isManyValued shared instead of copied; exports nothing else uses made local; empty src/translate removed; local preview config ignored.
 Empty domains and serious actualism as options for non-constant domains (prover rules, checker, extraction, settings, address e=1/s=1, verdict wording); examples "Serious actualism" (Plantinga) and "Empty worlds" (Kripke); tests/actualism.test.ts with a random check that the options move validity the right way.
 Freeze guard: CI now compares frozen files with the last deployed commit (Actions API), not the previous push.
+Serious actualism covers identity (Williamson’s being constraint), so without modal operators it is negative free logic proper; intuitionistic proofs say they are read off Gödel’s translation; T is also called M.
+Ł3, B3 (Bochvar) and PWK (Halldén) as bases, checked against their own truth tables; examples "Future contingents" and "Meaningless conjunct".
+Truth tables for propositional arguments in classical logic and the finite-valued bases, with counterexample rows in bold.

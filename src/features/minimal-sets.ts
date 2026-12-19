@@ -59,7 +59,7 @@ export function minimalSets(engine: Engine, { premises, conclusion }: Argument, 
     for (let i = 0; i < n && Date.now() <= deadline; i++) {
       const larger = mask | (1 << i);
       if (larger === mask) continue;
-      if (!worlds().every((w) => holdsAt(model, premises[kept[i]], w))) {
+      if (!worlds().every((w) => holdsAt(model, premises[kept[i]], w, engine.settings.serious && (engine.settings.domains ?? 'constant') !== 'constant'))) {
         const v = ask(larger);
         if (v.status !== 'invalid') continue;
         ({ model } = v);

@@ -16,6 +16,8 @@ import { showTree } from './tree.ts';
 import { copyButton } from './clipboard.ts';
 import { modelLatex } from './latex.ts';
 import { linesOf } from './tableau-view.ts';
+import { truthTable } from '../features/truth-table.ts';
+import { truthTableView } from './truth-table-view.ts';
 import { h, toDom } from './vdom.ts';
 import { worldName } from './math.ts';
 import type { Child } from './vdom.ts';
@@ -40,7 +42,7 @@ export function markSettings(data?: MinimalLogic, { logic }: Partial<Context> = 
   mark('domains', DOMAIN_NAMES.map((d) => data?.status[d]?.[logic as LogicName]));
 }
 
-function showTableau(tableau: Tableau, found: Results): void {
+function showTableau(tableau: Tableau, found: Results, context: Context): void {
   const valid = found.validity?.status === 'valid';
   const length = linesOf(tableau.root).length;
   const long = valid && length > DRAWN;
@@ -50,6 +52,8 @@ function showTableau(tableau: Tableau, found: Results): void {
   const summary = tableauSummary(tableau, found.validity);
   show(treeArea, h('details', {}, h('summary', {}, label, h('span', { class: 'note' }, ` ${length} lines`)), summary ? h('p', { class: 'note' }, summary) : null));
   const box = treeArea.firstElementChild as HTMLDetailsElement;
+  const truth = truthTable(context.argument, context.base);
+  if (truth) add(treeArea, truthTableView(truth, context.argument));
   const draw = () => (long ? showOutline(box, tableau.root) : showTree(box, tableau));
   if (open) {
     box.open = true;
@@ -137,7 +141,7 @@ export function showPart(part: Results, found: Results, context: Context, retry:
     show(treeArea);
   }
   if (part.validity || part.satisfiability) showAnswer(found, context, retry);
-  if (part.tableau) showTableau(part.tableau, found);
+  if (part.tableau) showTableau(part.tableau, found, context);
   else showAnalysis(found, context);
   if (part.minimalLogic) markSettings(part.minimalLogic, context);
 }

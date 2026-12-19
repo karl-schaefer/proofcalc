@@ -9,6 +9,8 @@ export interface Model {
   preds: Record<string, number[][]>;
   /** In LP: the tuples [world, ...elements] at which a predicate is false (it may also be true there). */
   anti?: Record<string, number[][]>;
+  /** In Ł3, B3 and PWK: the name of the value of what is neither true nor false (½, meaningless). */
+  third?: string;
   /** A Kripke model of intuitionistic logic: what holds at a state holds at every later one. Access
    *  then lists the covering pairs, and the order ≤ is their reflexive and transitive closure. */
   persistent?: boolean;

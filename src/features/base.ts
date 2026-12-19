@@ -13,13 +13,16 @@ import { fromReduction, reduction } from './many-valued.ts';
 import * as modal from './intuitionistic-modal.ts';
 import { isManyValued } from './many-valued.ts';
 
-export type Base = 'classical' | 'intuitionistic' | 'K3' | 'LP' | 'FDE';
+export type Base = 'classical' | 'intuitionistic' | 'K3' | 'LP' | 'FDE' | 'Ł3' | 'B3' | 'PWK';
 export const BASES: Record<Base, string> = {
   classical: 'Every sentence is true or false, not both',
   intuitionistic: 'Truth at a state of information that persists to later states (Kripke)',
   K3: 'Kleene’s strong three-valued logic: a sentence may be neither true nor false',
   LP: 'Priest’s Logic of Paradox: a sentence may be true, false or both',
   FDE: 'First-degree entailment: a sentence may be true, false, both or neither',
+  'Ł3': 'Łukasiewicz’s three-valued logic: a sentence may be indeterminate (½); A → B is true if A is no truer than B',
+  B3: 'Bochvar’s logic (weak Kleene): a sentence may be meaningless, and so is every sentence with a meaningless part',
+  PWK: 'Halldén’s logic of nonsense (paraconsistent weak Kleene): Bochvar’s tables, but validity preserves what is not false',
 };
 
 /** What a translation changes in a request, and how its results are read back. */
@@ -82,6 +85,7 @@ export function translation({ base, argument, domains, logic: name, global }: Gi
       assume: denoting(formulas),
       model: kripkeModel,
       tree: intuitionisticTree,
+      note: 'A signed tableau in Fitting’s style: T A, F A at a state, w ≤ v for a later state. It is read off a proof of Gödel’s translation in S4, whose steps in between are left out.',
     };
   }
   return null;

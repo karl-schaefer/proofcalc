@@ -8,7 +8,7 @@ import type { FrameCondition, Domains } from '../logics.ts';
 import type { Model } from './model.ts';
 
 /** A model prepared for repeated evaluation. */
-function evaluator(m: Model): (f: Formula, w: number) => boolean {
+function evaluator(m: Model, serious = false): (f: Formula, w: number) => boolean {
   const extensions = new Map(Object.entries(m.preds).map(([name, rows]) => [name, new Set(rows.map((r) => r.join()))]));
   const tables = new Map(Object.entries(m.funcs).map(([name, rows]) =>
     [name, new Map(rows.map((r) => [r.slice(0, -1).join(), r[r.length - 1]]))]));
@@ -25,7 +25,8 @@ function evaluator(m: Model): (f: Formula, w: number) => boolean {
       case 'atom':
         if (f.name === EXISTS) return here(w).includes(value(f.args[0]));
         return extensions.get(f.name)?.has([w, ...f.args.map(value)].join()) ?? false;
-      case 'eq': return value(f.left) === value(f.right);
+      // Serious actualism: s = t is true at a world only if s and t exist there.
+      case 'eq': return value(f.left) === value(f.right) && (!serious || [f.left, f.right].every((t) => here(w).includes(value(t))));
       case 'top': return true;
       case 'bot': return false;
       case 'not': return !holds(f.a, w);
@@ -52,8 +53,8 @@ function evaluator(m: Model): (f: Formula, w: number) => boolean {
   return holds;
 }
 
-export function holdsAt(m: Model, f: Formula, world = 0): boolean {
-  return evaluator(m)(f, world);
+export function holdsAt(m: Model, f: Formula, world = 0, serious = false): boolean {
+  return evaluator(m, serious)(f, world);
 }
 
 export function inFrameClass(m: Model, conditions: FrameCondition[]): boolean {
@@ -90,7 +91,7 @@ export function inDomainClass(m: Model, domains: Domains, empty = false): boolea
   }
 }
 
-/** Serious actualism: at a world, predicates are true only of what exists there (identity aside). */
+/** Serious actualism: at a world, predicates are true only of what exists there (identity is evaluated so). */
 export function isSerious(m: Model): boolean {
   if (!m.exists) return true;
   return Object.entries(m.preds).every(([name, rows]) => name === EXISTS || rows.every(([w, ...args]) => args.every((d) => m.exists![w]?.includes(d))));
@@ -108,7 +109,7 @@ export interface Query {
   assume?: Formula[];
   /** Without constant domains: a world's domain may be empty. */
   empty?: boolean;
-  /** Without constant domains: predicates are true only of what exists (serious actualism). */
+  /** Without constant domains: predicates and identity are true only of what exists (serious actualism). */
   serious?: boolean;
 }
 
@@ -118,7 +119,7 @@ export function isCountermodel(m: Model, { premises: stated, conclusion, conditi
   if (m.worlds < 1 || m.domain < 1 || !inFrameClass(m, conditions) || !inDomainClass(m, domains, empty)) return false;
   if (serious && !isSerious(m)) return false;
   if (!Object.values(m.funcs).every((rows) => rows.every((r) => r.every((x) => x >= 0 && x < m.domain)))) return false;
-  const holds = evaluator(m);
+  const holds = evaluator(m, serious && domains !== 'constant');
   const worlds = global ? Array.from({ length: m.worlds }, (_, i) => i) : [0];
   return premises.every((p) => worlds.every((w) => holds(p, w))) && (conclusion === null || !holds(conclusion, 0));
 }

@@ -11,7 +11,7 @@ import type { Model } from '../model/model.ts';
 import { range, tuples } from '../model/model.ts';
 import { conditionsOf } from '../logics.ts';
 import type { FrameCondition } from '../logics.ts';
-import { isManyValued, MARK, reduction } from '../features/many-valued.ts';
+import { designated, isManyValued, MARK, reduction, THIRD } from '../features/many-valued.ts';
 import type { ManyValued } from '../features/many-valued.ts';
 import type { Request } from '../features/run.ts';
 import { worldName } from './math.ts';
@@ -24,6 +24,9 @@ const CYCLE: Record<'classical' | ManyValued, Value[]> = {
   K3: ['true', 'false', 'neither'],
   LP: ['true', 'false', 'both'],
   FDE: ['true', 'false', 'both', 'neither'],
+  'Ł3': ['true', 'false', 'neither'],
+  B3: ['true', 'false', 'neither'],
+  PWK: ['true', 'false', 'neither'],
 };
 
 const manyValued = (c: Request): ManyValued | null => (isManyValued(c.base) ? c.base : null);
@@ -125,9 +128,9 @@ export function problems(m: Model, c: Request): string[] {
     for (const [name, arity] of preds) {
       if (name === EXISTS) continue;
       const rows = Array.from({ length: m.worlds }, (_, w) => tuples(arity, m.domain).map((t) => [w, ...t])).flat();
-      const glut = base === 'K3' && rows.find((r) => valueAt(m, name, r) === 'both');
+      const glut = (base === 'K3' || THIRD[base]) && rows.find((r) => valueAt(m, name, r) === 'both');
       const gap = base === 'LP' && rows.find((r) => valueAt(m, name, r) === 'neither');
-      if (glut) found.push(`in K3 nothing is both true and false, but ${name}${at(glut)} is`);
+      if (glut) found.push(`in ${base} nothing is both true and false, but ${name}${at(glut)} is`);
       if (gap) found.push(`in LP everything is true or false, but ${name}${at(gap)} is neither`);
     }
   }
@@ -142,15 +145,16 @@ export function problems(m: Model, c: Request): string[] {
   return found;
 }
 
-/** The value of a formula at a world: true or false, and in K3, LP and FDE also both or neither. */
+/** The value of a formula at a world: true or false, and in the many-valued logics also both or neither (½, meaningless). */
 export function evaluate(m: Model, f: Formula, w: number, c: Request): Value {
   const base = manyValued(c);
-  if (!base || !m.anti) return holdsAt(m, f, w) ? 'true' : 'false';
+  if (!base || !m.anti) return holdsAt(m, f, w, c.serious && domainsMatter(c.argument) && c.domains !== 'constant') ? 'true' : 'false';
   // The reduction's classical reading: p for “p is true”, p⁻ for “p is false”.
   const r = reduction(base);
   const marked: Model = { ...m, preds: { ...m.preds, ...Object.fromEntries(Object.entries(m.anti).map(([n, rows]) => [n + MARK, rows])) } };
-  const t = holdsAt(marked, r.truth(f), w);
-  const u = holdsAt(marked, r.falsity(f), w);
+  const [one, zero] = r.value(f);
+  const t = holdsAt(marked, one, w);
+  const u = holdsAt(marked, zero, w);
   return t && u ? 'both' : t ? 'true' : u ? 'false' : 'neither';
 }
 
@@ -168,18 +172,18 @@ export function judge(m: Model, c: Request): Judgement {
   // A premise counts as true where it is true (in LP and FDE perhaps also false) at every world that matters.
   const premiseValue = (f: Formula): Value => {
     const all = worlds.map((w) => evaluate(m, f, w, c));
-    return all.find((v) => v !== 'true' && v !== 'both') ?? all[0];
+    return all.find((v) => !designated(manyValued(c), v)) ?? all[0];
   };
   const values = [...premises.map(premiseValue), evaluate(m, conclusion, 0, c)];
-  const designated = (v: Value) => v === 'true' || v === 'both';
+  const good = (v: Value) => designated(manyValued(c), v);
   const found = problems(m, c);
-  const falsePremise = values.slice(0, -1).findIndex((v) => !designated(v));
+  const falsePremise = values.slice(0, -1).findIndex((v) => !good(v));
   const upshot = found.length > 0 ? `Not a model of the logic: ${found.join('; ')}.`
-    : falsePremise >= 0 ? `Not a countermodel: premise ${falsePremise + 1} is not true.`
-    : designated(values.at(-1)!) ? 'Not a countermodel: the conclusion is true.' : 'Still a countermodel.';
+    : falsePremise >= 0 ? `Not a countermodel: premise ${falsePremise + 1} is not ${c.base === 'PWK' ? 'designated' : 'true'}.`
+    : good(values.at(-1)!) ? `Not a countermodel: the conclusion is ${c.base === 'PWK' ? 'designated' : 'true'}.` : 'Still a countermodel.';
   return {
-    values: values.map((v, i) => `${i < premises.length ? `premise ${i + 1}` : 'conclusion'} ${v}`),
+    values: values.map((v, i) => `${i < premises.length ? `premise ${i + 1}` : 'conclusion'} ${v === 'neither' ? m.third ?? v : v}`),
     upshot,
-    countermodel: found.length === 0 && falsePremise < 0 && !designated(values.at(-1)!),
+    countermodel: found.length === 0 && falsePremise < 0 && !good(values.at(-1)!),
   };
 }

@@ -9,7 +9,7 @@ test('typing an argument produces a proof in the browser', async ({ page }) => {
   await expect(argument).toHaveValue('p → q\np\nq');
   await expect(page.locator('.gutter span')).toHaveText(['1', '2']);
   await expect(page.locator('#verdict')).toHaveText(/^Valid\b/);
-  await expect(page.locator('#tree > details')).toHaveJSProperty('open', true);
+  await expect(page.locator('#tree > details').first()).toHaveJSProperty('open', true);
   await expect(page.locator('#tree svg')).toBeVisible();
   await expect(page.locator('#tree').getByRole('button', { name: 'LaTeX' })).toBeVisible();
   expect(errors).toEqual([]);
@@ -49,7 +49,7 @@ test('changing a modal setting updates the answer and survives sharing', async (
   await page.getByRole('textbox', { name: /premises/i }).fill(source);
   await expect(page.locator('#verdict')).toHaveText(/^Invalid in K\b/);
   await expect(page.locator('#model svg')).toBeVisible();
-  await expect(page.locator('#tree > details')).toHaveJSProperty('open', false);
+  await expect(page.locator('#tree > details').first()).toHaveJSProperty('open', false);
   await page.getByText('Attempted proof', { exact: false }).click();
   await expect(page.locator('#tree svg')).toBeVisible();
 

@@ -16,9 +16,10 @@ import { randomFormula, rng } from './oracles/random.ts';
 import { lp } from './many-valued.ts';
 import type { ManyValued } from '../src/features/many-valued.ts';
 
-const LOGICS: ManyValued[] = ['K3', 'LP', 'FDE'];
+type Four = Extract<ManyValued, 'K3' | 'LP' | 'FDE'>;
+const LOGICS: Four[] = ['K3', 'LP', 'FDE'];
 /** The values a logic allows, as [true, false]. */
-const VALUES: Record<ManyValued, [boolean, boolean][]> = {
+const VALUES: Record<Four, [boolean, boolean][]> = {
   K3: [[true, false], [false, true], [false, false]],
   LP: [[true, false], [false, true], [true, true]],
   FDE: [[true, false], [false, true], [true, true], [false, false]],
@@ -31,7 +32,7 @@ const verdict = (logic: ManyValued, request: Request): Results => {
 };
 
 /** Every valuation of the letters over every frame of up to two worlds: a countermodel, or none. */
-function bruteForce(logic: ManyValued, premises: Formula[], conclusion: Formula, atoms: string[], modal: boolean): boolean {
+function bruteForce(logic: Four, premises: Formula[], conclusion: Formula, atoms: string[], modal: boolean): boolean {
   const values = VALUES[logic];
   const frames: [number, [number, number][]][] = [[1, []], [1, [[0, 0]]]];
   if (modal) {
@@ -57,7 +58,7 @@ function bruteForce(logic: ManyValued, premises: Formula[], conclusion: Formula,
   return false;
 }
 
-const CASES: Record<ManyValued, { valid: string[]; invalid: string[] }> = {
+const CASES: Record<Four, { valid: string[]; invalid: string[] }> = {
   K3: {
     valid: ['p, ¬p ⊨ q', 'p, p → q ⊨ q', 'p ∨ q, ¬p ⊨ q', '¬¬p ⊨ p', '∀x Fx ⊨ Fa'],
     invalid: ['⊨ p ∨ ¬p', '⊨ p → p', '⊨ ¬(p ∧ ¬p)', 'q ⊨ p ∨ ¬p'],

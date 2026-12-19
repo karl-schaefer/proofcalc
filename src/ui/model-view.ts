@@ -24,13 +24,13 @@ function truthValue(m: Model, name: string, w = 0): string {
   const yes = at(m.preds[name]);
   if (!m.anti) return String(yes);
   const no = at(m.anti[name]);
-  return yes && no ? 'both' : yes ? 'true' : no ? 'false' : 'neither';
+  return yes && no ? 'both' : yes ? 'true' : no ? 'false' : m.third ?? 'neither';
 }
 
 /** A propositional structure: "p, r true; q false", in K3, LP and FDE also "s both" or "t neither". */
 export function valuation(m: Model, formulas: Formula[]): Child[] {
   const names = [...signature(formulas).preds.keys()];
-  const parts = ['true', 'both', 'neither', 'false'].map((value) => {
+  const parts = ['true', 'both', m.third ?? 'neither', 'false'].map((value) => {
     const some = names.filter((name) => truthValue(m, name) === value);
     return some.length === 0 ? [] : [...some.flatMap((name, i) => [...(i ? [', '] : []), math(name)]), ` ${value}`];
   }).filter((part) => part.length > 0);

@@ -10,6 +10,8 @@ import { checkProof } from './proof-check.ts';
 import { linesOf } from '../src/ui/tableau-view.ts';
 import { lp } from './many-valued.ts';
 import { forces } from './intuitionistic.ts';
+import { designated, value } from './three-valued.ts';
+import type { Formula } from '../src/syntax/ast.ts';
 
 const request = (title: string): Request => {
   const read = readForm(EXAMPLES.find((e) => e.title === title)!.values);
@@ -23,7 +25,7 @@ const results = new Map(EXAMPLES.map(({ title }) => {
 }));
 
 test('there are a few examples, each for something else', () => {
-  assert.ok(EXAMPLES.length <= 29);
+  assert.ok(EXAMPLES.length <= 31);
   for (const key of ['title', 'shows'] as const) assert.equal(new Set(EXAMPLES.map((e) => e[key])).size, EXAMPLES.length);
 });
 
@@ -41,7 +43,10 @@ for (const { title, expected, weakest } of EXAMPLES) {
     assert.deepEqual(minimalLogic?.minima, weakest);
     const { model } = validity!.status === 'invalid' ? validity! : { model: undefined };
     if (model && (base === 'K3' || base === 'LP' || base === 'FDE')) assert.ok(typed.premises.every((p) => lp(p, model, 0).t) && !lp(typed.conclusion, model, 0).t);
-    else if (model && base === 'intuitionistic') assert.ok(typed.premises.every((p) => forces(p, model, 0)) && !forces(typed.conclusion, model, 0));
+    else if (model && (base === 'Ł3' || base === 'B3' || base === 'PWK')) {
+      const ok = (f: Formula) => designated(base, value(base, f, model, 0));
+      assert.ok(typed.premises.every(ok) && !ok(typed.conclusion));
+    } else if (model && base === 'intuitionistic') assert.ok(typed.premises.every((p) => forces(p, model, 0)) && !forces(typed.conclusion, model, 0));
     else if (model) assert.ok(isCountermodel(model, { ...argument, conditions, global, domains, empty, serious }));
     else checkProof(tableau!.root, { ...argument, premises: [...assume, ...argument.premises], conditions, global, universal: tableau!.universal, domains, empty, serious });
   });

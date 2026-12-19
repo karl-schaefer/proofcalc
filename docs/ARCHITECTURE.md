@@ -39,7 +39,8 @@ reads a model off a branch of the tableau. `model/check.ts` shares no code with 
 | `base` | The base logic: classical, or a translation into it whose results are read back |
 | `intuitionistic` | Intuitionistic logic by Gödel's translation into S4 |
 | `intuitionistic-modal` | IK and its extensions by the standard translation into first-order logic about states |
-| `many-valued` | K3, LP and FDE by their reduction to classical logic (p true, p⁻ for p false) |
+| `many-valued` | K3, LP, FDE, Ł3, B3 and PWK by their reduction to classical logic (p true, p⁻ for p false) |
+| `truth-table` | truth tables for propositional arguments in the finite-valued bases |
 | `run` | All parts of an analysis in the order in which they are shown |
 | `protocol` `controller` | The worker's side and the page's side of the messages |
 | **ui/** `main` | The editor, shareable address, examples and page actions |

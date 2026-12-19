@@ -779,5 +779,25 @@ export class Prover {
  * premises alone if the conclusion is null). 'closed' means there is none.
  */
 export function prove(premises: Formula[], conclusion: Formula | null, options: Options = {}): Result {
+  if (options.serious && (options.domains ?? 'constant') !== 'constant') {
+    return new Prover(premises.map(seriousIdentity), conclusion && seriousIdentity(conclusion), options).run();
+  }
   return new Prover(premises, conclusion, options).run();
+}
+
+/**
+ * Serious actualism for identity too (Williamson’s being constraint): s = t is true at a world
+ * only if s and t exist there. The prover’s own = says that s and t are the same individual, so
+ * s = t becomes s = t ∧ E!s ∧ E!t; the proof shows that reading.
+ */
+export function seriousIdentity(f: Formula): Formula {
+  switch (f.k) {
+    case 'eq': {
+      const sides = JSON.stringify(f.left) === JSON.stringify(f.right) ? [f.left] : [f.left, f.right];
+      return sides.reduce<Formula>((a, t) => ({ k: 'and', a, b: { k: 'atom', name: EXISTS, args: [t] } }), f);
+    }
+    case 'atom': case 'top': case 'bot': return f;
+    case 'not': case 'box': case 'dia': case 'all': case 'ex': return { ...f, a: seriousIdentity(f.a) };
+    default: return { ...f, a: seriousIdentity(f.a), b: seriousIdentity(f.b) };
+  }
 }

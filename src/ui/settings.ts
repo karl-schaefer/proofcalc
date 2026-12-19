@@ -109,6 +109,9 @@ const BASE_NOTE: Record<FormValues['base'], string> = {
   K3: 'K3: a sentence may be neither true nor false, and validity preserves truth.',
   LP: 'LP: a sentence may be true, false or both, and validity preserves truth.',
   FDE: 'FDE: a sentence may be true, false, both or neither, and validity preserves truth.',
+  'Ł3': 'Ł3 (Łukasiewicz): a sentence may be indeterminate (½), as future contingents are; A → B is true if A is no truer than B, so p → p is valid though p ∨ ¬p is not.',
+  B3: 'B3 (Bochvar): a sentence may be meaningless, and so is every compound with a meaningless part; validity preserves truth.',
+  PWK: 'PWK (Halldén): Bochvar’s tables, but validity preserves what is not false, so meaningless premises do no harm and explosion fails.',
 };
 
 /** What the settings mean, in sentences. */
@@ -120,7 +123,7 @@ function meaning(found: Operators, v: Settings): Child[] {
 /** The two options for free and varying domains, as sentences. */
 const options = (v: Settings, modal = true): string => (v.domains === 'constant' || v.base === 'intuitionistic' ? '' : [
   v.empty ? ` ${modal ? 'A domain may be empty (Kripke)' : 'The domain may be empty'}, so ∃x x = x is not valid.` : '',
-  v.serious ? (modal ? ' Serious actualism: at a world, predicates are true only of what exists there; identity aside.' : ' Predicates are true only of what exists; identity aside.') : '',
+  v.serious ? (modal ? ' Serious actualism: at a world, predicates and identity are true only of what exists there (Williamson’s being constraint), so even a = a needs a to exist.' : ' Atomic sentences, identities included, are true only of what exists, so a = a says that a exists.') : '',
 ].join(''));
 
 function settings(found: Operators, v: Settings): Child[] {
@@ -148,7 +151,7 @@ function settings(found: Operators, v: Settings): Child[] {
   const frame = v.logic === 'K' ? 'any relation' : frames(v.logic, chosen);
   const named = added && v.logic !== `K${added.replaceAll(' + ', '')}` && v.logic !== `K${added}` ? ` = K${added}` : '';
   const domains = !found.quantified ? '' : v.domains === 'constant' ? ' Constant domains.' : ` ${v.domains[0].toUpperCase()}${v.domains.slice(1)} domains, free: ${free}${options(v)}`;
-  return [h('b', {}, v.logic), `${named}: ${frame}.`, follows(axioms().filter((box) => box.disabled)), domains, base && ` ${base}`];
+  return [h('b', {}, v.logic), v.logic === 'T' ? ' (also called M)' : '', `${named}: ${frame}.`, follows(axioms().filter((box) => box.disabled)), domains, base && ` ${base}`];
 }
 
 /** Why intuitionistic logic cannot read the argument, as a title; '' if it can or the text cannot be read yet. */

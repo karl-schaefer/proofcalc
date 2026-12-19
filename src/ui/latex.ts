@@ -70,6 +70,7 @@ export function modelLatex(m: Model, formulas: Formula[]): string {
     const yes = at(m.preds[name], w).length > 0;
     if (!m.anti) return yes ? '1' : '0';
     const no = at(m.anti[name], w).length > 0;
+    if (!yes && !no && m.third) return m.third === '½' ? '\tfrac{1}{2}' : '\ast';
     return VALUE[yes && no ? 'both' : yes ? 'true' : no ? 'false' : 'neither'];
   };
   const names = [...preds.keys()].filter((name) => name !== EXISTS);

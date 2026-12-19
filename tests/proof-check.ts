@@ -8,6 +8,7 @@ import type { Formula, Term } from '../src/syntax/ast.ts';
 import { isActual } from '../src/syntax/ast.ts';
 import type { FrameCondition, Domains } from '../src/logics.ts';
 import type { TraceLine, TraceNode } from '../src/tableau/types.ts';
+import { seriousIdentity } from '../src/tableau/prover.ts';
 
 const not = (a: Formula): Formula => ({ k: 'not', a });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -101,7 +102,10 @@ function contradictory(path: TraceLine[], domains: Domains): boolean {
 export interface Given { premises: Formula[]; conclusion: Formula; conditions: FrameCondition[]; global: boolean; universal: boolean; domains?: Domains; empty?: boolean; serious?: boolean }
 
 export function checkProof(root: TraceNode, given: Given, closed = true): void {
-  const { premises, conclusion, conditions, global, universal, domains = 'constant', empty = false, serious = false } = given;
+  const { conditions, global, universal, domains = 'constant', empty = false, serious = false } = given;
+  // Serious actualism reads s = t as s = t ∧ E!s ∧ E!t, and the proof starts from that reading.
+  const seriously = (f: Formula) => (serious && domains !== 'constant' ? seriousIdentity(f) : f);
+  const [premises, conclusion] = [given.premises.map(seriously), seriously(given.conclusion)];
   const existing = (f: Formula): Term | null => (f.k === 'atom' && f.name === 'E!' ? f.args[0] : null);
   const constantsIn = (x: unknown) => new Set([...JSON.stringify(x).matchAll(/"k":"fn","name":"([^"]+)"/g)].map((m) => m[1]));
   const line = (l: TraceLine, path: TraceLine[]): void => {

@@ -47,8 +47,15 @@ test('serious actualism: predication implies existence', () => {
   assert.equal(status('⊨ □(Hs → ∃x x = s)', 'S5', 'varying', { serious: true }), 'valid');
   assert.equal(status('⊨ ◇¬∃x x = s → ◇¬Hs', 'S5', 'varying', { serious: true }), 'valid');
   assert.equal(status('⊨ ◇¬∃x x = s → ◇¬Hs', 'S5', 'varying'), 'invalid');
-  // Identity is not a predicate here: a = a holds whether or not a exists.
-  assert.equal(status('a = a ⊨ ∃x x = a', 'K', 'varying', { serious: true }), 'invalid');
+  // Identity too needs existence (Williamson's being constraint), as in negative free logic.
+  assert.equal(status('a = a ⊨ ∃x x = a', 'K', 'varying', { serious: true }), 'valid');
+  assert.equal(status('a = a ⊨ ∃x x = a', 'K', 'varying'), 'invalid');
+  assert.equal(status('⊨ a = a', 'K', 'varying', { serious: true }), 'invalid');
+  // Necessity of identity holds only where a exists.
+  assert.equal(status('a = b ⊨ □ a = b', 'S5', 'varying', { serious: true }), 'invalid');
+  assert.equal(status('a = b ⊨ □(E!a → a = b)', 'S5', 'varying', { serious: true }), 'valid');
+  // Non-existents are indiscernible (SEP, Free Logic).
+  assert.equal(status('¬E!a ∧ ¬E!b ⊨ Fa → Fb', 'K', 'varying', { serious: true }), 'valid');
 });
 
 test('both together', () => {
@@ -73,9 +80,9 @@ test('random arguments: countermodels pass the check, and the options move valid
     };
     const [plain, empty, serious] = [ask({}), ask({ empty: true }), ask({ serious: true })];
     const shown = `${showArgument(argument)} in ${logic}, ${domains}`;
-    // Empty domains allow more models, serious actualism fewer.
+    // Empty domains allow more models, serious actualism fewer; with identity it also reads = otherwise.
     if (empty === 'valid') assert.notEqual(plain, 'invalid', `${shown}: valid with empty domains, invalid without`);
-    if (plain === 'valid') assert.notEqual(serious, 'invalid', `${shown}: valid, but invalid under serious actualism`);
+    if (plain === 'valid' && i % 3 !== 0) assert.notEqual(serious, 'invalid', `${shown}: valid, but invalid under serious actualism`);
     if (plain !== 'unknown') seen[plain]++;
   }
   assert.ok(seen.valid > 10 && seen.invalid > 10, JSON.stringify(seen));
